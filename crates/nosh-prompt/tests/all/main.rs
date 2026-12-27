@@ -4,3 +4,5 @@
 
 mod design;
 mod rules;
+mod same;
+mod shapes;

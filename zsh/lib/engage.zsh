@@ -142,7 +142,8 @@ _nosh_engage_precmd() {
 # The terminal was closed with something running: how it ended is not known.
 _nosh_engage_exit() {
   emulate -L zsh
-  (( $#_nosh_log_run )) || return 0
+  # A subshell that ends with `exit` comes here too: the command goes on.
+  (( $#_nosh_log_run && ! ZSH_SUBSHELL )) || return 0
   _nosh_log_send log-end "${(@)_nosh_log_run}" $(( EPOCHREALTIME - _nosh_log_run[2] )) ''
 }
 

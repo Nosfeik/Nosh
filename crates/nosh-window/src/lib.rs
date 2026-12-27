@@ -1,5 +1,6 @@
-//! The window of `nosh config`: the controls at the left, and at the right a
-//! terminal with the real prompt in every situation.
+//! The window of `nosh config`: the parts at the left, over the rest a terminal
+//! with the real prompt, and under it what the part has to choose, made from
+//! the description of the settings and of the pieces.
 //!
 //! - [`layout`] says where everything goes, and [`view`] draws it.
 //! - [`App`] is the window without a screen: pointer and keys in, a picture
@@ -25,7 +26,7 @@ mod watch;
 mod wayland;
 mod x11;
 
-pub use app::{App, Ask, Key, Mods};
+pub use app::{App, Key, Mods, Reply};
 pub use view::Frame;
 
 /// Opens the window where there is a screen, and stays until it is closed.

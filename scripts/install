@@ -44,7 +44,7 @@ fi
 for file in "$to"/zsh/lib/*.zsh; do
   [ -e "$repo/zsh/lib/${file##*/}" ] || rm -f "$file" "$file.zwc"
 done
-for file in nosh.plugin.zsh $(cd "$repo/zsh" && echo lib/*.zsh); do
+for file in nosh.plugin.zsh nosh.instant.zsh $(cd "$repo/zsh" && echo lib/*.zsh); do
   put "$repo/zsh/$file" "$to/zsh/$file"
   zsh -fc 'zcompile -R -- "$1"' zcompile "$to/zsh/$file" 2>/dev/null || true
 done

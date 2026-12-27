@@ -1,23 +1,75 @@
-#!/bin/sh
-# Every picture of the README, in docs/img, taken again:
+#!/bin/bash
+# Every picture of the README and of docs/, in docs/img, taken again:
 #   scripts/fotos
 #
 # They are what a real zsh draws in the lab, which is sealed: the tools are
 # scripts that only write text, there is no network and no window is opened.
-# With ImageMagick they weigh a third.
+# `lsd` and `bat` have to be installed for theirs. With ImageMagick they weigh
+# a third.
 set -e
 cd "$(dirname "$(dirname "$(readlink -f "$0")")")"
 out=docs/img
 new=$(mktemp -d)
 trap 'rm -rf "$new"' EXIT
 
+# Nobody's `.zshrc`: the pictures are the same whoever takes them.
+export NOSH_LAB_LIKE=$new/nobody
+mkdir -p "$new/nobody"
 for each in day pickers lines layouts; do scripts/lab "$each" "$new"; done
-window() {
-  scripts/cargo run -q --release -p nosh-window --example photos -- \
-    "$new/$1" config/ejemplo-clasico.toml --page "$2"
+
+scripts/cargo build -q --release -p nosh -p nosh-lab -p nosh-window --examples
+made=target/x86_64-unknown-linux-gnu/release/examples
+
+# The looks: each one after something that failed, and in a repository.
+sheet() {
+  for each; do
+    items+=("=$each"
+      "66|layout=$each|cd ~/olmeca;;false;;nxc smb 10.10.11.42"
+      "66|clean|layout=$each|cd ~/Dev/nosh/crates;;cargo test")
+  done
 }
-window config-forma.png forma
-window config-color.png color
+items=(dark '')
+sheet classic side above below islands trail
+items+=(-- dark '')
+sheet rail whisper crypt ribbon mist
+"$made/looks" "$new/looks.png" "${items[@]}"
+
+# The pieces of a pentest, where each one has something to say.
+sets='layout = "islands"
+accent = "blue"
+left = ["machine", "dir", "vpn"]
+right = ["result", "engagement", "identity", "ticket", "scope", "proxychains", "listener", "target"]'
+items=()
+at() { items+=("=$1" "96|work|cd ~/olmeca;;$2"); }
+at 'El engagement, con su fecha de fin' \
+  'zmodload zsh/datetime; strftime -s day %F $((EPOCHSECONDS + 432000));;eng set UNTIL=$day;;nmap -sV $TARGET'
+at 'Un target que no está en el alcance' \
+  'eng scope add 10.10.11.0/24;;target set 10.10.12.9;;nmap -sV $TARGET'
+at 'Con qué usuario entras' \
+  'eng set LOGIN=svc_web DOMAIN=olmeca.htb;;nxc smb $TARGET'
+at 'El ticket de Kerberos, y lo que le queda' \
+  'export KRB5CCNAME=~/olmeca/svc_web.ccache;;nxc smb $TARGET -k'
+at 'Un puerto abierto desde esta terminal' \
+  'zmodload zsh/net/tcp; ztcp -l 4444;;:;;nxc smb $TARGET'
+at 'Mientras escribes proxychains' 'proxychains4 nxc smb $TARGET'
+"$made/looks" "$new/pentest.png" dark "$sets" "${items[@]}"
+
+# The wizard, a step at a time.
+"$made/wizard" "$new"
+
+# The window.
+printf '%s\n' 'mark = "logo"' 'accent = "blue"' \
+  'left = ["machine", "dir", "vpn", "git"]' 'right = ["result", "target"]' > "$new/config.toml"
+for part in pieces palette; do
+  "$made/photos" "$new/config-$part.png" "$new/config.toml" --part $part
+done
+
+# `lsd` and `bat` as they come and with nosh, without saying whose files they are.
+mkdir -p "$new/own/.config/lsd" "$new/own/.config/nosh"
+printf '%s\n' 'blocks: [permission, size, date, name]' 'date: "+%F %H:%M"' 'size: short' \
+  > "$new/own/.config/lsd/config.yaml"
+echo 'accent = "blue"' > "$new/own/.config/nosh/config.toml"
+scripts/lab tools "$new" "$new/own"
 
 mkdir -p "$out"
 keep() {
@@ -39,8 +91,13 @@ keep 4-historial-azul.png historial.png
 keep 9-dos-terminales-oscuro.png dos-terminales.png
 keep 10-bitacora-oscuro.png bitacora.png
 keep 11-secreto-oscuro.png secreto.png
-keep formas.png prompt-formas.png
+keep looks.png prompt-formas.png
 keep marcas.png prompt-marcas.png
-keep config-forma.png config-forma.png
-keep config-color.png config-color.png
-keep 12-asistente-oscuro.png config-terminal.png
+keep pentest.png prompt-pentest.png
+keep nerd-02-forma.png asistente-forma.png
+keep nerd-06-piezas.png asistente-piezas.png
+keep nerd-07-paleta.png asistente-paleta.png
+keep config-pieces.png config-piezas.png
+keep config-palette.png config-color.png
+keep antes-y-ahora-lista.png lsd.png
+keep antes-y-ahora-archivo.png bat.png

@@ -11,7 +11,9 @@ workspace = true
 
 [dependencies]
 nosh-config.workspace = true
+nosh-core.workspace = true
 nosh-highlight.workspace = true
 nosh-line.workspace = true
 nosh-prompt.workspace = true
 nosh-spec.workspace = true
+nosh-tools.workspace = true

@@ -16,6 +16,7 @@ nosh-daemon.workspace = true
 nosh-engage.workspace = true
 nosh-line.workspace = true
 nosh-spec.workspace = true
+nosh-tools.workspace = true
 libc.workspace = true
 # Both MIT or Apache-2.0 (memchr also Unlicense), and already in the binary.
 memchr.workspace = true

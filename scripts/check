@@ -4,6 +4,8 @@
 set -e
 cd "$(dirname "$(dirname "$(readlink -f "$0")")")"
 cargo fmt --all --check
+# cargo does not see the modules that a macro declares.
+rustfmt --edition 2024 --check crates/nosh-prompt/src/piece/*.rs
 scripts/cargo clippy -q --workspace --all-targets -- -D warnings
 scripts/cargo build -q --release
 scripts/cargo test -q --workspace "$@"

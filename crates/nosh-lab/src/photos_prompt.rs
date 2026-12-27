@@ -15,6 +15,7 @@ const COLUMNS: u16 = 80;
 /// Who runs it: with `ip`, and as root in a network and names of its own.
 const INSIDE: &str = r#"
 ip link add tun0 type dummy
+ip link add proton0 type dummy
 main=$$
 ( while kill -0 $main 2>/dev/null; do
     for way in up down; do
@@ -24,6 +25,11 @@ main=$$
       ip link set tun0 $way
       [ $way = up ] && ip route replace 10.10.0.0/16 dev tun0
     done
+    if [ -e "$HOME/net.second" ]; then
+      rm "$HOME/net.second"
+      ip addr replace 10.2.0.2/32 dev proton0
+      ip link set proton0 up
+    fi
     sleep 0.05
   done ) &
 if [ -n "$LAB_ETC" ]; then
@@ -45,17 +51,17 @@ exec unshare --user --map-user=1000 --map-group=1000 "$@"
 "#;
 
 /// Name in the design, what runs first, and what is left written.
-struct Situation {
-    name: &'static str,
-    before: &'static [&'static str],
-    text: &'static str,
+struct Situation<'a> {
+    name: &'a str,
+    before: &'a [&'a str],
+    text: &'a str,
     /// Variables of [`INSIDE`].
-    needs: &'static [(&'static str, &'static str)],
+    needs: &'a [(&'a str, &'a str)],
 }
 
 const TARGET: &str = "TARGET=10.10.11.42 NOSH_ENG=olmeca NOSH_ENG_DIR=~/olmeca";
 
-const SITUATIONS: &[Situation] = &[
+const SITUATIONS: &[Situation<'static>] = &[
     Situation {
         name: "",
         before: &[
@@ -194,6 +200,7 @@ fn home(theme: &str, settings: &str) -> io::Result<Home> {
     ] {
         home.write(file, "\n")?;
     }
+    home.write("olmeca/.venv/pyvenv.cfg", "version = 3.13.1\n")?;
     let repo = home.path().join("Dev/nosh");
     let git = |args: &[&str]| {
         Command::new("git")
@@ -228,7 +235,7 @@ fn rows(shell: &Shell) -> Vec<Vec<u8>> {
 }
 
 /// One of them, in a shell of its own.
-fn take(situation: &Situation, theme: &str, settings: &str) -> io::Result<Vec<Vec<u8>>> {
+fn take(situation: &Situation<'_>, theme: &str, settings: &str) -> io::Result<Vec<Vec<u8>>> {
     let mut home = home(theme, settings)?;
     let boxed = Path::new("/.dockerenv").exists();
     if !boxed {
@@ -268,6 +275,9 @@ fn take(situation: &Situation, theme: &str, settings: &str) -> io::Result<Vec<Ve
     for command in situation.before.iter().filter(|c| **c != "-") {
         if *command == "down" {
             network(&mut shell, "down")?;
+        } else if *command == "second" {
+            // Another VPN, with the name its client gives it.
+            network(&mut shell, "second")?;
         } else if let Some(command) = command.strip_prefix('+') {
             shell.type_text(command);
             shell.enter();
@@ -408,6 +418,46 @@ fn on_screen(text: &str) -> vt100::Screen {
     parser.process(b"\x1b[?25l");
     parser.process(text.as_bytes());
     parser.screen().clone()
+}
+
+/// `shot FILE THEME SETTINGS SCENE...`: some prompts in a picture, each one of
+/// a shell of its own. A scene is one of the situations of the design by its
+/// name, or what to do: commands and then what is left written, with `;;`
+/// between them. `+` before a command: only the prompt after it is wanted.
+pub fn shot(args: &[String]) -> io::Result<()> {
+    let [file, theme, settings, scenes @ ..] = args else {
+        return Err(io::Error::other("shot FILE THEME SETTINGS SCENE..."));
+    };
+    let look = if theme == "light" {
+        Look::LIGHT
+    } else {
+        Look::DARK
+    };
+    let mut text = String::from("\x1b[?25l");
+    for (n, scene) in scenes.iter().enumerate() {
+        let steps: Vec<&str> = scene.split(";;").map(str::trim).collect();
+        let (typed, before) = steps.split_last().unwrap_or((&"", &[]));
+        let own = Situation {
+            name: "",
+            before,
+            text: typed,
+            needs: &[],
+        };
+        let known = SITUATIONS.iter().find(|s| s.name == scene);
+        if n > 0 {
+            text.push_str("\r\n");
+        }
+        for row in take(known.unwrap_or(&own), theme, settings)? {
+            text.push_str(&String::from_utf8_lossy(&row));
+            text.push_str("\x1b[0m\r\n");
+        }
+    }
+    let screen = on_screen(text.trim_end_matches("\r\n"));
+    let scene = Scene {
+        screen: &screen,
+        look,
+    };
+    Picture::new(26.0)?.save(&[scene], Path::new(file))
 }
 
 /// A theme, its settings, and the terminal it is drawn in.

@@ -37,13 +37,7 @@ impl Shell {
     }
 
     pub fn sized(home: &Home, rows: u16, columns: u16) -> io::Result<Self> {
-        let mut shell = Self {
-            pty: Pty::spawn(home.command()?, rows, columns)?,
-            home: home.path().to_owned(),
-            terminal: vt100::Parser::new(rows, columns, 0),
-            raw: Vec::new(),
-            background: home.background.clone(),
-        };
+        let mut shell = Self::open(home, rows, columns)?;
         let limit = Instant::now() + Duration::from_secs(20);
         while shell.text().trim().is_empty() && Instant::now() < limit {
             shell.read(Duration::from_millis(20));
@@ -52,16 +46,21 @@ impl Shell {
         Ok(shell)
     }
 
+    /// Starts one and waits for nothing: to see how it starts.
+    pub fn open(home: &Home, rows: u16, columns: u16) -> io::Result<Self> {
+        Ok(Self {
+            pty: Pty::spawn(home.command()?, rows, columns)?,
+            home: home.path().to_owned(),
+            terminal: vt100::Parser::new(rows, columns, 0),
+            raw: Vec::new(),
+            background: home.background.clone(),
+        })
+    }
+
     /// How long a new shell takes to show `sign`.
     pub fn first_prompt(home: &Home, sign: &str) -> io::Result<Duration> {
         let start = Instant::now();
-        let mut shell = Self {
-            pty: Pty::spawn(home.command()?, ROWS, COLUMNS)?,
-            home: home.path().to_owned(),
-            terminal: vt100::Parser::new(ROWS, COLUMNS, 0),
-            raw: Vec::new(),
-            background: home.background.clone(),
-        };
+        let mut shell = Self::open(home, ROWS, COLUMNS)?;
         shell.until(20, |s| String::from_utf8_lossy(&s.raw).contains(sign));
         let took = start.elapsed();
         shell.quiet(Duration::from_millis(100));

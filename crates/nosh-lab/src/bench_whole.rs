@@ -6,17 +6,18 @@
 //! machine is doing counts for both.
 
 use crate::bench::{LENGTHS, PROBE, Times, line, probe, type_keys, wait};
+use crate::bench_prompt::every_piece;
 use crate::{Home, Shell};
 use std::io;
 use std::time::{Duration, Instant};
 
 /// What every zsh writes when a line can be typed: the marks of a paste, on.
-const READY: &str = "\x1b[?2004h";
+pub(crate) const READY: &str = "\x1b[?2004h";
 
 const CLASSIC: &str = "mark = \"logo\"\naccent = \"blue\"\n";
 
 /// With an engagement, targets, a log being written and a history to suggest.
-fn home(nosh: bool, probes: bool) -> io::Result<Home> {
+pub(crate) fn home(nosh: bool, probes: bool) -> io::Result<Home> {
     let home = Home::like_yours()?;
     home.write(".config/nosh/config.toml", CLASSIC)?;
     for (list, text) in [
@@ -62,10 +63,14 @@ fn without(home: &Home) -> io::Result<()> {
     )
 }
 
-pub fn run(quick: bool) -> io::Result<()> {
+/// `all`: with every piece of the prompt.
+pub fn run(quick: bool, all: bool) -> io::Result<()> {
     let keys = if quick { 40 } else { 300 };
     let rounds = if quick { 5 } else { 40 };
     let (with, plain) = (home(true, false)?, home(false, false)?);
+    let more = if all { every_piece() } else { String::new() };
+    let settings = format!("{CLASSIC}{more}");
+    with.write(".config/nosh/config.toml", &settings)?;
 
     println!(
         "Milliseconds.\n\n| a new terminal, until one can type | p50 | p95 | worst |\n|---|---|---|---|"
@@ -88,6 +93,7 @@ pub fn run(quick: bool) -> io::Result<()> {
 
     println!("\n| a key | letters | p50 | p95 | worst |\n|---|---|---|---|---|");
     let probed = home(true, true)?;
+    probed.write(".config/nosh/config.toml", &settings)?;
     let mut shell = Shell::sized(&probed, 50, 160)?;
     let mut other = Shell::sized(&plain, 50, 160)?;
     for length in LENGTHS {

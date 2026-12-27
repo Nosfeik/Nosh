@@ -87,6 +87,16 @@ impl Times {
         sorted.get(index).copied().unwrap_or(f64::NAN)
     }
 
+    pub fn join(&mut self, more: Self) {
+        self.0.extend(more.0);
+    }
+
+    /// The same as [`Self::cells`], in millionths of a second.
+    pub fn micro(&self) -> String {
+        let [half, most, worst] = [0.5, 0.95, 1.0].map(|share| self.at(share));
+        format!("{half:6.0} | {most:6.0} | {worst:6.0}")
+    }
+
     /// Middle, 95 of 100 and worst, in milliseconds, for a table.
     pub fn cells(&self) -> String {
         format!(

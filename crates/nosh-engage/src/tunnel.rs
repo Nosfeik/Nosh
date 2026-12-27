@@ -11,7 +11,7 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 pub fn find(interfaces: &[Interface], target: Option<IpAddr>) -> Option<Interface> {
     let mut tunnels: Vec<(usize, &Interface)> = interfaces
         .iter()
-        .filter_map(|i| Some((rank(i)?, i)))
+        .filter_map(|i| Some((i.rank()?, i)))
         .collect();
     tunnels.sort_by(|a, b| (a.0, &a.1.name).cmp(&(b.0, &b.1.name)));
     let through = target.filter(|_| tunnels.len() > 1).and_then(route);
@@ -20,19 +20,6 @@ pub fn find(interfaces: &[Interface], target: Option<IpAddr>) -> Option<Interfac
         .find(|(_, i)| Some(i.address) == through)
         .or(tunnels.first())
         .map(|(_, i)| (*i).clone())
-}
-
-fn rank(interface: &Interface) -> Option<usize> {
-    let IpAddr::V4(address) = interface.address else {
-        return None;
-    };
-    // `tun` and a number: `tunl0` is something of the kernel's.
-    let kind = interface
-        .name
-        .trim_end_matches(|c: char| c.is_ascii_digit());
-    (!address.is_link_local())
-        .then(|| ["tun", "tap", "wg", "ppp"].iter().position(|k| *k == kind))
-        .flatten()
 }
 
 /// The address of ours that would talk to `target`. Connecting a UDP socket

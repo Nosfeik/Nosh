@@ -8,16 +8,22 @@ pub mod engage;
 pub mod line;
 pub mod look;
 pub mod pick;
+pub mod piece;
 pub mod prompt;
+pub mod shape;
+pub mod tools;
 
 use crate::Problem;
 pub use engage::{Engage, Secrets};
 pub use line::{Commands, Line};
 pub use look::Look;
 pub use pick::Pick;
-pub use prompt::{Layout, Mark, Past, Piece, Prompt};
+pub use piece::{Own, Piece};
+pub use prompt::{Mark, Past, Prompt};
+pub use shape::{Layout, Shape};
 use std::collections::BTreeMap;
 use toml_edit::{Item, Table, Value, value};
+pub use tools::Tools;
 
 /// Everything nosh can be told. A key missing in the file has its default.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -27,6 +33,7 @@ pub struct Config {
     pub prompt: Prompt,
     pub pick: Pick,
     pub engage: Engage,
+    pub tools: Tools,
 }
 
 /// The settings of one feature.
@@ -47,6 +54,7 @@ impl Config {
             prompt: Prompt::read(keys, &last.prompt),
             pick: Pick::read(keys, &last.pick),
             engage: Engage::read(keys, &last.engage),
+            tools: Tools::read(keys, &last.tools),
         }
     }
 
@@ -62,6 +70,14 @@ impl Config {
     /// These settings with a shell's variables over them: `accent` for
     /// `NOSH_ACCENT`, and `styles.ip` for `NOSH_STYLES[ip]`.
     pub fn with(&self, variables: &BTreeMap<String, String>) -> Self {
+        self.with_problems(variables, &mut Vec::new())
+    }
+
+    pub(crate) fn with_problems(
+        &self,
+        variables: &BTreeMap<String, String>,
+        problems: &mut Vec<Problem>,
+    ) -> Self {
         let mut root = Table::new();
         for (name, text) in variables {
             match name.split_once('.') {
@@ -80,7 +96,7 @@ impl Config {
         }
         let mut keys = Reader {
             table: &root,
-            problems: &mut Vec::new(),
+            problems,
             over: true,
         };
         Self::take(&mut keys, self)
@@ -92,6 +108,7 @@ impl Config {
         self.prompt.write(&before.prompt, root);
         self.pick.write(&before.pick, root);
         self.engage.write(&before.engage, root);
+        self.tools.write(&before.tools, root);
     }
 }
 

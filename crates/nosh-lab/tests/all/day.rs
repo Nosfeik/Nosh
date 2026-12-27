@@ -466,8 +466,13 @@ fn each_thing_once() {
     line(&mut one, "nosh config --tui");
     let open = |s: &Shell| s.screen().alternate_screen() && s.text().contains("enter");
     assert!(one.until(10, open), "{}", one.text());
+    // The font, the shape, and all the rest as it is.
+    keys(&mut one, "1");
     keys(&mut one, "3");
-    for _ in 0..4 {
+    for _ in 0..30 {
+        if !one.screen().alternate_screen() {
+            break;
+        }
         keys(&mut one, "^M");
     }
     assert!(

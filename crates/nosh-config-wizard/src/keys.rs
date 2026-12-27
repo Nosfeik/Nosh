@@ -11,8 +11,11 @@ pub enum Key {
     Lower,
     Space,
     Enter,
-    Escape,
-    Number(usize),
+    /// Escape, or the key that deletes.
+    Back,
+    /// Any other: the numbers and letters of the answers, and those of what the
+    /// bottom row says.
+    Letter(char),
     /// Ctrl+C or Ctrl+D.
     Quit,
 }
@@ -35,15 +38,16 @@ pub fn read(bytes: &[u8]) -> Vec<Key> {
                     rest = tail;
                     None
                 }
-                _ => Some(Key::Escape),
+                _ => Some(Key::Back),
             },
             b' ' => Some(Key::Space),
             b'\r' | b'\n' => Some(Key::Enter),
             0x03 | 0x04 => Some(Key::Quit),
+            0x08 | 0x7f => Some(Key::Back),
             // Where Shift and an arrow never arrive.
             b'K' => Some(Key::Raise),
             b'J' => Some(Key::Lower),
-            digit @ b'1'..=b'9' => Some(Key::Number(usize::from(digit - b'1'))),
+            letter @ 0x21..=0x7e => Some(Key::Letter(char::from(*letter))),
             _ => None,
         };
         keys.extend(key);
@@ -80,9 +84,10 @@ mod tests {
             (&b"\x1b[A\x1bOB"[..], vec![Key::Up, Key::Down]),
             (b"\x1b[1;2A\x1b[1;2B", vec![Key::Raise, Key::Lower]),
             (b"\x1b[1;5C\x1b[D", vec![Key::Right, Key::Left]),
-            (b" 2\r", vec![Key::Space, Key::Number(1), Key::Enter]),
-            (b"\x1b", vec![Key::Escape]),
-            (b"\x1b\x1b[A", vec![Key::Escape, Key::Up]),
+            (b" 2\r", vec![Key::Space, Key::Letter('2'), Key::Enter]),
+            (b"\x1b", vec![Key::Back]),
+            (b"\x7fq", vec![Key::Back, Key::Letter('q')]),
+            (b"\x1b\x1b[A", vec![Key::Back, Key::Up]),
             (b"\x1bx\x1b[200~\x1b[?62;4c", vec![]),
             (b"\x03", vec![Key::Quit]),
             (b"\x1b[1;", vec![]),

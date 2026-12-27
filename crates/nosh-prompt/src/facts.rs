@@ -2,6 +2,11 @@
 //! The daemon fills it from the shell and the machine; the configurator, from
 //! made-up situations.
 
+use crate::piece::Said;
+use nosh_config::section::Piece;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
+
 /// One folder of the path. The first is `~`, or empty for a path from `/`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Part {
@@ -14,11 +19,19 @@ pub struct Part {
 }
 
 /// Which picture goes before the path.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Place {
     Home,
     /// It cannot be written.
     Locked,
+    /// Somebody took it away while the shell was in it.
+    Gone,
+    /// The way to it goes through a link.
+    Linked {
+        locked: bool,
+        /// The path without links.
+        real: Vec<Part>,
+    },
     #[default]
     Open,
 }
@@ -48,6 +61,7 @@ pub struct Changes {
     pub staged: usize,
     pub changed: usize,
     pub untracked: usize,
+    pub more: crate::git::More,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +88,8 @@ pub struct Facts {
     pub git: Option<Git>,
     /// How the last command ended, when it was not well.
     pub failed: Option<i32>,
+    /// The code of each part of the last pipeline, if it had more than one.
+    pub pipe: Vec<i32>,
     /// Seconds the last command took, when that is worth saying.
     pub took: Option<u64>,
     pub jobs: usize,
@@ -84,9 +100,18 @@ pub struct Facts {
     /// `user@host`, over SSH.
     pub remote: Option<String>,
     pub tunnel: Tunnel,
+    /// How many tunnels are up besides that one.
+    pub tunnels: usize,
     pub target: Option<String>,
     /// The name of the engagement, when this is not its folder.
     pub outside: Option<String>,
+    /// Thousandths of a second the last command took, whatever it was.
+    pub ran: Option<u64>,
+    /// What each of the other pieces has found out. One that has nothing to
+    /// say, or does not know yet, is not here.
+    pub said: BTreeMap<Piece, Said>,
+    /// The ones that are not for this folder or for the line being typed.
+    pub hidden: BTreeSet<Piece>,
 }
 
 /// Where it is drawn.
@@ -99,6 +124,8 @@ pub struct Canvas {
     pub pictures: bool,
     /// The logo of the distribution.
     pub logo: char,
+    /// The words before a piece, in English.
+    pub english: bool,
 }
 
 impl Default for Canvas {
@@ -108,6 +135,7 @@ impl Default for Canvas {
             indent: 0,
             pictures: true,
             logo: ARCH,
+            english: false,
         }
     }
 }
@@ -185,6 +213,53 @@ pub fn signal(code: i32) -> Option<&'static str> {
     NAMES.get(number).copied()
 }
 
+/// The codes of a pipeline, as `$pipestatus` says them. One alone is not a
+/// pipeline.
+pub fn codes(text: &str) -> Vec<i32> {
+    let codes: Vec<i32> = text.split(' ').map_while(|c| c.parse().ok()).collect();
+    if codes.len() > 1 { codes } else { Vec::new() }
+}
+
+/// Who is in front of this machine.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Me {
+    pub user: String,
+    pub host: String,
+    /// It is not the one who logged in: `su` or `sudo` was in between.
+    pub other: bool,
+}
+
+/// It does not change while the daemon lives, which is always of one user.
+pub fn me() -> &'static Me {
+    static ME: OnceLock<Me> = OnceLock::new();
+    ME.get_or_init(|| {
+        let read = |path| std::fs::read_to_string(path).unwrap_or_default();
+        // SAFETY: it only answers a number.
+        let user = unsafe { libc::geteuid() };
+        let host = read("/proc/sys/kernel/hostname");
+        Me {
+            user: named(&read("/etc/passwd"), user).unwrap_or_else(|| user.to_string()),
+            host: host.trim().split('.').next().unwrap_or_default().to_owned(),
+            other: changed(&read("/proc/self/loginuid"), user),
+        }
+    })
+}
+
+fn named(passwd: &str, user: u32) -> Option<String> {
+    passwd.lines().find_map(|line| {
+        let mut parts = line.split(':');
+        let name = parts.next()?;
+        (parts.nth(1)?.parse() == Ok(user)).then(|| name.to_owned())
+    })
+}
+
+/// The kernel remembers who logged in through any `su`. It does not know in a
+/// container, and says the highest number.
+fn changed(login: &str, user: u32) -> bool {
+    let login = login.trim().parse().unwrap_or(u32::MAX);
+    login != u32::MAX && login != user
+}
+
 /// `42s`, `4m 12s`, `1h 03m`.
 pub fn lasted(seconds: u64) -> String {
     match seconds {
@@ -223,6 +298,24 @@ mod tests {
         }
         assert_eq!(target(" "), None);
         assert_eq!(target("http://"), None);
+    }
+
+    #[test]
+    fn who_is_here() {
+        let passwd = "root:x:0:0::/root:/bin/sh\nana:x:1000:1000:Ana:/home/ana:/bin/zsh\n";
+        assert_eq!(named(passwd, 1000).as_deref(), Some("ana"));
+        assert_eq!(named(passwd, 1001), None);
+        assert!(changed("1000\n", 1001));
+        assert!(!changed("1000", 1000));
+        assert!(!changed("4294967295", 1000));
+        assert!(!changed("", 1000));
+    }
+
+    #[test]
+    fn a_pipeline() {
+        assert_eq!(codes("1 0 141"), [1, 0, 141]);
+        assert_eq!(codes("1"), []);
+        assert_eq!(codes(""), []);
     }
 
     #[test]

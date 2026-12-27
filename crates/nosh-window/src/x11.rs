@@ -3,7 +3,7 @@
 //! Square and without a shadow: there the window manager puts the frame, or
 //! nobody wants one.
 
-use crate::app::{App, Ask, Cursor};
+use crate::app::{App, Cursor, Reply};
 use crate::layout::{LEAST_SIZE, SIZE};
 use crate::watch::Watch;
 use crate::{Frame, Mods, keymap, poll};
@@ -55,7 +55,7 @@ struct Window {
     scale: f32,
     size: (u16, u16),
     pixels: Vec<u8>,
-    undo_key: u32,
+    letters: keymap::Letters,
     /// The last key that was let go, and when: a repeated one goes up and
     /// down at the same time.
     up: (u8, u32),
@@ -161,7 +161,7 @@ impl Window {
             handle.load_cursor(&connection, "hand2")?,
             handle.load_cursor(&connection, "fleur")?,
         ];
-        let undo_key = undo_key(&connection)?;
+        let letters = letters(&connection)?;
         connection.map_window(id)?;
         connection.flush()?;
         app.resize(
@@ -182,7 +182,7 @@ impl Window {
             scale,
             size,
             pixels: Vec::new(),
-            undo_key,
+            letters,
             up: (0, 0),
             clicked: None,
             done: false,
@@ -239,7 +239,7 @@ impl Window {
                 }
             }
             Event::ButtonRelease(e) if e.detail == 1 => {
-                self.done |= self.app.release() == Ask::Close;
+                self.done |= self.app.release() == Reply::Close;
                 self.show_cursor()?;
             }
             Event::KeyRelease(e) => self.up = (e.detail, e.time),
@@ -254,11 +254,11 @@ impl Window {
                     ctrl: e.state.contains(KeyButMask::CONTROL),
                     alt: e.state.contains(KeyButMask::MOD1),
                 };
-                if let Some(key) = keymap::key(code, self.undo_key) {
-                    self.done |= self.app.key(key, mods) == Ask::Close;
+                if let Some(key) = keymap::key(code, mods.shift, &self.letters) {
+                    self.done |= self.app.key(key, mods) == Reply::Close;
                 }
             }
-            Event::MappingNotify(_) => self.undo_key = undo_key(&self.connection)?,
+            Event::MappingNotify(_) => self.letters = letters(&self.connection)?,
             Event::ClientMessage(e) => {
                 self.done |= e.data.as_data32()[0] == self.atoms.WM_DELETE_WINDOW;
             }
@@ -276,7 +276,7 @@ impl Window {
     /// The window is moved by its header, and twice on it makes it as big as
     /// the screen.
     fn pressed(&mut self, x: i16, y: i16) -> Result<()> {
-        if self.app.press() != Ask::Move {
+        if self.app.press() != Reply::Move {
             return Ok(());
         }
         let now = Instant::now();
@@ -320,18 +320,18 @@ impl Window {
     }
 }
 
-/// The key that writes a z, in `evdev` numbers.
-fn undo_key(connection: &RustConnection) -> Result<u32> {
+/// What each key writes, in `evdev` numbers.
+fn letters(connection: &RustConnection) -> Result<keymap::Letters> {
     let setup = connection.setup();
     let (first, last) = (setup.min_keycode, setup.max_keycode);
     let map = connection
         .get_keyboard_mapping(first, last - first + 1)?
         .reply()?;
     let each = usize::from(map.keysyms_per_keycode).max(1);
-    let at = map
-        .keysyms
-        .chunks(each)
-        .position(|k| k.first() == Some(&u32::from(b'z')));
-    let code = at.map(|at| at as u32 + u32::from(first));
-    Ok(code.map_or(keymap::QWERTY, |code| code.saturating_sub(8)))
+    let keys = map.keysyms.chunks(each).enumerate().map(|(at, symbols)| {
+        let of = |n: usize| symbols.get(n).copied().and_then(keymap::symbol);
+        let code = (at as u32 + u32::from(first)).saturating_sub(8);
+        (code, [of(0), of(1)])
+    });
+    Ok(keymap::Letters::new(keys))
 }

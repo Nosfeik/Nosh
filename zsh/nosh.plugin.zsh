@@ -10,11 +10,13 @@
 # Variables, all optional:
 #   NOSH              0: nothing of nosh, from the start or from the next prompt
 #   NOSH_HIGHLIGHT, NOSH_COMPLETE, NOSH_PICK, NOSH_ENGAGE, NOSH_HISTORY,
-#   NOSH_PROMPT       0 or 1: each feature, over what the settings file says
+#   NOSH_PROMPT, NOSH_TOOLS
+#                     0 or 1: each feature, over what the settings file says
 #   NOSH_LANG         en: English. Without it, Spanish, whatever the system says
 #   NOSH_THEME, NOSH_ACCENT, NOSH_COMMANDS, NOSH_LAYOUT...
 #                     a key of ~/.config/nosh/config.toml, for this shell only
 #   NOSH_STYLES       associative array: NOSH_STYLES[ip]='accent bold'
+#   NOSH_PIECE        another: NOSH_PIECE[time.seconds]=true
 #   NOSH_COLORS       24, 256, 16, 8 or 0, when it is not guessed right
 #   NOSH_BIN          the binary
 #   NOSH_RUNTIME_DIR  the folder of the socket
@@ -277,7 +279,8 @@ _nosh_on_error() { : }
 
 # What this shell started has the socket too, and can outlive it.
 _nosh_leave() {
-  (( _nosh_fd )) && _nosh_send bye
+  # A subshell that ends with `exit` comes here too, with our connection.
+  (( _nosh_fd && ! ZSH_SUBSHELL )) && _nosh_send bye
   return 0
 }
 
@@ -356,14 +359,18 @@ _nosh_context() {
     [[ -n ${(P)name} ]] && set+=( ${${(L)each}//_/-} "${(j:,:)${(P)name}}" )
   done
   for each in ${(k)NOSH_STYLES}; do set+=( styles.$each "$NOSH_STYLES[$each]" ); done
+  for each in ${(k)NOSH_PIECE}; do set+=( piece.$each "$NOSH_PIECE[$each]" ); done
   now[variables]="${(pj:\0:)set}"
   now[depth]=$_nosh_depth
   # Counted by their names: `$#functions` writes out every function to count
   # it, and powerlevel10k leaves more than a thousand.
-  local -a names=( ${(k)functions} )
-  if [[ $1 == all ]] || (( $#names != _nosh_functions )); then
+  # Even so they take longer than all the rest: only when the prompt is there.
+  local -a names=()
+  [[ $1 == (all|functions) ]] && names=( ${(k)functions} )
+  if [[ $1 == all ]] || (( $#names && $#names != _nosh_functions )); then
     _nosh_functions=$#names
-    now[functions]="${(pj:\0:)${(@k)functions:#_*}}"
+    names=( ${names:#_*} )
+    now[functions]="${(pj:\0:)${(@)names:|_nosh_stand_ins}}"
   fi
   if [[ $1 == all ]]; then
     now[multibyte]=$_nosh_multibyte
@@ -430,6 +437,19 @@ _nosh_precmd() {
   return 0
 }
 
+# The functions of the last command, once the prompt is on the screen and before
+# the first key.
+_nosh_context_later() {
+  emulate -L zsh
+  (( _nosh_ready )) || return 0
+  local -a names=( ${(k)functions} ) reply
+  (( $#names != _nosh_functions )) || return 0
+  local REPLY
+  _nosh_context functions
+  (( $#reply )) && _nosh_send context "${reply[@]}"
+  return 0
+}
+
 # ------------------------------------------------------------ start
 
 () {
@@ -457,9 +477,15 @@ _nosh_precmd() {
   # (with `failed` if it was in the middle of something), when the settings arrive, and to add to the context (`now[key]=value`).
   typeset -ga _nosh_ready_functions=() _nosh_lost_functions=()
   typeset -ga _nosh_settings_functions=() _nosh_context_functions=()
+  # Functions of ours with the name of a program: for whoever reads the line,
+  # it is still the program.
+  typeset -ga _nosh_stand_ins=()
   # The keys of the settings file that a variable can change.
-  typeset -ga _nosh_keys=( THEME ACCENT MINE ERROR COMMANDS LAYOUT PIECES MARK PAST SPACING SLOW
-    SECRETS HASHES )
+  typeset -ga _nosh_keys=( PALETTE THEME ACCENT MINE ERROR COLORS COMMANDS LAYOUT PIECES LEFT RIGHT
+    BEFORE BESIDE MARK PAST KEEP SPACING SLOW CHARSET ROWS SIDES FILL JOINT ENDS FRAME GAP SIGN ICONS WORDS SECRETS HASHES
+    LSD BAT LS_COLORS LIST_COLORS LIST_ICONS LIST_COLUMNS LIST_ORDER LIST_FOLDERS LIST_DATE LIST_SIZE LIST_HEADER
+    BAT_NUMBERS BAT_GRID BAT_TITLE BAT_CHANGES BAT_WRAP BAT_PAGING
+    ALIAS_LS ALIAS_LL ALIAS_LA ALIAS_LT ALIAS_CAT )
   typeset -ga _nosh_options=( interactivecomments banghist autocd extendedglob )
 
   # Whether the line editor counts characters or bytes.
@@ -481,12 +507,13 @@ _nosh_precmd() {
   zle -N _nosh_up_done
   autoload -Uz add-zsh-hook add-zle-hook-widget
 
-  for each in terminal highlight complete template pick engage history prompt; do
+  for each in terminal highlight complete template pick engage history prompt tools first; do
     [[ -r $_nosh_root/lib/$each.zsh ]] && source $_nosh_root/lib/$each.zsh
   done
 
   add-zle-hook-widget line-pre-redraw _nosh_held_now
   add-zsh-hook precmd _nosh_precmd
+  add-zle-hook-widget line-init _nosh_context_later
   add-zsh-hook zshexit _nosh_leave
   _nosh_find_dir
 }

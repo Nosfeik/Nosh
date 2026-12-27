@@ -5,214 +5,67 @@
 # has all that is needed until Enter: the right side in every width it can
 # have, and what the prompt shrinks to.
 #
-# Everything the daemon sends to be shown is safe with `prompt_subst` on or
-# off: `$`, a backslash and `%` are written so that they are only themselves.
+# What it asks for and how it is laid out is in draw.zsh, which the start of
+# the shell needs too (nosh.instant.zsh).
 
 # Loaded again: what was there before goes back first.
 (( ! ${_nosh_p_on:-0} )) || _nosh_p_switch 0
 
+# With a prompt on the screen already, what it knows is still good.
+if (( ${_nosh_i_fresh:-0} )); then
+  # And so are its colors, until the terminal says others.
+  _nosh_background=${_nosh_background:-$_nosh_i_background}
+else
+  source ${${(%):-%x}:A:h}/draw.zsh
+fi
+typeset -gi _nosh_i_fresh=0
+
 typeset -gi _nosh_p_on=0        # nosh is the one that draws
 typeset -gi _nosh_p_live=0      # there is a prompt on the screen, before Enter
 typeset -gi _nosh_p_id=0        # the last request
-typeset -gi _nosh_p_known=0     # what is below came from the daemon
 typeset -gi _nosh_p_owed=0      # something better came at a bad moment
 typeset -gi _nosh_p_again=0     # what was asked has changed since
-typeset -gi _nosh_p_ran=0 _nosh_p_code=0 _nosh_p_took=0
+typeset -gi _nosh_p_answered=0  # the last request that has been answered
+typeset -gi _nosh_p_waiting=0   # for the first answer to the last request
+typeset -ga _nosh_p_behind=()   # a better one that came right behind it
+typeset -gi _nosh_p_ran=0
 typeset -gF _nosh_p_since=0
-typeset -g _nosh_p_left= _nosh_p_past= _nosh_p_below= _nosh_p_air=1 _nosh_p_cursor=
-typeset -g _nosh_p_rest= _nosh_p_last= _nosh_p_drawn=
-typeset -gi _nosh_p_at=0 _nosh_p_step=1 _nosh_p_rows=1 _nosh_p_indent=1
-typeset -ga _nosh_p_right=()    # width, text, width, text...
-typeset -g _nosh_p_remote=
 typeset -gA _nosh_p_theirs=()   # how things were before nosh
 typeset -gi _nosh_p_vi=0 _nosh_p_searching=0
 # Ctrl+C: 1 when it is ours, 0 when it can be, -1 when there is a trap of
 # yours for it, -2 when that is not known yet.
 typeset -gi _nosh_p_int=-2
-
-# ------------------------------------------------------------ what it says
-
-# Over SSH, who and where. `sudo` drops the variables that say it: root looks
-# for the server among the ones that started it.
-_nosh_p_find_remote() {
-  emulate -L zsh
-  local -i far=0 pid=$PPID
-  local stat
-  if [[ -n $SSH_CONNECTION$SSH_CLIENT$SSH_TTY ]]; then
-    far=1
-  elif (( ! EUID )) && [[ ! -e /.dockerenv && ! -e /run/.containerenv ]]; then
-    while (( pid > 1 )) && stat=$(</proc/$pid/stat); do
-      [[ $stat == *'(sshd'* ]] && { far=1; break }
-      # After the name, which can have anything: state and parent.
-      pid=${${=${stat##*\) }}[2]}
-    done 2>/dev/null
+typeset -gi _nosh_p_plain=0     # a terminal that knows of nothing
+[[ $TERM != (linux|dumb) ]] || _nosh_p_plain=1
+typeset -gi _nosh_p_word=0      # the next shell has been left what it needs
+# With a prompt on the screen from the start, zsh would write its mark for a line
+# that was left without an end after it, and go to the next one. Without the
+# option it does not; powerlevel10k turns it on again when it is told that
+# .zshrc has ended, and has nothing else to end while this prompt is there.
+typeset -g _nosh_p_eol=
+if (( ${_nosh_i_on:-0} == 1 )) && [[ -o prompt_sp ]]; then
+  _nosh_p_eol=+${PROMPT_EOL_MARK-unset}
+  PROMPT_EOL_MARK=
+  _nosh_restore+=( no_prompt_sp )
+  if (( ${+functions[p10k-instant-prompt-finalize]} && ! ${__p9k_instant_prompt_active:-0} )); then
+    functions -c p10k-instant-prompt-finalize _nosh_p_their_end
+    functions[p10k-instant-prompt-finalize]=:
   fi
-  (( far )) && _nosh_p_remote=${(%):-%n@%m}
-}
-
-# How many cells zsh has to leave free at the right: the terminals that do not
-# mind a letter in their last column need none.
-_nosh_p_find_indent() {
-  emulate -L zsh
-  # From 5.9.3 on, zsh gives it a 1 when nobody has said anything.
-  if (( ${ZLE_RPROMPT_INDENT:-1} != 1 )); then
-    _nosh_p_indent=$ZLE_RPROMPT_INDENT
-  elif [[ $TERM == (xterm-kitty|xterm-ghostty|foot*|wezterm|alacritty*) || -n $KITTY_WINDOW_ID ||
-          $TERM_PROGRAM == (WezTerm|ghostty) ]]; then
-    _nosh_p_indent=0
-  else
-    _nosh_p_indent=1
-  fi
-}
-
-# Asks for the prompt: `new` after a command, `again` for the same one.
-_nosh_p_ask() {
-  local reason=$1 pictures=1 target=$TARGET
-  [[ $TERM == (linux|dumb) ]] && pictures=0
-  # `$TARGET` has no port, so that the tools take it; the engagement knows it.
-  # What was given to this shell by hand goes first.
-  [[ -n $target && $_nosh_engage[shown] == $target:* ]] && target=$_nosh_engage[shown]
-  reply=(
-    prompt $reason "$PWD" $COLUMNS $_nosh_p_indent $pictures $_nosh_p_code $_nosh_p_took
-    $#jobstates $(( EUID == 0 )) "$_nosh_p_remote" "$target" "$NOSH_ENG" "$NOSH_ENG_DIR"
-  )
-}
-
-# Keeps an answer. Fails when it is the one that is already there.
-_nosh_p_take() {
-  emulate -L zsh
-  local all="${(pj:\0:)@}"
-  _nosh_p_known=1
-  [[ $all == "$_nosh_p_last" ]] && return 1
-  _nosh_p_last=$all
-  _nosh_p_left=$1 _nosh_p_at=$2 _nosh_p_past=$3 _nosh_p_below=$4 _nosh_p_air=$5 _nosh_p_cursor=$6
-  _nosh_p_right=( "${@[8,-1]}" )
-  if [[ $7 != "$_nosh_p_rest" ]]; then
-    _nosh_p_rest=$7
-    _nosh_p_keep
-  fi
-  return 0
-}
-
-# The prompt of when nobody answers, for the first moment of the next shell.
-_nosh_p_keep() {
-  emulate -L zsh
-  local file=${XDG_CACHE_HOME:-$HOME/.cache}/nosh/prompt
-  local new="$_nosh_p_air $_nosh_p_cursor"$'\n'$_nosh_p_rest old=
-  {
-    [[ -r $file ]] && old=$(<$file)
-    [[ $old == "$new" ]] && return 0
-    [[ -d ${file:h} ]] || { zmodload -F zsh/files b:zf_mkdir && zf_mkdir -p ${file:h} }
-    print -r -- "$new" >| $file
-  } 2>/dev/null
-  return 0
-}
-
-# What zsh can say by itself: the mark, who, the folder and how it ended.
-_nosh_p_alone() {
-  emulate -L zsh
-  local -a rest
-  if [[ -z $_nosh_p_rest ]]; then
-    local file=${XDG_CACHE_HOME:-$HOME/.cache}/nosh/prompt text=
-    [[ -r $file && -O $file ]] && text=$(<$file) 2>/dev/null
-    rest=( "${(@f)text}" )
-    if (( $#rest == 7 )); then
-      _nosh_p_air=${rest[1]%% *} _nosh_p_cursor=${rest[1]#* }
-      _nosh_p_rest=${text#*$'\n'}
-    elif [[ $TERM == (linux|dumb) || $_nosh_depth == 0 ]]; then
-      _nosh_p_rest=$'\n\n%~\n> \n> \n%Bx @%b'
-    else
-      # The drawings byte by byte, with the cell each one takes: a shell that
-      # counts bytes knows no others.
-      local mark=$'%1{\xf3\xb1\x99\x9d%} ' folder=$'%1{\xef\x81\xbc%} ' arrow=$'%1{\xe2\x9d\xaf%}'
-      _nosh_p_rest="%F{#f75e7d}$mark%f "$'\n'"%F{#f2b036}$mark%f "$'\n'"%F{#60a5fa}$folder%~%f"
-      _nosh_p_rest+=$'\n'"%F{#60a5fa}$arrow%f "$'\n'"%F{#dbeafe}$arrow%f "$'\n%F{#f2b036}%B%1{\xc3\x97%} @%b%f'
-    fi
-  fi
-  rest=( "${(@f)_nosh_p_rest}" )
-  local -i bad=$(( _nosh_p_code != 0 ))
-  local who= folder=${(%):-%~}
-  # The drawing of the folder says the same as the daemon's: a house at home,
-  # and a lock where one cannot write.
-  local drawing=
-  if [[ $PWD == "$HOME" ]]; then
-    drawing=$'\xef\x80\x95'
-  elif [[ ! -w $PWD ]]; then
-    drawing=$'\xef\x80\xa3'
-  fi
-  [[ -n $drawing ]] && rest[3]=${rest[3]/$'\xef\x81\xbc'/$drawing}
-  [[ -n $_nosh_p_remote ]] && who="%B${_nosh_p_remote//\%/%%}%b "
-  _nosh_p_left="$rest[1+bad]$who$rest[3] $rest[4+bad]"
-  # The mark takes three cells, the drawing of the folder two, the end three.
-  _nosh_p_at=$(( 8 + $#_nosh_p_remote + ${(m)#folder} ))
-  _nosh_p_right=()
-  (( bad )) && _nosh_p_right=( $(( 2 + $#_nosh_p_code )) "${rest[6]/@/$_nosh_p_code}" )
-  _nosh_p_past=$rest[4] _nosh_p_below= _nosh_p_known=0 _nosh_p_last=
-}
+fi
 
 # ------------------------------------------------------------ drawing
-
-# The cells of the screen that what is being written takes: those of its first
-# line in REPLY, and the rows of all of it in _nosh_p_rows.
-_nosh_p_measure() {
-  local text=$PREDISPLAY$BUFFER$POSTDISPLAY
-  if [[ $text != *[[:cntrl:]]* ]]; then
-    # Nearly always.
-    REPLY=${(m)#text}
-    _nosh_p_rows=$(( (_nosh_p_at + REPLY) / COLUMNS + 1 ))
-    return 0
-  fi
-  local line
-  local -i first=1 wide
-  _nosh_p_rows=0
-  for line in "${(@f)text}"; do
-    wide=${(m)#${(V)line}}
-    (( first )) && { REPLY=$wide; (( wide += _nosh_p_at, first = 0 )) }
-    (( _nosh_p_rows += wide / COLUMNS + 1 ))
-  done
-}
-
-# How much of the right side fits: `_nosh_p_step` is the pair to show, one more
-# than there are for none. What went comes back when there is room to spare,
-# so that it does not blink. Fails when nothing changes.
-_nosh_p_fit() {
-  local REPLY
-  local -i now=$_nosh_p_step rows=$_nosh_p_rows all=$(( $#_nosh_p_right / 2 )) step room
-  _nosh_p_measure
-  if (( all )); then
-    room=$(( COLUMNS - _nosh_p_indent - _nosh_p_at - REPLY - 2 ))
-    for (( step = 1; step <= all; step++ )); do
-      (( _nosh_p_right[2 * step - 1] + (step < now ? 8 : 0) <= room )) && break
-    done
-    _nosh_p_step=$step
-  else
-    _nosh_p_step=1
-  fi
-  (( now != _nosh_p_step )) || { [[ -n $_nosh_p_below ]] && (( rows != _nosh_p_rows )) }
-}
-
-# Puts it in PROMPT and RPROMPT. What another put before it to mark where a
-# prompt starts (kitty) stays.
-_nosh_p_put() {
-  local mark= air=
-  [[ $PROMPT == (#b)('%{'$'\e'\]133\;A[^$'\a']#$'\a%}')* ]] && mark=$match[1]
-  (( _nosh_p_air )) && air=$'\n'
-  if [[ -n $_nosh_p_below ]]; then
-    # Written first, as many rows down as the command takes, and back up.
-    PROMPT="$mark$air%{${(pl:$_nosh_p_rows::\n:)}$_nosh_p_below"$'\r\e['"${_nosh_p_rows}A%}$_nosh_p_left"
-  else
-    PROMPT=$mark$air$_nosh_p_left
-  fi
-  RPROMPT=${_nosh_p_right[2 * _nosh_p_step]}
-}
 
 # Draws again what is on the screen.
 _nosh_p_repaint() {
   _nosh_p_owed=0
   _nosh_p_fit
   _nosh_p_put
+  # All at once, in the terminals that can: zsh writes the prompt first and the
+  # line after it.
+  (( _nosh_p_plain )) || print -rn -- $'\e[?2026h'
   zle reset-prompt
   zle -R
+  (( _nosh_p_plain )) || print -rn -- $'\e[?2026l'
 }
 
 # A list of completions or a search is on the screen: what comes now would
@@ -231,9 +84,43 @@ _nosh_on_prompt() {
   shift
   (( id == _nosh_p_id && _nosh_p_on )) || return 0
   _nosh_failures=0
+  if (( _nosh_p_waiting )); then
+    _nosh_p_behind=( "$@" )
+    return 0
+  fi
+  local left=$_nosh_p_left
+  local -i at=$_nosh_p_at more=$(( id == _nosh_p_answered ))
+  _nosh_p_again=0 _nosh_p_answered=$id
   _nosh_p_take "$@" || return 0
+  (( _nosh_p_again )) && _nosh_prompt_refresh
   zle && (( _nosh_p_live )) || return 0
+  # It is known better by now, but it would push what is already written.
+  if (( more && at != _nosh_p_at )) && [[ -n $PREDISPLAY$BUFFER ]]; then
+    _nosh_p_next=( "$_nosh_p_left" $_nosh_p_at )
+    _nosh_p_left=$left _nosh_p_at=$at
+  fi
   if _nosh_p_busy; then _nosh_p_owed=1; else _nosh_p_repaint; fi
+}
+
+# Asks and waits for the answer, $1 seconds at most, and keeps it. The daemon can
+# know better at once, and then both are read together: the second one comes to
+# `_nosh_on_prompt` before the first is here, and it is the good one. The daemon
+# will not say it twice.
+_nosh_p_call() {
+  local limit=$1
+  shift
+  # The number that the request is about to have.
+  _nosh_p_id=$(( _nosh_id + 1 )) _nosh_p_behind=() _nosh_p_waiting=1
+  local -i code=0
+  _nosh_call $limit "$@" || code=1
+  _nosh_p_waiting=0
+  (( code )) || _nosh_p_take "${reply[@]}"
+  if (( $#_nosh_p_behind )); then
+    _nosh_p_take "${_nosh_p_behind[@]}"
+    _nosh_p_behind=() code=0
+  fi
+  (( code )) || _nosh_p_answered=$_nosh_p_id
+  return code
 }
 
 # Asks for the same prompt again: something it says has changed. For the
@@ -241,13 +128,52 @@ _nosh_on_prompt() {
 _nosh_prompt_refresh() {
   emulate -L zsh
   # Between the question and the answer: it is asked again.
-  _nosh_p_again=1
+  _nosh_p_again=1 _nosh_p_word=0
   (( _nosh_p_on && _nosh_p_live && _nosh_ready )) || return 0
   local REPLY
   local -a reply
   _nosh_p_ask again
   # The same question has the same answer, except for the settings.
   _nosh_send "${reply[@]}" && _nosh_p_id=$REPLY
+  return 0
+}
+
+# The command that some piece waits for, if the line runs one: at the start of
+# it or of any of its parts, also after `sudo` and the like.
+_nosh_p_look() {
+  local typed=
+  local before='sudo|doas|env|command|exec|noglob|nocorrect|time|nice|nohup|watch|proxychains(4|)'
+  [[ $BUFFER == (#b)(|*[$'\n'\;\|\&\(\{])[[:blank:]]#((${~before}|-[^[:blank:]]#|[[:IDENT:]]##=[^[:blank:]]#)[[:blank:]]##)#(${~_nosh_p_waits})(|[[:space:]\;\|\&\)]*) ]] &&
+    typed=$match[5]
+  [[ $typed == "$_nosh_p_typed" ]] && return 0
+  _nosh_p_typed=$typed
+  _nosh_prompt_refresh
+}
+
+# For the first moment of the next shell (nosh.instant.zsh), what it cannot know
+# before its .zshrc is read: the background of the terminal, the settings that
+# are variables, the PATH, and what the pieces ask for. Without nosh's prompt
+# there is no file.
+_nosh_p_leave_word() {
+  emulate -L zsh
+  local file=${XDG_CACHE_HOME:-$HOME/.cache}/nosh/start new= old= each
+  _nosh_p_word=1
+  (( _nosh_p_known )) || return 0
+  for each in "$_nosh_background" "$_nosh_told[variables]" "$PATH" "$_nosh_p_wants"; do
+    new+=${(qqqq)each}$'\n'
+  done
+  {
+    [[ -r $file ]] && old=$(<$file)$'\n'
+    [[ $old == "$new" ]] || print -rn -- $new >| $file
+  } 2>/dev/null
+  return 0
+}
+
+# Nobody wants nosh's prompt: the next shell does not start with it either.
+_nosh_p_no_word() {
+  emulate -L zsh
+  local file=${XDG_CACHE_HOME:-$HOME/.cache}/nosh/start
+  [[ -e $file ]] && zmodload -F zsh/files b:zf_rm 2>/dev/null && zf_rm -f $file
   return 0
 }
 
@@ -267,13 +193,30 @@ _nosh_p_preexec() {
 # when it ends, so what touches them is out here, in words that every option
 # reads the same.
 _nosh_p_precmd() {
-  local -i _nosh_code=$?
+  local _nosh_code="$? ${pipestatus[*]}"
   if (( ${__p9k_instant_prompt_active:-0} && _nosh_p_on )); then
-    local _nosh_each
-    for _nosh_each in "${(@M)precmd_functions[@]:#_p9k_*}"; do $_nosh_each; done
+    # It takes its prompt away and gives the terminal back when its own first
+    # prompt has been drawn, and that will not be: until then what is written
+    # goes to a file of its own.
+    if (( ${+__p9k_fd_1} && ${+functions[_p9k_clear_instant_prompt]} )); then
+      _p9k_clear_instant_prompt
+      typeset -gi _nosh_i_typed=1
+    fi
     prompt_powerlevel9k_teardown 2>/dev/null
+    __p9k_instant_prompt_active=0
   fi
-  _nosh_p_prepare $_nosh_code
+  _nosh_p_prepare "$_nosh_code"
+  # The one of the start of the shell goes when this one is ready.
+  (( ! ${_nosh_i_on:-0} )) || _nosh_i_end
+  if [[ -n $_nosh_p_eol ]]; then
+    setopt prompt_sp
+    if [[ $_nosh_p_eol == +unset ]]; then unset PROMPT_EOL_MARK; else PROMPT_EOL_MARK=${_nosh_p_eol#+}; fi
+    _nosh_p_eol=
+    if (( ${+functions[_nosh_p_their_end]} )); then
+      functions -c _nosh_p_their_end p10k-instant-prompt-finalize
+      unfunction _nosh_p_their_end
+    fi
+  fi
   if (( ! _nosh_p_on )); then
     (( ! ${+_nosh_p_theirs[p10k]} )) || _nosh_p_give_back
     return 0
@@ -318,15 +261,16 @@ _nosh_p_find_traps() {
 }
 
 _nosh_p_prepare() {
-  local -i code=$1 want=0
+  local -i code=${1%% *} want=0
   emulate -L zsh -o extended_glob
   _nosh_wants prompt && want=1
   (( want == _nosh_p_on )) || _nosh_p_switch $want
   (( _nosh_p_on )) || return 0
 
-  _nosh_p_code=0 _nosh_p_took=0
+  _nosh_p_code=0 _nosh_p_took=0 _nosh_p_did=$_nosh_p_ran _nosh_p_typed=
+  _nosh_p_next=() _nosh_p_pipe= _nosh_p_mode=
   if (( _nosh_p_ran )); then
-    _nosh_p_code=$code
+    _nosh_p_code=$code _nosh_p_pipe=${1#* }
     (( _nosh_p_since )) && _nosh_p_took=$(( (EPOCHREALTIME - _nosh_p_since) * 1000 ))
   fi
   _nosh_p_ran=0 _nosh_p_since=0 _nosh_p_owed=0
@@ -349,13 +293,11 @@ _nosh_p_prepare() {
       _nosh_p_again=0
       _nosh_p_ask $reason
       ask=( "${reply[@]}" )
-      _nosh_call $(( limit - EPOCHREALTIME )) "${ask[@]}" || break
-      _nosh_p_take "${reply[@]}"
+      # If it is not in time, it comes later with the number it has.
+      _nosh_p_call $(( limit - EPOCHREALTIME )) "${ask[@]}" || break
       answered=1
       (( _nosh_p_again )) || break
     done
-    # If it was not in time, it comes later with this number.
-    _nosh_p_id=$_nosh_id
   fi
   if [[ -z $answered ]]; then
     # The last one still says the truth if nothing of this has changed.
@@ -396,7 +338,26 @@ _nosh_p_init() {
   _nosh_p_live=1 _nosh_p_searching=0
   [[ -n $_nosh_p_cursor ]] && print -rn -- $'\e]12;'$_nosh_p_cursor$'\a'
   (( _nosh_p_vi )) && print -rn -- $'\e[6 q'
+  (( ! ${_nosh_i_typed:-0} )) || _nosh_p_early
   return 0
+}
+
+# What was typed while the shell started is on the screen, where the terminal
+# wrote it. It is taken all at once, so that nobody sees it written again; from
+# the first key that is not a letter on (Enter, an arrow), each one does its own.
+_nosh_p_early() {
+  local key typed= text
+  _nosh_i_typed=0
+  # Not `read -t 0`, which waits a hundredth of a second for the last one.
+  while (( PENDING )) && read -k key; do typed+=$key; done
+  if [[ -n $typed ]]; then
+    text=${typed%%[[:cntrl:]]*}
+    LBUFFER+=$text
+    [[ $text == "$typed" ]] || zle -U -- "${typed[$#text+1,-1]}"
+    zle -R
+  fi
+  # The terminal can show what there is by now (see `_nosh_i_show`).
+  print -rn -- $'\e[?2026l'
 }
 
 _nosh_p_redraw() {
@@ -411,6 +372,12 @@ _nosh_p_redraw() {
     [[ -n $_nosh_p_below ]] && back=1
   fi
   (( _nosh_p_owed )) && ! _nosh_p_busy && _nosh_p_owed=0 back=1
+  if (( $#_nosh_p_next )) && [[ -z $PREDISPLAY$BUFFER ]]; then
+    _nosh_p_left=$_nosh_p_next[1] _nosh_p_at=$_nosh_p_next[2] _nosh_p_next=()
+    back=1
+  fi
+  [[ -n $_nosh_p_waits ]] && _nosh_p_look
+  (( ${_nosh_p_wants[(I)_nosh_p_mode]} )) && _nosh_p_find_mode
   if _nosh_p_fit || (( back )); then
     _nosh_p_put
     zle reset-prompt
@@ -438,8 +405,18 @@ _nosh_p_shrink() {
   [[ $PROMPT == (#b)('%{'$'\e'\]133\;A[^$'\a']#$'\a%}')* ]] && mark=$match[1]
   [[ -n $_nosh_p_below ]] && wipe=$'%{\e[J%}'
   _nosh_p_live=0
-  PROMPT=$mark$wipe$_nosh_p_past
-  RPROMPT=
+  (( _nosh_p_word )) || _nosh_p_leave_word
+  if [[ -n $_nosh_p_past ]]; then
+    PROMPT=$mark$wipe$_nosh_p_past
+    RPROMPT=
+  elif [[ -n $wipe ]]; then
+    # It stays as it is, but for the line under it.
+    local air=
+    (( _nosh_p_air )) && air=$'\n'
+    PROMPT=$mark$air$wipe$_nosh_p_left
+  else
+    return 0
+  fi
   zle reset-prompt
 }
 
@@ -469,8 +446,8 @@ _nosh_p_resize() {
   if (( _nosh_p_known )); then
     local -a reply
     _nosh_p_ask again
-    _nosh_call 0.02 "${reply[@]}" && _nosh_p_take "${reply[@]}"
-    _nosh_p_id=$_nosh_id
+    # If it was not in time, it comes later with this number.
+    _nosh_p_call 0.02 "${reply[@]}"
   fi
   _nosh_p_repaint
 }
@@ -486,11 +463,26 @@ _nosh_p_keymap() {
   return 0
 }
 
+# The same for the piece that says it. Writing is nothing to say.
+_nosh_p_find_mode() {
+  local mode=
+  if [[ $KEYMAP == vicmd ]]; then
+    (( REGION_ACTIVE )) && mode=visual || mode=vicmd
+  elif [[ $ZLE_STATE == *overwrite* ]]; then
+    mode=overwrite
+  fi
+  [[ $mode == "$_nosh_p_mode" ]] && return 0
+  _nosh_p_mode=$mode
+  _nosh_prompt_refresh
+}
+
 _nosh_p_search() { _nosh_p_searching=1 }
 _nosh_p_search_end() { _nosh_p_searching=0 }
 
+# A subshell that ends with `exit` comes here too, and what it writes may be
+# what somebody is taking.
 _nosh_p_leave() {
-  (( _nosh_p_on )) && [[ -n $_nosh_p_cursor ]] && print -rn -- $'\e]112\a'
+  (( _nosh_p_on && ! ZSH_SUBSHELL )) && [[ -n $_nosh_p_cursor ]] && print -rn -- $'\e]112\a'
   return 0
 }
 
@@ -529,6 +521,7 @@ _nosh_p_switch() {
     PROMPT2='   '
   else
     _nosh_p_live=0
+    _nosh_p_no_word
     PROMPT=$_nosh_p_theirs[PROMPT]
     RPROMPT=$_nosh_p_theirs[RPROMPT]
     PROMPT2=$_nosh_p_theirs[PROMPT2]
@@ -565,4 +558,5 @@ add-zle-hook-widget line-finish _nosh_p_finish
 add-zle-hook-widget keymap-select _nosh_p_keymap
 add-zle-hook-widget isearch-update _nosh_p_search
 add-zle-hook-widget isearch-exit _nosh_p_search_end
-_nosh_wants prompt && _nosh_p_switch 1
+if _nosh_wants prompt; then _nosh_p_switch 1; else _nosh_p_no_word; fi
+return 0

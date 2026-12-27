@@ -16,6 +16,7 @@ nosh-core = { path = "crates/nosh-core" }
 nosh-line = { path = "crates/nosh-line" }
 nosh-config = { path = "crates/nosh-config" }
 nosh-spec = { path = "crates/nosh-spec" }
+nosh-tools = { path = "crates/nosh-tools" }
 nosh-highlight = { path = "crates/nosh-highlight" }
 nosh-complete = { path = "crates/nosh-complete" }
 nosh-pick = { path = "crates/nosh-pick" }
@@ -23,6 +24,7 @@ nosh-config-window = { path = "crates/nosh-config-window" }
 nosh-config-wizard = { path = "crates/nosh-config-wizard" }
 nosh-preview = { path = "crates/nosh-preview" }
 nosh-engage = { path = "crates/nosh-engage" }
+nosh-import = { path = "crates/nosh-import" }
 nosh-prompt = { path = "crates/nosh-prompt" }
 nosh-daemon = { path = "crates/nosh-daemon" }
 libc = "0.2"

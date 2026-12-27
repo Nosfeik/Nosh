@@ -20,11 +20,15 @@ pub struct Tunnels {
 }
 
 impl Tunnels {
-    /// The tunnel to show in a shell with this target (as it was written).
-    pub fn state(&self, shared: &Shared, target: Option<&str>) -> Tunnel {
+    /// The tunnel to show in a shell with this target (as it was written), and
+    /// how many more there are.
+    pub fn state(&self, shared: &Shared, target: Option<&str>) -> (Tunnel, usize) {
         let all = shared.net.interfaces();
         let route = target.and_then(address).and_then(route);
-        self.choose(&all, route, target)
+        let tunnel = self.choose(&all, route, target);
+        let shown = usize::from(matches!(tunnel, Tunnel::Up(_)));
+        let up = all.iter().filter(|i| i.is_tunnel()).count();
+        (tunnel, up.saturating_sub(shown))
     }
 
     /// `route`: the address of this machine from which the target is reached.
@@ -39,7 +43,9 @@ impl Tunnels {
         {
             return Tunnel::Down(name.clone());
         }
-        let Some(found) = found.or_else(|| tunnels().next()) else {
+        // The same one `$LHOST` has.
+        let first = || tunnels().min_by_key(|i| (i.rank(), i.name.clone()));
+        let Some(found) = found.or_else(first) else {
             return Tunnel::None;
         };
         if let Some(target) = target
@@ -209,7 +215,8 @@ mod tests {
         let all = [lan.clone(), work.clone(), lab.clone()];
 
         assert_eq!(tunnels.choose(&all[..1], None, None), Tunnel::None);
-        assert_eq!(tunnels.choose(&all, None, None), ip(&work));
+        assert_eq!(tunnels.choose(&all[..2], None, None), ip(&work));
+        assert_eq!(tunnels.choose(&all, None, None), ip(&lab));
         let target = Some("10.10.11.42");
         assert_eq!(tunnels.choose(&all, Some(lab.address), target), ip(&lab));
         // It goes: the other one does not take its place.

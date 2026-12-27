@@ -4,7 +4,7 @@
 //! by its edges, as GNOME wants of every window. It wakes up only when
 //! something happens.
 
-use crate::app::{App, Ask, Cursor, Mods};
+use crate::app::{App, Cursor, Mods, Reply};
 use crate::keymap;
 use crate::layout::{LEAST_SIZE, SIZE};
 use crate::view::{Frame, R_WINDOW};
@@ -109,7 +109,7 @@ struct Window {
     clicked: Option<Instant>,
 
     keyboard: Option<wl_keyboard::WlKeyboard>,
-    undo_key: u32,
+    letters: keymap::Letters,
     mods: Mods,
     /// Every how much a key that is held says it again, and after how much.
     rate: (Duration, Duration),
@@ -237,7 +237,7 @@ impl Window {
             held: None,
             clicked: None,
             keyboard: None,
-            undo_key: keymap::QWERTY,
+            letters: keymap::Letters::american(),
             mods: Mods::default(),
             rate: (Duration::from_millis(40), Duration::from_millis(400)),
             repeat: None,
@@ -498,7 +498,7 @@ impl Window {
             self.toplevel.resize(seat, serial, edge);
             return;
         }
-        if self.app.press() == Ask::Move {
+        if self.app.press() == Reply::Move {
             let now = Instant::now();
             if self
                 .clicked
@@ -538,14 +538,14 @@ impl Window {
         }
     }
 
-    fn done(&mut self, ask: Ask) {
-        self.done |= ask == Ask::Close;
+    fn done(&mut self, ask: Reply) {
+        self.done |= ask == Reply::Close;
     }
 
     // ------------------------------------------------------------ keys
 
     fn key(&mut self, code: u32) {
-        let Some(key) = keymap::key(code, self.undo_key) else {
+        let Some(key) = keymap::key(code, self.mods.shift, &self.letters) else {
             return;
         };
         let ask = self.app.key(key, self.mods);
@@ -832,7 +832,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for Window {
                 // SAFETY: a private copy of what the compositor gives, which
                 // does not change it.
                 if let Ok(map) = unsafe { options.map_copy_read_only(&fd) } {
-                    window.undo_key = keymap::undo_key(&String::from_utf8_lossy(&map));
+                    window.letters = keymap::Letters::of_keymap(&String::from_utf8_lossy(&map));
                 }
             }
             Event::Key {

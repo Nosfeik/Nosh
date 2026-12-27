@@ -2,6 +2,7 @@
 //!
 //! - [`facts`]: what there is to say, found out by [`folders`], [`git`] and
 //!   [`tunnel`].
+//! - [`piece`]: everything a prompt can say, a file for each.
 //! - [`draw`](mod@draw): from the facts and the settings to the text, without
 //!   asking anything. The configurator draws with it too, over [`scenes`].
 //! - [`PromptService`]: the daemon's side. It answers at once with what is
@@ -13,6 +14,7 @@ pub mod draw;
 pub mod facts;
 mod folders;
 pub mod git;
+pub mod piece;
 pub mod scenes;
 mod service;
 pub mod text;
@@ -20,7 +22,7 @@ mod tunnel;
 
 pub use draw::{Drawn, draw};
 pub use facts::{Canvas, Facts};
-pub use service::PromptService;
+pub use service::{PromptService, measure};
 
 use nosh_config::{Depth, Mode, Store, Theme};
 use std::collections::BTreeMap;

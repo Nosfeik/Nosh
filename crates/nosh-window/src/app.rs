@@ -1,15 +1,17 @@
 //! What the window knows and does, whatever draws it on the screen: pointer
 //! and keys in, changes in the settings and a picture out.
 
-use crate::canvas::Canvas;
+use crate::canvas::{Canvas, Rect};
 use crate::fonts::Fonts;
-use crate::layout::{self, CELL, Group, Id, Layout, Target};
+use crate::layout::{self, CELL, Card, Id, Layout, Sheet, Takes, Target};
 use crate::look::Tones;
 use crate::view::{self, Frame};
-use nosh_config::section::{Piece, line, look, prompt};
-use nosh_config::{Accent, Config, Depth, Mode, Palette, Store};
-use nosh_preview::{ACCENTS, Editor, Page, Preview};
-use nosh_prompt::Canvas as Space;
+use nosh_config::describe::{Part, SIDES, Shown};
+use nosh_config::section::Piece;
+use nosh_config::{Accent, Config, Depth, Mode, Store};
+use nosh_preview::menu::{self, in_ours};
+use nosh_preview::{Ask, Editor, Preview, What};
+use nosh_prompt::piece::Group;
 use std::collections::HashMap;
 use tiny_skia::{Pixmap, PixmapMut};
 
@@ -23,8 +25,10 @@ pub enum Key {
     Right,
     Up,
     Down,
-    /// The key that writes a z, wherever it is.
-    Undo,
+    Backspace,
+    Delete,
+    /// What the key writes, wherever it is in the keyboard.
+    Letter(char),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -36,7 +40,7 @@ pub struct Mods {
 
 /// What the window asks of whoever holds it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Ask {
+pub enum Reply {
     Nothing,
     Close,
     /// The pointer took it by the header.
@@ -66,8 +70,9 @@ pub type Pictures = HashMap<Shot, Pixmap>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Shot {
     Main,
-    Layout(usize),
-    Commands(usize),
+    Choice(usize, usize),
+    /// In no more than so many columns.
+    Piece(Piece, i32),
 }
 
 pub struct App {
@@ -75,8 +80,16 @@ pub struct App {
     store: Store,
     system: Option<Mode>,
     pub fonts: Fonts,
-    pub logo: char,
-    pub page: Page,
+    pub part: Part,
+    /// The piece whose own things are open.
+    pub open: Option<Piece>,
+    /// The detail of the part is seen.
+    pub more: bool,
+    pub search: String,
+    /// The group of pieces that is seen, among [`menu::groups`].
+    pub group: usize,
+    /// What is being written in a field, until Enter.
+    pub draft: Option<(usize, String)>,
     pub size: (f32, f32),
     pub scale: f32,
     scroll: f32,
@@ -86,8 +99,19 @@ pub struct App {
     /// The mark is only seen while the keyboard is used.
     pub focus_seen: bool,
     pub layout: Layout,
+    /// With the settings of the file.
     pub preview: Preview,
+    /// What the terminal shows when it is not that: the settings with what is
+    /// under the pointer.
+    trial: Option<(Id, Config)>,
+    /// The last thing to choose that was pointed at: each tool is seen while
+    /// it is of it.
+    pub about: Option<usize>,
     pub tones: Tones,
+    /// What there is to choose now, the ones of the detail at the end.
+    pub asks: Vec<Ask>,
+    first: usize,
+    cards: Vec<Card>,
     pub pictures: Pictures,
     /// Something changed since it was drawn.
     pub dirty: bool,
@@ -104,16 +128,19 @@ impl App {
     pub fn new(editor: Editor, store: Store, system: Option<Mode>, fonts: Fonts) -> Self {
         let mode = system.unwrap_or_else(|| store.system_mode());
         let config = editor.resolved(&store);
-        let logo = nosh_preview::logo();
-        let preview = preview(&config, mode, logo);
+        let preview = Preview::new(&config, mode, Depth::True, nosh_preview::canvas());
         let tones = Tones::new(&preview.theme.palette, mode);
         let mut app = Self {
             editor,
             store,
             system,
             fonts,
-            logo,
-            page: Page::default(),
+            part: Part::Shape,
+            open: None,
+            more: false,
+            search: String::new(),
+            group: 0,
+            draft: None,
             size: layout::SIZE,
             scale: 1.0,
             scroll: 0.0,
@@ -123,12 +150,17 @@ impl App {
             focus_seen: false,
             layout: Layout::default(),
             preview,
+            trial: None,
+            about: None,
             tones,
+            asks: Vec::new(),
+            first: 0,
+            cards: Vec::new(),
             pictures: HashMap::new(),
             dirty: true,
             wrote: false,
         };
-        app.arrange();
+        app.ask();
         app
     }
 
@@ -136,7 +168,7 @@ impl App {
         self.editor.config()
     }
 
-    fn system_mode(&self) -> Mode {
+    pub fn system_mode(&self) -> Mode {
         self.system.unwrap_or_else(|| self.store.system_mode())
     }
 
@@ -162,21 +194,115 @@ impl App {
         self.wrote = true;
         let mode = self.system_mode();
         let config = self.editor.resolved(&self.store);
-        self.preview = preview(&config, mode, self.logo);
+        self.preview = Preview::new(&config, mode, Depth::True, self.preview.canvas);
         self.tones = Tones::new(&self.preview.theme.palette, mode);
+        self.ask();
+    }
+
+    /// Works out what there is to choose in the part that is open.
+    fn ask(&mut self) {
+        let asks = match (self.part, self.open) {
+            (Part::Pieces, Some(piece)) => menu::piece_asks(self.config(), piece),
+            (Part::Pieces, None) => Vec::new(),
+            (part, _) => menu::asks(self.config(), part),
+        };
+        let (mut asks, detail): (Vec<Ask>, Vec<Ask>) =
+            self.preview.worth(asks).into_iter().partition(|a| a.first);
+        self.first = asks.len();
+        asks.extend(detail);
+        let own = menu::part_title(self.part);
+        let card = |ask: &Ask| Card {
+            title: (ask.title != own).then_some(ask.title),
+            shown: ask.shown,
+            takes: match &ask.takes {
+                What::Answers(all) => {
+                    let rows = match ask.shown {
+                        Shown::Piece => 1,
+                        // The same in any width.
+                        Shown::Tool => self.preview.wide(100).enough(ask),
+                        _ => self.preview.wide(34).enough(ask),
+                    };
+                    Takes::Answers(all.len(), rows)
+                }
+                What::Number(..) => Takes::Number,
+                What::Text(_) => Takes::Text,
+            },
+        };
+        self.cards = asks.iter().map(card).collect();
+        self.asks = asks;
+        self.trial = None;
         self.pictures.clear();
         self.arrange();
+        self.try_out();
+    }
+
+    /// The rows the drawings of something to choose have.
+    pub fn tall(&self, ask: usize) -> usize {
+        match self.cards.get(ask).map(|c| c.takes) {
+            Some(Takes::Answers(_, rows)) => rows,
+            _ => 0,
+        }
+    }
+
+    /// The preview as it would be with an answer: with nosbar's own accent, if
+    /// that is the one.
+    pub fn with_answer(&self, ask: &Ask, at: usize) -> Preview {
+        self.with(&ask.answer(self.config(), at))
+    }
+
+    fn with(&self, config: &Config) -> Preview {
+        let mut config = config.clone();
+        if config.look.accent == Accent::Nosbar {
+            config.look.accent = self.editor.nosbar(&self.store);
+        }
+        self.preview.of(&config)
+    }
+
+    /// What the terminal shows now.
+    pub fn seen(&self) -> Preview {
+        match &self.trial {
+            Some((_, config)) => self.with(config),
+            None => self.preview.of(&self.preview.config),
+        }
     }
 
     fn arrange(&mut self) {
+        let sheet = match (self.part, self.open) {
+            (Part::Pieces, Some(piece)) => Sheet::Piece {
+                piece,
+                sides: menu::has_sides(self.config()),
+                title: in_ours(["Lado", "Side"]),
+                asks: self.cards.clone(),
+            },
+            (Part::Pieces, None) => {
+                let count = menu::has_sides(self.config());
+                let sides = menu::sides(self.config());
+                Sheet::Pieces {
+                    sides: sides.into_iter().take(count).collect(),
+                    titles: SIDES.iter().take(count).map(|s| in_ours(s.1)).collect(),
+                    groups: menu::groups().count(),
+                    spare: self.spare(),
+                }
+            }
+            _ => Sheet::Asks {
+                asks: self.cards.clone(),
+                more: (self.first < self.asks.len()).then_some(self.more),
+                first: self.first,
+            },
+        };
         self.layout = layout::layout(&layout::Facts {
             size: self.size,
-            page: self.page,
-            order: self.editor.order().to_vec(),
+            parts: menu::parts().collect(),
+            sheet,
             scroll: self.scroll,
         });
         self.scroll = self.layout.scroll;
         self.dirty = true;
+    }
+
+    fn spare(&self) -> Vec<Piece> {
+        let group: Option<Group> = menu::groups().nth(self.group).map(|g| g.0);
+        menu::spare(self.config(), group, &self.search)
     }
 
     // ------------------------------------------------------------ the files
@@ -193,108 +319,215 @@ impl App {
 
     /// Whether it is the chosen one of its group.
     pub fn chosen(&self, id: Id) -> bool {
-        let config = self.config();
         match id {
-            Id::Tab(page) => page == self.page,
-            Id::Layout(n) => prompt::LAYOUT[n].1 == config.prompt.layout,
-            Id::Past(n) => prompt::PAST[n].1 == config.prompt.past,
-            Id::Mark(n) => prompt::MARK[n].1 == config.prompt.mark,
-            Id::Spacing => config.prompt.spacing,
-            Id::Piece(piece) => config.prompt.pieces.contains(&piece),
-            Id::Theme(n) => THEMES[n] == config.look.theme,
-            Id::Accent(n) => ACCENTS[n].0 == config.look.accent.name(),
-            Id::Mine(n) => look::MINE[n].1 == config.look.mine,
-            Id::Error(n) => look::ERROR[n].1 == config.look.error,
-            Id::Commands(n) => line::COMMANDS[n].1 == config.line.commands,
-            Id::Reset | Id::Close | Id::PieceBack(_) | Id::PieceForward(_) => false,
+            Id::Part(part) => part == self.part,
+            Id::Choice(ask, at) => self.asks.get(ask).is_some_and(|a| a.now == Some(at)),
+            Id::Group(n) => n == self.group && self.search.is_empty(),
+            Id::Side(n) => self
+                .open
+                .is_some_and(|p| menu::sides(self.config())[n].contains(&p)),
+            _ => false,
         }
     }
 
     pub fn enabled(&self, id: Id) -> bool {
+        let place = |piece: Piece| {
+            let sides = menu::sides(self.config());
+            let side = sides.iter().find(|s| s.contains(&piece));
+            side.and_then(|s| Some((s.iter().position(|p| *p == piece)?, s.len())))
+        };
         match id {
-            Id::Reset => self.editor.changed(self.page),
-            Id::PieceBack(piece) => self.editor.order().first() != Some(&piece),
-            Id::PieceForward(piece) => self.editor.order().last() != Some(&piece),
+            Id::Undo => self.editor.can_undo(),
+            Id::Reset => match self.open {
+                Some(piece) => self.config().prompt.of(piece).is_some(),
+                None => self.editor.changed(self.part),
+            },
+            Id::Raise(piece) => place(piece).is_some_and(|(at, _)| at > 0),
+            Id::Lower(piece) => place(piece).is_some_and(|(at, all)| at + 1 < all),
+            Id::Less(n) => self.number(n).is_some_and(|(now, _)| now > 0),
+            Id::Bigger(n) => self.number(n).is_some_and(|(now, most)| now < most),
             _ => true,
         }
     }
 
-    /// The colors of a circle: what it would be with that choice.
-    pub fn sample(&self, id: Id) -> nosh_config::Rgb {
-        use nosh_config::{ErrorHue, Mine, Token};
-        let mode = match self.preview.theme.palette.mode {
-            Mode::Ansi => self.system_mode(),
-            mode => mode,
-        };
-        let look = &self.preview.config.look;
-        let (accent, mine, error, token) = match id {
-            Id::Accent(0) => {
-                let accent = self.editor.nosbar(&self.store);
-                (accent, Mine::Auto, ErrorHue::Auto, Token::Accent)
-            }
-            Id::Accent(n) => {
-                let accent = Accent::parse(ACCENTS[n].0).unwrap_or_default();
-                (accent, Mine::Auto, ErrorHue::Auto, Token::Accent)
-            }
-            Id::Mine(n) => (look.accent, look::MINE[n].1, ErrorHue::Auto, Token::Mine),
-            Id::Error(n) => (look.accent, Mine::Auto, look::ERROR[n].1, Token::Error),
-            _ => (look.accent, Mine::Auto, ErrorHue::Auto, Token::Accent),
-        };
-        match Palette::new(mode, accent, mine, error).color(token) {
-            nosh_config::Color::Rgb(rgb) => rgb,
-            _ => self.tones.accent,
+    pub fn number(&self, ask: usize) -> Option<(u32, u32)> {
+        match self.asks.get(ask)?.takes {
+            What::Number(now, most) => Some((now, most)),
+            _ => None,
         }
     }
 
     // ------------------------------------------------------------ doing
 
-    /// What pressing something does.
-    fn activate(&mut self, id: Id) -> Ask {
-        if !self.enabled(id) {
-            return Ask::Nothing;
-        }
-        let editor = &mut self.editor;
-        let changed = match id {
-            Id::Close => return Ask::Close,
-            Id::Tab(page) => {
-                self.show(page);
-                return Ask::Nothing;
-            }
-            Id::Reset => editor.reset(self.page),
-            Id::Layout(n) => editor.choose(|c| c.prompt.layout = prompt::LAYOUT[n].1),
-            Id::Piece(piece) => editor.toggle(piece),
-            Id::PieceBack(piece) => editor.shift(piece, false),
-            Id::PieceForward(piece) => editor.shift(piece, true),
-            Id::Past(n) => editor.choose(|c| c.prompt.past = prompt::PAST[n].1),
-            Id::Mark(n) => editor.choose(|c| c.prompt.mark = prompt::MARK[n].1),
-            Id::Spacing => editor.choose(|c| c.prompt.spacing = !c.prompt.spacing),
-            Id::Theme(n) => editor.choose(|c| c.look.theme = THEMES[n]),
-            Id::Accent(n) => {
-                let accent = Accent::parse(ACCENTS[n].0).unwrap_or_default();
-                editor.choose(|c| c.look.accent = accent)
-            }
-            Id::Mine(n) => editor.choose(|c| c.look.mine = look::MINE[n].1),
-            Id::Error(n) => editor.choose(|c| c.look.error = look::ERROR[n].1),
-            Id::Commands(n) => {
-                // The one that is lit already is what is wanted.
-                if self.chosen(id) {
-                    return Ask::Nothing;
+    /// The settings with something done, for what changes them.
+    fn done(&self, id: Id) -> Option<Config> {
+        let config = self.config();
+        let new = match id {
+            Id::Choice(ask, at) => self.asks.get(ask)?.answer(config, at),
+            Id::Add(piece) => menu::put(config, piece, Some(menu::home(config, piece))),
+            Id::Out(piece) => menu::put(config, piece, None),
+            Id::Side(side) => {
+                let piece = self.open?;
+                let sides = menu::sides(config);
+                if sides[side].contains(&piece) {
+                    return None;
                 }
-                let commands = line::COMMANDS[n].1;
-                self.editor.choose(|c| c.line.commands = commands)
+                menu::put(config, piece, Some((side, usize::MAX)))
             }
+            Id::Raise(piece) | Id::Lower(piece) => {
+                let sides = menu::sides(config);
+                let side = sides.iter().position(|s| s.contains(&piece))?;
+                let at = sides[side].iter().position(|p| *p == piece)?;
+                let to = if id == Id::Raise(piece) {
+                    at.checked_sub(1)?
+                } else {
+                    at + 1
+                };
+                menu::put(config, piece, Some((side, to)))
+            }
+            Id::Less(n) | Id::Bigger(n) => {
+                let (now, most) = self.number(n)?;
+                let to = if id == Id::Less(n) {
+                    now.saturating_sub(1)
+                } else {
+                    (now + 1).min(most)
+                };
+                self.asks.get(n)?.write(config, &to.to_string())
+            }
+            _ => return None,
         };
+        (new != *config).then_some(new)
+    }
+
+    /// Shows in the terminal what is under the pointer or under the mark of the
+    /// keyboard, as if it was chosen.
+    fn try_out(&mut self) {
+        let held = self.press.is_some_and(|p| p.dragging);
+        let id = self.hover().or(self.focus.filter(|_| self.focus_seen));
+        let id = id.filter(|id| !held && matches!(id, Id::Choice(..) | Id::Add(_) | Id::Side(_)));
+        if let (Part::Tools, Some(Id::Choice(ask, _))) = (self.part, id)
+            && self.about.replace(ask) != Some(ask)
+        {
+            self.pictures.remove(&Shot::Main);
+            self.dirty = true;
+        }
+        if id == self.trial.as_ref().map(|t| t.0) {
+            return;
+        }
+        let had = self.trial.is_some();
+        self.trial = id.and_then(|id| Some((id, self.done(id)?)));
+        if had || self.trial.is_some() {
+            self.pictures.remove(&Shot::Main);
+            self.dirty = true;
+        }
+    }
+
+    /// What pressing something does.
+    fn activate(&mut self, id: Id) -> Reply {
+        if !self.enabled(id) {
+            return Reply::Nothing;
+        }
+        match id {
+            Id::Close => return Reply::Close,
+            Id::Undo => self.undo(),
+            Id::Part(part) => self.show(part),
+            Id::More => {
+                self.more = !self.more;
+                if !self.more {
+                    self.scroll = 0.0;
+                }
+                self.arrange();
+            }
+            Id::Group(n) => self.look_in(n),
+            Id::Piece(piece) => self.enter(Some(piece)),
+            Id::Back => self.leave_piece(),
+            Id::Search => self.dirty = true,
+            Id::Field(n) => {
+                let now = self.asks.get(n).map(|a| &a.takes);
+                if let Some(What::Text(now)) = now {
+                    self.draft = Some((n, now.clone()));
+                }
+                self.dirty = true;
+            }
+            Id::Reset => {
+                let changed = match self.open {
+                    Some(piece) => self.editor.choose(|c| {
+                        c.prompt.own.remove(&piece);
+                    }),
+                    None => self.editor.reset(self.part),
+                };
+                self.changed(changed);
+            }
+            _ => {
+                let Some(new) = self.done(id) else {
+                    return Reply::Nothing;
+                };
+                self.take(new);
+                if let (Id::Out(piece), Some(open)) = (id, self.open)
+                    && piece == open
+                {
+                    self.enter(None);
+                }
+            }
+        }
+        Reply::Nothing
+    }
+
+    fn take(&mut self, new: Config) {
+        let changed = self.editor.choose(|config| *config = new);
+        self.changed(changed);
+    }
+
+    fn changed(&mut self, changed: bool) {
         if changed || self.editor.trouble().is_some() {
             self.refresh();
         }
-        Ask::Nothing
+        // The one that was pressed may not be there any more.
+        if self.focus.is_some_and(|id| self.layout.rect(id).is_none()) {
+            self.focus = None;
+        }
     }
 
-    pub fn show(&mut self, page: Page) {
-        if page != self.page {
-            self.page = page;
-            self.scroll = 0.0;
-            self.pictures.remove(&Shot::Main);
+    pub fn show(&mut self, part: Part) {
+        if part != self.part || self.open.is_some() {
+            self.part = part;
+            self.more = false;
+            self.about = None;
+            // The first group with something to put in.
+            let some = |g: &(Group, &str)| !menu::spare(self.config(), Some(g.0), "").is_empty();
+            self.group = menu::groups().position(|g| some(&g)).unwrap_or(0);
+            self.search.clear();
+            self.enter(None);
+        }
+    }
+
+    /// Shows the pieces of a group.
+    pub fn look_in(&mut self, group: usize) {
+        self.group = group;
+        self.search.clear();
+        self.arrange();
+    }
+
+    /// Opens what a piece has to choose, or goes back to the lists.
+    pub fn enter(&mut self, piece: Option<Piece>) {
+        self.open = piece;
+        self.scroll = 0.0;
+        self.draft = None;
+        self.ask();
+        if self.focus.is_some_and(|id| self.layout.rect(id).is_none()) {
+            self.focus = None;
+        }
+    }
+
+    fn leave_piece(&mut self) {
+        let piece = self.open;
+        self.enter(None);
+        // Back where one was.
+        self.focus = piece
+            .map(Id::Piece)
+            .filter(|id| self.layout.rect(*id).is_some());
+        if let Some(id) = self.focus {
+            self.scroll = self.layout.scroll_to(id);
             self.arrange();
         }
     }
@@ -306,12 +539,19 @@ impl App {
         }
         // What went back has to be seen.
         let after = self.config();
-        if before.prompt != after.prompt {
-            self.show(Page::Shape);
-        } else if before != *after {
-            self.show(Page::Color);
-        }
+        let same = |part: Part| {
+            let all = menu::asks(&before, part);
+            let pieces = |c: &Config| (c.prompt.pieces.clone(), c.prompt.lists.clone());
+            all == menu::asks(after, part)
+                && (part != Part::Pieces
+                    || (pieces(&before) == pieces(after) && before.prompt.own == after.prompt.own))
+        };
+        let part = menu::parts().find(|p| !same(*p));
         self.refresh();
+        if let Some(part) = part.filter(|p| *p != self.part) {
+            self.show(part);
+        }
+        self.changed(false);
     }
 
     // ------------------------------------------------------------ pointer
@@ -344,25 +584,27 @@ impl App {
         self.pointer = Some((x, y));
         if let Some(press) = &mut self.press {
             let far = (x - press.from.0).hypot(y - press.from.1) > DRAG;
-            if far && matches!(press.id, Id::Piece(_)) {
+            if far && matches!(press.id, Id::Piece(_) | Id::Add(_)) {
                 press.dragging = true;
             }
             self.dirty |= press.dragging;
         }
         self.dirty |= before != self.hover();
+        self.try_out();
     }
 
     pub fn leave(&mut self) {
         self.dirty |= self.pointer.is_some();
         self.pointer = None;
         self.press = None;
+        self.try_out();
     }
 
-    pub fn press(&mut self) -> Ask {
+    pub fn press(&mut self) -> Reply {
         self.dirty |= self.focus_seen;
         self.focus_seen = false;
         let Some(from) = self.pointer else {
-            return Ask::Nothing;
+            return Reply::Nothing;
         };
         let header = self.on_header();
         match self.layout.at(from.0, from.1) {
@@ -375,114 +617,123 @@ impl App {
                 if id.stops() {
                     self.focus = Some(id);
                 }
-                Ask::Nothing
+                self.finish_field(id);
+                Reply::Nothing
             }
             // Up to the top: a hand that takes a window aims there.
-            None if header => Ask::Move,
-            None => Ask::Nothing,
+            None if header => Reply::Move,
+            None => Reply::Nothing,
         }
     }
 
-    pub fn release(&mut self) -> Ask {
+    pub fn release(&mut self) -> Reply {
         let Some(press) = self.press.take() else {
-            return Ask::Nothing;
+            return Reply::Nothing;
         };
         self.dirty = true;
         let Some((x, y)) = self.pointer else {
-            return Ask::Nothing;
+            return Reply::Nothing;
         };
-        if let (true, Id::Piece(piece)) = (press.dragging, press.id) {
-            if let Some(to) = self.slot(x, y)
-                && self.editor.place(piece, to)
-            {
-                self.refresh();
+        if let (true, Id::Piece(piece) | Id::Add(piece)) = (press.dragging, press.id) {
+            // Out of the lists, a piece that was in goes out.
+            let to = self.layout.slot(piece, x, y);
+            let away = matches!(press.id, Id::Piece(_)) && self.over_spare(x, y);
+            if to.is_some() || away {
+                let new = menu::put(self.config(), piece, to);
+                self.take(new);
             }
-            return Ask::Nothing;
+            self.try_out();
+            return Reply::Nothing;
         }
-        if self.layout.at(x, y) == Some(press.id) {
+        let same = self.layout.at(x, y) == Some(press.id);
+        let reply = if same {
             self.activate(press.id)
         } else {
-            Ask::Nothing
-        }
+            Reply::Nothing
+        };
+        self.try_out();
+        reply
     }
 
-    /// The piece on its way, and where the pointer took it.
-    pub fn dragged(&self) -> Option<(Piece, (f32, f32))> {
-        match (self.press, self.pointer) {
-            (
-                Some(Press {
-                    id: Id::Piece(piece),
-                    from,
-                    dragging: true,
-                }),
-                Some((x, y)),
-            ) => Some((piece, (x - from.0, y - from.1))),
-            _ => None,
-        }
+    /// Over the pieces that are out: the card after the lists.
+    pub fn over_spare(&self, x: f32, y: f32) -> bool {
+        let card = self.layout.cards.get(self.layout.lists.len());
+        !self.layout.lists.is_empty()
+            && self.layout.viewport.holds(x, y)
+            && card.is_some_and(|c| c.holds(x, y))
     }
 
-    /// The place among the pieces that is under a point.
-    pub fn slot(&self, x: f32, y: f32) -> Option<usize> {
-        self.editor.order().iter().position(|piece| {
-            let whole = self.piece(*piece);
-            whole.is_some_and(|r| r.inset(-3.0).holds(x, y))
-        })
-    }
-
-    /// The whole card of a piece, with its arrows.
-    pub fn piece(&self, piece: Piece) -> Option<crate::canvas::Rect> {
-        let back = self.layout.rect(Id::PieceBack(piece))?;
-        let forward = self.layout.rect(Id::PieceForward(piece))?;
-        Some(crate::canvas::Rect {
-            w: forward.right() - back.x,
-            ..back
-        })
+    /// The piece on its way, and where the pointer took its row.
+    pub fn dragged(&self) -> Option<(Piece, Rect)> {
+        let press = self.press.filter(|p| p.dragging)?;
+        let (x, y) = self.pointer?;
+        let (Id::Piece(piece) | Id::Add(piece)) = press.id else {
+            return None;
+        };
+        let rect = match press.id {
+            Id::Piece(piece) => self.layout.piece(piece)?,
+            id => self.layout.rect(id)?,
+        };
+        Some((piece, rect.moved(x - press.from.0, y - press.from.1)))
     }
 
     /// The wheel, in logical pixels.
     pub fn wheel(&mut self, by: f32) {
-        let Some((x, y)) = self.pointer else { return };
-        if let Some(Id::Tab(_)) = self.layout.at(x, y) {
-            self.show(if by > 0.0 { Page::Color } else { Page::Shape });
-            return;
-        }
         let to = (self.scroll + by).clamp(0.0, self.layout.reach);
-        if to != self.scroll && self.layout.viewport.holds(x, y) {
+        if to != self.scroll {
             self.scroll = to;
             self.arrange();
+            self.try_out();
         }
     }
 
     // ------------------------------------------------------------ keys
 
-    pub fn key(&mut self, key: Key, mods: Mods) -> Ask {
+    pub fn key(&mut self, key: Key, mods: Mods) -> Reply {
+        let reply = self.pressed(key, mods);
+        self.try_out();
+        reply
+    }
+
+    fn pressed(&mut self, key: Key, mods: Mods) -> Reply {
+        if mods.ctrl {
+            match key {
+                Key::Letter('z' | 'Z') => self.undo(),
+                Key::Tab => self.next_part(mods.shift),
+                _ => {}
+            }
+            return Reply::Nothing;
+        }
+        if self.write(key, mods) {
+            self.dirty = true;
+            return Reply::Nothing;
+        }
         match key {
             Key::Escape if self.press.is_some_and(|p| p.dragging) => {
                 self.press = None;
                 self.dirty = true;
             }
-            Key::Escape => return Ask::Close,
-            Key::Undo if mods.ctrl => self.undo(),
-            Key::Undo => {}
-            Key::Tab if mods.ctrl => {
-                let other = match self.page {
-                    Page::Shape => Page::Color,
-                    Page::Color => Page::Shape,
-                };
-                self.show(other);
-                let on_page = self.focus.is_some_and(|id| self.layout.rect(id).is_some());
-                if !on_page {
-                    self.focus = self.focus.map(|_| Id::Tab(other));
-                }
-            }
+            Key::Escape if self.open.is_some() => self.leave_piece(),
+            Key::Escape => return Reply::Close,
             Key::Tab => self.next_group(mods.shift),
             Key::Space | Key::Enter => {
                 if !self.focus_seen {
-                    self.look_at(self.focus.unwrap_or(Id::Tab(self.page)));
-                    return Ask::Nothing;
+                    self.look_at(self.focus.unwrap_or(Id::Part(self.part)));
+                    return Reply::Nothing;
                 }
                 if let Some(id) = self.focus {
                     return self.activate(id);
+                }
+            }
+            Key::Backspace | Key::Delete => {
+                if let (Some(Id::Piece(piece)), true) = (self.focus, self.focus_seen) {
+                    let next = self.beside(piece);
+                    self.activate(Id::Out(piece));
+                    if let Some(next) = next {
+                        self.look_at(Id::Piece(next));
+                    }
+                } else if self.open.is_some() {
+                    self.leave_piece();
                 }
             }
             Key::Left | Key::Right | Key::Up | Key::Down => {
@@ -492,8 +743,90 @@ impl App {
                     self.arrow(key);
                 }
             }
+            Key::Letter(_) => {}
         }
-        Ask::Nothing
+        Reply::Nothing
+    }
+
+    /// The keys that write, where something is being written. In the pieces any
+    /// letter starts looking for one.
+    fn write(&mut self, key: Key, mods: Mods) -> bool {
+        if mods.alt {
+            return false;
+        }
+        if let Some((_, text)) = &mut self.draft {
+            match key {
+                Key::Letter(c) => text.push(c),
+                Key::Space => text.push(' '),
+                Key::Backspace => {
+                    text.pop();
+                }
+                Key::Escape => self.draft = None,
+                Key::Enter => self.finish_field(Id::Close),
+                _ => {
+                    self.finish_field(Id::Close);
+                    return false;
+                }
+            }
+            return true;
+        }
+        if self.part != Part::Pieces || self.open.is_some() {
+            return false;
+        }
+        let here = self.focus == Some(Id::Search);
+        match key {
+            Key::Letter(c) => self.search.push(c),
+            Key::Space if here && !self.search.is_empty() => self.search.push(' '),
+            Key::Backspace if here => {
+                self.search.pop();
+            }
+            Key::Escape if !self.search.is_empty() => self.search.clear(),
+            // To the first one that was found.
+            Key::Enter if here => {
+                if let Some(first) = self.spare().first() {
+                    self.look_at(Id::Add(*first));
+                }
+                return true;
+            }
+            _ => return false,
+        }
+        self.arrange();
+        self.look_at(Id::Search);
+        true
+    }
+
+    /// What was written in a field is taken, unless one is still in it.
+    fn finish_field(&mut self, to: Id) {
+        let Some((n, text)) = self.draft.take() else {
+            return;
+        };
+        if to == Id::Field(n) {
+            self.draft = Some((n, text));
+            return;
+        }
+        if let Some(ask) = self.asks.get(n) {
+            let new = ask.write(self.config(), text.trim());
+            self.take(new);
+        }
+        self.dirty = true;
+    }
+
+    fn next_part(&mut self, back: bool) {
+        let parts: Vec<Part> = menu::parts().collect();
+        let at = parts.iter().position(|p| *p == self.part).unwrap_or(0);
+        let step = if back { parts.len() - 1 } else { 1 };
+        let part = parts[(at + step) % parts.len()];
+        self.show(part);
+        self.focus = self.focus.map(|_| Id::Part(part));
+    }
+
+    /// The one that takes the place of a piece that goes out.
+    fn beside(&self, piece: Piece) -> Option<Piece> {
+        let sides = menu::sides(self.config());
+        let side = sides.iter().find(|s| s.contains(&piece))?;
+        let at = side.iter().position(|p| *p == piece)?;
+        let next = side.get(at + 1).or_else(|| side.get(at.checked_sub(1)?));
+        next.copied()
     }
 
     /// Puts the mark of the keyboard somewhere, where it can be seen.
@@ -508,10 +841,10 @@ impl App {
         self.dirty = true;
     }
 
-    /// The controls first, and the two buttons of the header at the end.
+    /// The parts, what they have, and the buttons of the header at the end.
     fn stops(&self) -> Vec<Target> {
-        let (buttons, tabs) = self.layout.fixed.split_at(2);
-        let all = tabs.iter().chain(&self.layout.moving).chain(buttons);
+        let (buttons, parts) = self.layout.fixed.split_at(3);
+        let all = parts.iter().chain(&self.layout.moving).chain(buttons);
         all.filter(|t| t.id.stops() && self.enabled(t.id))
             .copied()
             .collect()
@@ -519,9 +852,10 @@ impl App {
 
     fn next_group(&mut self, back: bool) {
         let stops = self.stops();
-        let mut groups: Vec<Group> = stops.iter().map(|t| t.id.group()).collect();
+        let mut groups: Vec<usize> = stops.iter().map(|t| t.group).collect();
         groups.dedup();
-        let now = self.focus.filter(|_| self.focus_seen).map(Id::group);
+        let now = self.focus.filter(|_| self.focus_seen);
+        let now = now.and_then(|id| self.layout.target(id)).map(|t| t.group);
         let at = now.and_then(|g| groups.iter().position(|o| *o == g));
         let count = groups.len();
         let next = match at {
@@ -530,37 +864,36 @@ impl App {
             None if back => count - 1,
             None => 0,
         };
-        let mut inside = stops.iter().filter(|t| t.id.group() == groups[next]);
+        let mut inside = stops.iter().filter(|t| t.group == groups[next]);
         let first = inside.clone().next().map(|t| t.id);
         // Of a group where one is chosen, that one.
-        let radio = groups[next] != Group::Pieces;
-        let chosen = inside.find(|t| radio && self.chosen(t.id)).map(|t| t.id);
+        let chosen = inside.find(|t| self.chosen(t.id)).map(|t| t.id);
         if let Some(id) = chosen.or(first) {
             self.look_at(id);
         }
     }
 
-    /// To the closest one of the same group in that direction.
+    /// To the closest one of the same group in that direction; from a list to
+    /// the one beside it, and out of what is chosen from a row, up and down.
     fn arrow(&mut self, key: Key) {
-        let Some(now) = self.focus.filter(|_| self.focus_seen) else {
-            self.look_at(self.focus.unwrap_or(Id::Tab(self.page)));
+        let now = self.focus.filter(|_| self.focus_seen);
+        let Some(now) = now.and_then(|id| self.layout.target(id)).copied() else {
+            self.look_at(self.focus.unwrap_or(Id::Part(self.part)));
             return;
         };
         let stops = self.stops();
+        let list = matches!(now.id, Id::Piece(_));
         let group: Vec<&Target> = stops
             .iter()
-            .filter(|t| t.id.group() == now.group())
+            .filter(|t| t.group == now.group || list && matches!(t.id, Id::Piece(_)))
             .collect();
-        let Some(at) = group.iter().position(|t| t.id == now) else {
-            return;
-        };
-        let (x, y) = group[at].rect.center();
+        let (x, y) = now.rect.center();
         let ahead = |t: &&&Target| {
             let (tx, ty) = t.rect.center();
             let (dx, dy) = (tx - x, ty - y);
             match key {
-                Key::Left => dx < -1.0 && dy.abs() < CELL / 2.0,
-                Key::Right => dx > 1.0 && dy.abs() < CELL / 2.0,
+                Key::Left => dx < -1.0 && (list || dy.abs() < CELL / 2.0),
+                Key::Right => dx > 1.0 && (list || dy.abs() < CELL / 2.0),
                 Key::Up => dy < -1.0,
                 _ => dy > 1.0,
             }
@@ -579,33 +912,40 @@ impl App {
             .filter(ahead)
             .min_by(|a, b| far(a).total_cmp(&far(b)))
             .map(|t| t.id);
-        // At the end of a row, the next one.
-        let next = closest.or_else(|| match key {
-            Key::Left => at.checked_sub(1).map(|n| group[n].id),
-            Key::Right => group.get(at + 1).map(|t| t.id),
+        // At the end of a row, the next one; out of a group, the next group.
+        let at = group.iter().position(|t| t.id == now.id);
+        let next = closest.or_else(|| match (key, at) {
+            (Key::Left, Some(at)) => at.checked_sub(1).map(|n| group[n].id),
+            (Key::Right, Some(at)) => group.get(at + 1).map(|t| t.id),
             _ => None,
         });
-        if let Some(id) = next {
-            self.look_at(id);
+        match next {
+            Some(id) => self.look_at(id),
+            None if key == Key::Right && matches!(now.id, Id::Part(_)) => self.next_group(false),
+            None => {}
         }
     }
 
+    /// Up and down in its list, and to the list beside it.
     fn move_piece(&mut self, piece: Piece, key: Key) {
-        let Some(at) = self.editor.order().iter().position(|p| *p == piece) else {
+        let sides = menu::sides(self.config());
+        let count = menu::has_sides(self.config());
+        let Some(side) = sides.iter().position(|s| s.contains(&piece)) else {
             return;
         };
+        let at = sides[side].iter().position(|p| *p == piece).unwrap_or(0);
         let to = match key {
-            Key::Left => at.checked_sub(1),
-            Key::Right => Some(at + 1),
-            Key::Up => at.checked_sub(2),
-            _ => Some(at + 2),
+            Key::Up if at > 0 => (side, at - 1),
+            Key::Up if side >= 2 => (side - 2, usize::MAX),
+            Key::Down if at + 1 < sides[side].len() => (side, at + 1),
+            Key::Down if side + 2 < count => (side + 2, 0),
+            Key::Left if side % 2 == 1 => (side - 1, at),
+            Key::Right if side % 2 == 0 => (side + 1, at),
+            _ => return,
         };
-        if let Some(to) = to.filter(|t| *t < self.editor.order().len())
-            && self.editor.place(piece, to)
-        {
-            self.refresh();
-            self.look_at(Id::Piece(piece));
-        }
+        let new = menu::put(self.config(), piece, Some(to));
+        self.take(new);
+        self.look_at(Id::Piece(piece));
     }
 
     // ------------------------------------------------------------ drawing
@@ -631,20 +971,3 @@ impl App {
         self.dirty = false;
     }
 }
-
-fn preview(config: &Config, mode: Mode, logo: char) -> Preview {
-    let space = Space {
-        logo,
-        ..Space::default()
-    };
-    Preview::new(config, mode, Depth::True, space)
-}
-
-/// `theme = `, in the order they are offered.
-pub const THEMES: [Option<Mode>; 3] = [None, Some(Mode::Dark), Some(Mode::Light)];
-
-const _: () = {
-    // The layout has a place for each of these.
-    assert!(prompt::LAYOUT.len() == 4 && prompt::PAST.len() == 4 && prompt::MARK.len() == 3);
-    assert!(look::MINE.len() == 5 && look::ERROR.len() == 4 && line::COMMANDS.len() == 4);
-};

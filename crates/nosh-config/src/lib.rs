@@ -11,8 +11,10 @@
 
 mod choose;
 mod color;
+pub mod describe;
 mod file;
 mod palette;
+pub mod scheme;
 pub mod section;
 mod style;
 mod theme;

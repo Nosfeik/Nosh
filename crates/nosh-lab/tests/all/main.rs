@@ -9,8 +9,12 @@ mod engage;
 mod highlight;
 mod history;
 mod install;
+mod instant;
 mod pick;
+mod pieces;
 mod prompt;
+mod redraw;
+mod tools;
 mod trouble;
 mod wizard;
 

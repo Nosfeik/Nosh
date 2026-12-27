@@ -13,6 +13,7 @@
 pub mod bench;
 pub mod bench_pick;
 pub mod bench_prompt;
+pub mod bench_start;
 pub mod bench_whole;
 mod cage;
 mod home;
@@ -21,6 +22,7 @@ mod picture;
 mod pty;
 mod shell;
 pub mod tab;
+pub mod tools;
 
 pub use cage::HARMLESS;
 pub use home::Home;

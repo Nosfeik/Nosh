@@ -1301,3 +1301,19 @@ fn it_can_be_the_one_there_was() {
         assert_eq!(now, before, "{}", before.0);
     }
 }
+
+#[test]
+fn a_subshell_that_ends_says_nothing() {
+    let home = home("");
+    let Some(mut shell) = sized(&home, 80) else {
+        return;
+    };
+    enter(&mut shell, "x=$(print hi; exit 3); y=$?");
+    assert_eq!(peek(&mut shell, "print -r -- ${(qqqq)x} $y"), "$'hi' 3");
+    assert_eq!(
+        peek(&mut shell, "(exit 1) | true; print -r -- $pipestatus"),
+        "1 0"
+    );
+    enter(&mut shell, "(exit 4)");
+    assert!(row(&shell).trim_end().ends_with("× 4"), "{}", row(&shell));
+}

@@ -1,5 +1,8 @@
 //! What git would say of a repository, read by nosh itself.
 //!
+//! Looking stops after [`LIMIT`], and what was counted until then is said as
+//! what it is: at least so many.
+//!
 //! No `git` is ever run, for two reasons: nothing has to be started for a
 //! prompt, and `git status` runs what the repository's own settings say
 //! (`core.fsmonitor`, the `clean` of a filter). A pentester walks into
@@ -14,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-/// After this long, a repository only says its branch.
+/// After this long, what was counted is all that is said.
 const LIMIT: Duration = Duration::from_secs(2);
 /// And it is not looked at again for this long.
 const REST: Duration = Duration::from_secs(20);
@@ -25,6 +28,12 @@ const QUICK: Duration = Duration::from_millis(150);
 /// An index this big, never looked at, is taken for a slow one. Some hundred
 /// thousand files.
 const BIG_INDEX: u64 = 10 << 20;
+/// From a question on, how long nobody is told of anything. The shell still
+/// has in its hands the answer it was waiting for, and takes what comes right
+/// behind it for something of the prompt before. And so, several pieces are
+/// one change on the screen, not one after another.
+pub(crate) const SETTLE: Duration = Duration::from_millis(12);
+
 /// Threads for the files of a repository.
 const THREADS: usize = 4;
 /// Repositories remembered at most.
@@ -38,15 +47,77 @@ pub struct Place {
     pub git: PathBuf,
 }
 
+impl Place {
+    /// Without files of its own: only what git keeps.
+    pub fn bare(&self) -> bool {
+        self.work == self.git
+    }
+
+    /// The name of a second working folder of a repository, `x` in
+    /// `.git/worktrees/x`.
+    fn worktree(&self) -> Option<String> {
+        let all = self.git.parent()?.file_name()?;
+        let name = self.git.file_name()?.to_str()?;
+        (all == "worktrees").then(|| name.to_owned())
+    }
+
+    /// Where the branches and the stashes are: with a second working folder,
+    /// in the first one.
+    fn common(&self) -> PathBuf {
+        match small_file(&self.git.join("commondir")) {
+            Some(path) => self.git.join(path.trim()),
+            None => self.git.clone(),
+        }
+    }
+}
+
+/// What there is to say of a repository besides its branch and its files.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct More {
+    pub stashes: usize,
+    /// A tag of this very commit.
+    pub tag: Option<String>,
+    /// Which step of a rebase it is in, and of how many.
+    pub step: Option<(usize, usize)>,
+    /// The distance to where it is pushed, when that is not the branch it
+    /// follows.
+    pub push_behind: usize,
+    pub push_ahead: usize,
+    /// Submodules at another commit. They are among the changed files too.
+    pub submodules: usize,
+    pub bare: bool,
+    pub worktree: Option<String>,
+    /// There was no time to look at everything: there may be more of each.
+    pub partial: bool,
+}
+
+/// Whether a folder is a repository without a working folder. The `.git` of
+/// another one is not: there, one is in that one.
+fn bare(folder: &Path) -> bool {
+    let has = |name: &str| folder.join(name);
+    folder.file_name().is_some_and(|name| name != ".git")
+        && has("HEAD").is_file()
+        && has("objects").is_dir()
+        && has("refs").is_dir()
+}
+
 /// The repository a folder is in. `home` is not one, even if it has a `.git`:
 /// that is how some keep their settings.
 pub fn find(folder: &Path, home: &Path, disk: &Disk) -> Option<Place> {
     if disk.slow(folder) {
         return None;
     }
-    let work = folder.ancestors().find(|f| f.join(".git").exists())?;
+    let work = folder
+        .ancestors()
+        .find(|f| f.join(".git").exists() || bare(f))?;
     if work == home {
         return None;
+    }
+    if !work.join(".git").exists() {
+        return Some(Place {
+            work: work.to_owned(),
+            git: work.to_owned(),
+        });
     }
     let dot = work.join(".git");
     let git = if dot.is_dir() {
@@ -68,6 +139,10 @@ pub fn head(place: &Place) -> Option<Head> {
     let text = text.trim();
     if let Some(name) = text.strip_prefix("ref:") {
         let name = name.trim();
+        // The branches are in tables, and the good one is not said here.
+        if name == "refs/heads/.invalid" {
+            return None;
+        }
         return Some(Head::Branch(
             name.strip_prefix("refs/heads/").unwrap_or(name).to_owned(),
         ));
@@ -99,6 +174,79 @@ fn action(place: &Place) -> Option<&'static str> {
     .map(|(_, name)| name)
 }
 
+/// Which step it is in, of how many, when what is half done has steps.
+fn step(place: &Place) -> Option<(usize, usize)> {
+    let number = |file: &str| {
+        let text = small_file(&place.git.join(file))?;
+        text.trim().parse::<usize>().ok()
+    };
+    [
+        ("rebase-merge/msgnum", "rebase-merge/end"),
+        ("rebase-apply/next", "rebase-apply/last"),
+    ]
+    .into_iter()
+    .find_map(|(now, all)| Some((number(now)?, number(all)?)))
+}
+
+/// Each stash is a line of what is written of them.
+fn stashes(place: &Place) -> usize {
+    use std::io::Read;
+    let path = place.common().join("logs/refs/stash");
+    if !std::fs::metadata(&path).is_ok_and(|m| m.is_file()) {
+        return 0;
+    }
+    let mut text = Vec::new();
+    let Ok(file) = std::fs::File::open(path) else {
+        return 0;
+    };
+    let _ = file.take(1 << 20).read_to_end(&mut text);
+    text.iter().filter(|byte| **byte == b'\n').count()
+}
+
+/// The tag of a commit. With several, the last one by its numbers.
+fn tag(repository: &gix::Repository, stop: &AtomicBool) -> Option<String> {
+    let head = repository.head_id().ok()?.detach();
+    let start = Instant::now();
+    let references = repository.references().ok()?;
+    let all = references.tags().ok()?.peeled().ok()?;
+    let mut found: Vec<String> = Vec::new();
+    for (turn, tag) in all.enumerate() {
+        let long = turn % 256 == 0 && start.elapsed() > TAGS;
+        if long || stop.load(Ordering::Relaxed) {
+            break;
+        }
+        let Ok(tag) = tag else { continue };
+        if tag.try_id().is_some_and(|id| id.detach() == head) {
+            found.push(tag.name().shorten().to_string());
+        }
+    }
+    let numbers = |name: &str| {
+        let parts = name.split(|c: char| !c.is_ascii_digit());
+        parts
+            .filter_map(|p| p.parse::<u64>().ok())
+            .collect::<Vec<_>>()
+    };
+    found.into_iter().max_by_key(|name| numbers(name))
+}
+
+/// The most that looking for a tag can take.
+const TAGS: Duration = Duration::from_millis(300);
+
+/// The distance to the branch of the remote where this one is pushed, when it
+/// is another one than where it comes from.
+fn push_distance(repository: &gix::Repository) -> Option<(usize, usize)> {
+    let name = repository.head_name().ok()??;
+    let short = name.shorten().to_string();
+    let settings = repository.config_snapshot();
+    let of = |key: &str| Some(settings.string(key)?.to_string());
+    let remote = of(&format!("branch.{short}.pushRemote")).or_else(|| of("remote.pushDefault"))?;
+    if of(&format!("branch.{short}.remote")).as_ref() == Some(&remote) {
+        return None;
+    }
+    let there = format!("refs/remotes/{remote}/{short}");
+    distance_to(repository, there.as_str())
+}
+
 /// A repository of others can have anything as its `HEAD`: a device, a
 /// thousand megabytes.
 fn small_file(path: &Path) -> Option<String> {
@@ -116,19 +264,35 @@ fn small_file(path: &Path) -> Option<String> {
 /// something it does not understand.
 pub fn look(place: &Place, stop: &Arc<AtomicBool>) -> Option<Changes> {
     let mut repository = gix::open_opts(&place.work, gix::open::Options::default()).ok()?;
-    // `core.worktree` can point to the whole disk.
-    let real = |path: &Path| std::fs::canonicalize(path).ok();
-    if real(repository.workdir()?)? != real(&place.work)? {
-        return None;
+    if !place.bare() {
+        // `core.worktree` can point to the whole disk.
+        let real = |path: &Path| std::fs::canonicalize(path).ok();
+        if real(repository.workdir()?)? != real(&place.work)? {
+            return None;
+        }
     }
     drop_programs(&mut repository)?;
     repository.object_cache_size_if_unset(4 << 20);
     let mut changes = Changes {
         action: action(place),
+        more: More {
+            stashes: stashes(place),
+            step: step(place),
+            bare: place.bare(),
+            worktree: place.worktree(),
+            ..More::default()
+        },
         ..Changes::default()
     };
     if let Some((ahead, behind)) = distance(&repository) {
         (changes.ahead, changes.behind) = (ahead, behind);
+    }
+    if let Some((ahead, behind)) = push_distance(&repository) {
+        (changes.more.push_ahead, changes.more.push_behind) = (ahead, behind);
+    }
+    changes.more.tag = tag(&repository, stop);
+    if place.bare() {
+        return Some(changes);
     }
     let status = repository
         .status(gix::progress::Discard)
@@ -147,17 +311,38 @@ pub fn look(place: &Place, stop: &Arc<AtomicBool>) -> Option<Changes> {
         .ok()?;
     for item in status {
         use gix::status::index_worktree::iter::Summary;
-        match item.ok()? {
+        let item = match item {
+            Ok(item) => item,
+            Err(_) if stop.load(Ordering::Relaxed) => break,
+            Err(_) => return None,
+        };
+        match item {
             gix::status::Item::TreeIndex(_) => changes.staged += 1,
-            gix::status::Item::IndexWorktree(item) => match item.summary() {
-                Some(Summary::Added) => changes.untracked += 1,
-                Some(Summary::Conflict) => changes.conflicts += 1,
-                Some(_) => changes.changed += 1,
-                None => {}
-            },
+            gix::status::Item::IndexWorktree(item) => {
+                changes.more.submodules += usize::from(submodule(&item));
+                match item.summary() {
+                    Some(Summary::Added) => changes.untracked += 1,
+                    Some(Summary::Conflict) => changes.conflicts += 1,
+                    Some(_) => changes.changed += 1,
+                    None => {}
+                }
+            }
         }
     }
-    (!stop.load(Ordering::Relaxed)).then_some(changes)
+    // What was counted until then is true: there are at least so many.
+    changes.more.partial = stop.load(Ordering::Relaxed);
+    Some(changes)
+}
+
+fn submodule(item: &gix::status::index_worktree::Item) -> bool {
+    use gix::status::plumbing::index_as_worktree::{Change, EntryStatus};
+    let gix::status::index_worktree::Item::Modification { status, .. } = item else {
+        return false;
+    };
+    matches!(
+        status,
+        EntryStatus::Change(Change::SubmoduleModification(_))
+    )
 }
 
 /// Takes out of the settings, only in memory, what could run something.
@@ -183,7 +368,17 @@ fn distance(repository: &gix::Repository) -> Option<(usize, usize)> {
     let upstream = repository
         .branch_remote_tracking_ref_name(name.as_ref(), gix::remote::Direction::Fetch)?
         .ok()?;
-    let upstream = repository.find_reference(upstream.as_ref()).ok()?;
+    distance_to(repository, upstream.as_ref())
+}
+
+fn distance_to<'a>(
+    repository: &gix::Repository,
+    upstream: impl TryInto<
+        &'a gix::refs::PartialNameRef,
+        Error: std::error::Error + Send + Sync + 'static,
+    >,
+) -> Option<(usize, usize)> {
+    let upstream = repository.find_reference(upstream).ok()?;
     let upstream = upstream.into_fully_peeled_id().ok()?.detach();
     let mine = repository.head_id().ok()?.detach();
     if mine == upstream {
@@ -281,6 +476,9 @@ impl Repositories {
                 }
                 took >= QUICK
             };
+            // In a small repository it is known before the shell has read the
+            // answer to its question.
+            std::thread::sleep(SETTLE.saturating_sub(took));
             done();
             if big {
                 nosh_core::sys::give_back_memory();
@@ -291,7 +489,7 @@ impl Repositories {
 }
 
 /// [`look`] with somebody at the clock.
-fn limited(place: &Place) -> Option<Changes> {
+pub(crate) fn limited(place: &Place) -> Option<Changes> {
     let stop = Arc::new(AtomicBool::new(false));
     let finished = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
     let watch = std::thread::Builder::new()

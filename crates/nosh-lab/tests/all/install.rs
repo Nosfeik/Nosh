@@ -67,6 +67,8 @@ fn what_is_installed_works_by_itself_and_leaves_no_trace() {
             "{name}"
         );
     }
+    let first = home.path().join(".local/share/nosh/zsh/nosh.instant.zsh");
+    assert!(first.exists(), "the one of the first moment too");
     sh.type_text("cat 10.10.10.5");
     assert_eq!(
         sh.look("10.10.10.5").unwrap().fg,

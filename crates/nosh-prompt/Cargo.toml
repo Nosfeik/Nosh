@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 nosh-config.workspace = true
 nosh-core.workspace = true
+nosh-engage.workspace = true
 libc.workspace = true
 gix.workspace = true
 unicode-width.workspace = true

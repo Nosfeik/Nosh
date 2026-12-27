@@ -114,11 +114,23 @@ impl Tty {
         (or(size.ws_col, 80), or(size.ws_row, 24))
     }
 
-    /// Asks the terminal for its background, and something every terminal
-    /// answers after it: so nothing is waited for in vain, nor left to be
-    /// read by the shell.
+    /// Asks the terminal for its background.
     pub fn background(&mut self) -> Option<Mode> {
-        self.write("\x1b]11;?\x1b\\\x1b[c");
+        background(&self.ask("\x1b]11;?\x1b\\")?)
+    }
+
+    /// Everything a terminal can say of itself: its background, its name, and
+    /// how many cells an arrow of three bytes takes.
+    pub fn answers(&mut self) -> Answers {
+        let text = self.ask("\x1b]11;?\x1b\\\x1b[>0q\r❯\x1b[6n");
+        self.write("\r\x1b[K");
+        text.map_or_else(Answers::default, |text| Answers::read(&text))
+    }
+
+    /// Asks something, and after it something every terminal answers: so
+    /// nothing is waited for in vain, nor left to be read by the shell.
+    fn ask(&mut self, what: &str) -> Option<String> {
+        self.write(&format!("{what}\x1b[c"));
         let limit = Instant::now() + Duration::from_secs(1);
         let mut answer = Vec::new();
         loop {
@@ -134,9 +146,7 @@ impl Tty {
             let text = String::from_utf8_lossy(&answer);
             let last = text.rsplit("\x1b[?").next().unwrap_or_default();
             if text.contains("\x1b[?") && last.contains('c') {
-                let color = text.split("]11;").nth(1)?;
-                let color = color.split(['\x07', '\x1b']).next()?;
-                return Mode::of_background(color);
+                return Some(text.into_owned());
             }
         }
     }
@@ -210,5 +220,78 @@ impl Drop for Tty {
                 std::ptr::null_mut(),
             );
         }
+    }
+}
+
+/// What a terminal has said of itself; nothing, where it said nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Answers {
+    pub background: Option<Mode>,
+    /// It has the drawings of a Nerd Font inside, whatever the font is.
+    pub drawings: bool,
+    /// Whether it understands more than the letters of ASCII.
+    pub utf8: Option<bool>,
+}
+
+impl Answers {
+    fn read(text: &str) -> Self {
+        // `CSI row ; column R`, after a sign one cell wide.
+        let column = text.split("\x1b[").find_map(|part| {
+            let (place, _) = part.split_once('R')?;
+            place.split_once(';')?.1.parse::<u32>().ok()
+        });
+        Self {
+            background: background(text),
+            drawings: text
+                .split("\x1bP>|")
+                .nth(1)
+                .is_some_and(|name| has_drawings(name.split('\x1b').next().unwrap_or_default())),
+            utf8: match column {
+                Some(2) => Some(true),
+                Some(3..) => Some(false),
+                _ => None,
+            },
+        }
+    }
+}
+
+fn background(text: &str) -> Option<Mode> {
+    let color = text.split("]11;").nth(1)?;
+    Mode::of_background(color.split(['\x07', '\x1b']).next()?)
+}
+
+/// The terminals that draw them by themselves: kitty since 0.36, `WezTerm` and
+/// Ghostty.
+fn has_drawings(name: &str) -> bool {
+    let name = name.to_lowercase();
+    if let Some(version) = name.strip_prefix("kitty(") {
+        let mut numbers = version
+            .split(|c: char| !c.is_ascii_digit())
+            .map(|n| n.parse::<u32>().unwrap_or(0));
+        let (major, minor) = (numbers.next().unwrap_or(0), numbers.next().unwrap_or(0));
+        return (major, minor) >= (0, 36);
+    }
+    name.starts_with("wezterm") || name.starts_with("ghostty")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_each_terminal_says() {
+        let kitty = "\x1b]11;rgb:1616/1818/1d1d\x1b\\\x1bP>|kitty(0.51.1)\x1b\\\x1b[1;2R\x1b[?62;c";
+        assert_eq!(
+            Answers::read(kitty),
+            Answers {
+                background: Some(Mode::Dark),
+                drawings: true,
+                utf8: Some(true),
+            }
+        );
+        let old = Answers::read("\x1bP>|kitty(0.35.2)\x1b\\\x1b[24;4R\x1b[?6c");
+        assert_eq!((old.drawings, old.utf8), (false, Some(false)));
+        assert!(!Answers::read("\x1bP>|tmux 3.5a\x1b\\\x1b[?1;2c").drawings);
+        assert_eq!(Answers::read("\x1b[?6c"), Answers::default());
     }
 }

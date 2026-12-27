@@ -56,6 +56,34 @@ fn an_edit_in_the_middle_repaints() {
 }
 
 #[test]
+fn a_function_is_a_command_that_exists() {
+    let home = Home::plain().unwrap();
+    // One from the start and one of later: the daemon hears of them in two
+    // ways, and there is never only one.
+    home.append(".zshrc", "saluda() { print hi }\n").unwrap();
+    let Some(mut shell) = shell(&home) else {
+        return;
+    };
+    shell.run("despide() { print bye }");
+    for (line, name) in [
+        ("saluda x", "saluda"),
+        ("despide x", "despide"),
+        ("target set 10.10.10.5", "target"),
+        ("eng show", "eng"),
+    ] {
+        shell.type_text(line);
+        assert_eq!(fg(&shell, name), COMMAND, "{line}");
+        assert!(!shell.look(name).unwrap().underline, "{line}");
+        shell.send(b"\x15");
+        shell.settle();
+    }
+    // And one that is taken away is not.
+    shell.run("unfunction despide");
+    shell.type_text("despide x");
+    assert_eq!(fg(&shell, "despide"), ERROR);
+}
+
+#[test]
 fn a_line_that_is_pasted_and_run_at_once_keeps_its_colors() {
     let home = Home::plain().unwrap();
     let Some(mut shell) = shell(&home) else {

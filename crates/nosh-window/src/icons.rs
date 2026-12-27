@@ -22,6 +22,21 @@ pub enum Icon {
     Moon,
     Sun,
     Picture,
+    Undo,
+    Shape,
+    Pieces,
+    Palette,
+    Past,
+    Line,
+    Tools,
+    Search,
+    Plus,
+    Up,
+    Down,
+    Grip,
+    Sliders,
+    /// A piece that has no drawing.
+    Piece,
 }
 
 pub struct Part {
@@ -238,6 +253,89 @@ impl Icon {
                     ]);
                 }
             }
+            Self::Undo => {
+                pen.line(&[(9.0, 4.4), (3.6, 9.4), (9.0, 14.4)]);
+                pen.draw(LINE, false, |p| {
+                    p.move_to(4.2, 9.4);
+                    p.line_to(14.6, 9.4);
+                    p.cubic_to(22.6, 9.4, 22.6, 19.8, 14.6, 19.8);
+                    p.line_to(10.4, 19.8);
+                });
+            }
+            Self::Shape => {
+                pen.line(&[(3.4, 6.0), (9.4, 12.0), (3.4, 18.0)]);
+                pen.line(&[(12.2, 18.4), (20.8, 18.4)]);
+            }
+            Self::Pieces => {
+                for (x, y, w) in [(2.6, 4.2, 8.4), (13.4, 4.2, 8.0), (2.6, 14.0, 13.0)] {
+                    pen.closed(&[(x, y), (x + w, y), (x + w, y + 5.8), (x, y + 5.8)]);
+                }
+            }
+            Self::Palette => {
+                pen.draw(LINE, false, |p| {
+                    p.move_to(12.0, 2.6);
+                    p.cubic_to(17.0, 8.2, 19.4, 11.6, 19.4, 14.4);
+                    p.cubic_to(19.4, 18.4, 16.2, 21.4, 12.0, 21.4);
+                    p.cubic_to(7.8, 21.4, 4.6, 18.4, 4.6, 14.4);
+                    p.cubic_to(4.6, 11.6, 7.0, 8.2, 12.0, 2.6);
+                    p.close();
+                });
+                pen.draw(LINE, false, |p| arc(p, (12.0, 14.2), 3.6, 90.0, 180.0));
+            }
+            Self::Past => {
+                pen.line(&[(20.4, 4.4), (20.4, 13.4), (4.6, 13.4)]);
+                pen.line(&[(9.6, 8.2), (4.2, 13.4), (9.6, 18.6)]);
+            }
+            Self::Line => {
+                pen.line(&[(2.8, 12.0), (8.0, 12.0)]);
+                pen.line(&[(11.4, 12.0), (14.0, 12.0)]);
+                pen.line(&[(17.4, 12.0), (21.2, 12.0)]);
+                pen.line(&[(2.8, 5.6), (13.0, 5.6)]);
+                pen.line(&[(16.4, 5.6), (21.2, 5.6)]);
+                pen.line(&[(2.8, 18.4), (6.0, 18.4)]);
+                pen.line(&[(9.4, 18.4), (18.0, 18.4)]);
+            }
+            Self::Tools => {
+                pen.draw(LINE, false, |p| {
+                    p.move_to(20.4, 7.4);
+                    p.cubic_to(21.6, 11.4, 18.0, 14.8, 14.0, 13.6);
+                    p.line_to(7.4, 20.2);
+                    p.cubic_to(5.2, 22.0, 2.2, 19.0, 4.0, 16.8);
+                    p.line_to(10.6, 10.2);
+                    p.cubic_to(9.4, 6.2, 12.8, 2.6, 16.8, 3.8);
+                    p.line_to(13.8, 6.8);
+                    p.line_to(14.4, 9.8);
+                    p.line_to(17.4, 10.4);
+                    p.close();
+                });
+            }
+            Self::Search => {
+                pen.ring(10.4, 10.4, 6.8);
+                pen.line(&[(15.6, 15.6), (20.8, 20.8)]);
+            }
+            Self::Plus => {
+                pen.line(&[(12.0, 4.6), (12.0, 19.4)]);
+                pen.line(&[(4.6, 12.0), (19.4, 12.0)]);
+            }
+            Self::Up => pen.line(&[(5.5, 15.0), (12.0, 8.5), (18.5, 15.0)]),
+            Self::Down => pen.line(&[(5.5, 9.0), (12.0, 15.5), (18.5, 9.0)]),
+            Self::Grip => {
+                for y in [5.4, 12.0, 18.6] {
+                    pen.dot(8.6, y, 1.7);
+                    pen.dot(15.4, y, 1.7);
+                }
+            }
+            Self::Sliders => {
+                pen.line(&[(2.8, 7.6), (11.4, 7.6)]);
+                pen.line(&[(18.4, 7.6), (21.2, 7.6)]);
+                pen.ring(14.9, 7.6, 2.6);
+                pen.line(&[(2.8, 16.4), (5.6, 16.4)]);
+                pen.line(&[(12.6, 16.4), (21.2, 16.4)]);
+                pen.ring(9.1, 16.4, 2.6);
+            }
+            Self::Piece => {
+                pen.closed(&[(4.0, 7.0), (20.0, 7.0), (20.0, 17.0), (4.0, 17.0)]);
+            }
             Self::Picture => {
                 pen.closed(&[(3.0, 3.6), (21.0, 3.6), (21.0, 20.4), (3.0, 20.4)]);
                 pen.draw(0.0, false, |p| {
@@ -268,7 +366,8 @@ mod tests {
         use Icon::*;
         for icon in [
             Ghost, Reset, Close, Back, Forward, Eye, Hidden, Result, Machine, Folder, Git, Vpn,
-            Target, Screen, Moon, Sun, Picture,
+            Target, Screen, Moon, Sun, Picture, Undo, Shape, Pieces, Palette, Past, Line, Tools,
+            Search, Plus, Up, Down, Grip, Sliders, Piece,
         ] {
             let parts = icon.parts();
             assert!(!parts.is_empty(), "{icon:?}");

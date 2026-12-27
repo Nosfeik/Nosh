@@ -117,6 +117,22 @@ impl File {
         &self.problems
     }
 
+    /// Something of the file that only who uses it can tell is wrong: the key,
+    /// by its tables, and why.
+    pub fn problem(&self, key: &[&str], reason: &str) -> Problem {
+        let text = self.text();
+        // The one that is edited does not know where each thing is.
+        let document = Document::parse(text.as_str()).ok();
+        let span = document.as_ref().and_then(|document| {
+            let mut item = document.as_item();
+            for name in key {
+                item = item.get(name)?;
+            }
+            item.span()
+        });
+        Problem::new(&key.join("."), reason, span).placed(&text)
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -126,6 +142,30 @@ impl File {
         let before = self.config.clone();
         change(&mut self.config);
         self.config.write(&before, self.document.as_table_mut());
+    }
+
+    /// Takes a key out by its name, `mark` or `piece.vpn.side`, so that it is
+    /// nosh's own again. `false` when it was not there.
+    pub fn unset(&mut self, key: &str) -> bool {
+        fn out(table: &mut dyn toml_edit::TableLike, key: &str) -> bool {
+            if table.remove(key).is_some() {
+                return true;
+            }
+            // The rest of the name can have dots of its own.
+            key.match_indices('.').any(|(at, _)| {
+                let inner = table
+                    .get_mut(&key[..at])
+                    .and_then(|i| i.as_table_like_mut());
+                inner.is_some_and(|inner| out(inner, &key[at + 1..]))
+            })
+        }
+        if !out(self.document.as_table_mut(), key) {
+            return false;
+        }
+        if let Ok(new) = Self::of(&self.path, &self.text()) {
+            *self = new;
+        }
+        true
     }
 
     pub fn text(&self) -> String {
@@ -242,7 +282,9 @@ impl Store {
     /// accent where it is the one wanted.
     pub fn config_for(&self, variables: &BTreeMap<String, String>) -> Config {
         let (mut config, bar) = self.with(|s| (s.config.with(variables), s.bar.accent));
-        if let (Accent::Nosbar, Some(accent)) = (config.look.accent, bar) {
+        if let (Accent::Nosbar, Some(accent)) = (config.look.accent, bar)
+            && !config.look.scheme().says(crate::Token::Accent)
+        {
             config.look.accent = accent;
         }
         config

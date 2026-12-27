@@ -171,5 +171,9 @@ ip = \"accent bold\"
         assert!(file.config().prompt.spacing);
         file.restore(|c| &mut c.look, &["accent"]);
         assert_eq!(file.text(), "slow = 3\n");
+        file.choose(|c| c.look.colors = Some(crate::Depth::Ansi256));
+        assert_eq!(file.text(), "slow = 3\ncolors = 256\n");
+        file.choose(|c| c.look.colors = None);
+        assert_eq!(file.text(), "slow = 3\n");
     }
 }

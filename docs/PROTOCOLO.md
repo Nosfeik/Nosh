@@ -64,6 +64,7 @@ Las listas van unidas con NUL. Las parejas también: `nombre\0valor\0nombre\0val
 | `log-start` | engagement, inicio (`$EPOCHREALTIME`), shell (`pts/3.4121`), carpeta, target, renglón | ninguna |
 | `log-end` | lo mismo, y al final cuánto tardó en segundos y su código (vacío si no se supo) | ninguna |
 | `prompt` | `new` o `again`, y lo que la shell sabe, ver abajo | todo lo necesario hasta el Enter, ver abajo |
+| `tools` | home, carpeta de configuración, de caché, ruta de `lsd`, ruta de `bat`, archivo de ajustes de `bat` | parejas: `ls-colors`, `lsd` y `bat` (sus carpetas, vacío si va como estaba), `bat-when`, `bat-options`, `millions`, `aliases`. Puede llegar dos veces: la segunda, ya con los temas de `bat` |
 
 Cualquier otra cosa recibe `error` con el mismo `id`: la razón y el tipo que se pidió.
 
@@ -103,7 +104,9 @@ El valor solo se manda si es una ruta (`/...` o `~...`) o una de la sesión (`TA
 
 ### `prompt`
 
-Campos, en este orden: `new` (después de una orden: se vuelve a revisar git) o `again` (el mismo, otra vez), carpeta, columnas, celdas libres a la derecha (`ZLE_RPROMPT_INDENT`), `1` si la fuente tiene dibujos, código de salida (`0` si no corrió nada), milisegundos que tardó, trabajos atrás, `1` si es root, `usuario@host` si es por SSH, target, nombre del engagement y su carpeta.
+Campos, en este orden: `new` (después de una orden: se vuelve a revisar git) o `again` (el mismo, otra vez), carpeta, columnas, celdas libres a la derecha (`ZLE_RPROMPT_INDENT`), `1` si la fuente tiene dibujos, código de salida (`0` si no corrió nada), milisegundos que tardó, trabajos atrás, `1` si es root, `usuario@host` si es por SSH, target, nombre del engagement y su carpeta. Después, `es` o `en`, la orden del renglón que alguna pieza espera, `1` si corrió algo, y `NOMBRE=valor` de cada variable que las piezas pidieron. Por ahí mismo van otras cosas que no son variables: `pipestatus=1 0` si la última orden fue un tubo, `packed=1` si la shell sabe leer el lado derecho en un solo campo, y `wants=` con la firma de la lista de variables que ya tiene.
+
+`_nosh_p_ask` (`zsh/lib/draw.zsh`) arma la petición y `Ask::read` (`crates/nosh-prompt/src/service.rs`) la lee. Para mandar algo más no hace falta otro campo: va al final como `nombre=valor` y aparece en `Ask::vars`.
 
 Respuesta:
 
@@ -111,14 +114,20 @@ Respuesta:
 |---|---|
 | 0 | lo que va antes de la orden, como prompt de zsh |
 | 1 | la columna donde empieza la orden |
-| 2 | a qué se encoge con Enter |
+| 2 | a qué se encoge con Enter; vacío si se queda como está |
 | 3 | el renglón de abajo (solo `below`), o nada |
 | 4 | `1` si lleva un renglón vacío antes |
 | 5 | el color del cursor, o nada |
 | 6 | lo que zsh dibuja cuando nadie contesta, en seis renglones: la marca si salió bien y si falló, la carpeta, `❯` en los dos casos, y el código con `@` en su lugar. zsh lo guarda en `~/.cache/nosh/prompt` para el primer prompt de la siguiente terminal |
-| 7 en adelante | el lado derecho, en parejas: ancho y texto, de completo a lo menos que queda |
+| 7 | las variables cuyo valor tiene que venir en la siguiente petición. Con `packed=1`, `=firma NOMBRE NOMBRE...`, o nada más `=` si la shell ya tiene esa lista |
+| 8 | las órdenes que alguna pieza espera, con `\|` entre ellas |
+| 9 en adelante | el lado derecho, en parejas: ancho y texto, de completo a lo menos que queda. Con `packed=1`, todas en el 9, unidas con NUL. Las que no caben ni con el renglón vacío no se mandan |
 
 - **Con el mismo `id` puede llegar otra vez**, mejor: terminó git, subió o se cayó la VPN. Solo si algo de lo visible cambió. zsh lo redibuja, o lo deja para la siguiente tecla si hay una lista de completado o una búsqueda abierta.
+- A una shell que no manda los campos después de la carpeta del engagement se le contesta sin 7 ni 8: es de antes de que los hubiera.
+- Lo que llega tarde no mueve lo que ya está escrito: si cambia el ancho de la izquierda, espera a que el renglón esté vacío.
+- Lo que averiguan las piezas lentas llega en montón: el demonio junta lo que salga en 2 ms y manda el prompt una sola vez. Al cambiar de carpeta, una pieza lenta sigue diciendo lo de antes 100 ms como máximo.
+- `zsh/nosh.instant.zsh` abre su propia conexión, pregunta una vez y cuelga. Lo que no puede saber antes del `.zshrc` (fondo de la terminal, `NOSH_*`, `PATH`) se lo deja la shell anterior en `~/.cache/nosh/start`.
 - zsh lo espera **5 ms como máximo**. Después dibuja lo que sabe y cambia al bueno cuando llega.
 - Lo que viene para enseñarse no se puede ejecutar, con `prompt_subst` o sin él: `$` va como `$%{%}`, la barra como `\%{%}`, el acento grave como `'`, y lo invisible como `?`. Los nombres de carpetas y ramas los escribe cualquiera.
 - Quien cambie `$TARGET` con el renglón abierto llama `_nosh_prompt_refresh`.

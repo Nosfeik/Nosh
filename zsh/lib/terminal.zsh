@@ -43,7 +43,8 @@ _nosh_terminal_init() {
 }
 _nosh_terminal_finish() { print -rn -- $'\e[?2031l' }
 
-if [[ -t 1 && $TERM != (linux|dumb|vt*|eterm*) ]]; then
+# At the start of the shell what is written may be kept for later (nosh.instant.zsh).
+if [[ ( -t 1 || ${_nosh_i_on:-0} == 1 ) && $TERM != (linux|dumb|vt*|eterm*) ]]; then
   zle -N _nosh_terminal_background
   zle -N _nosh_terminal_changed
   for each in emacs viins vicmd; do

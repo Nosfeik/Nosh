@@ -1,20 +1,66 @@
 //! Text with its colors, and the two ways it leaves here: as a zsh prompt and
 //! as escape sequences.
 
-use nosh_config::{Color, Style, Theme, Token};
+use nosh_config::{Color, Depth, Rgb, Style, Theme, Token};
 use std::fmt::Write;
 use unicode_width::UnicodeWidthChar;
+
+/// A color, settled by the theme at the end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hue {
+    Of(Token),
+    /// One written in the settings.
+    Is(Color),
+    /// Black or white, what is read better over the background.
+    Readable,
+}
+
+impl Hue {
+    /// The color it is by itself.
+    pub(crate) fn of(self, theme: &Theme) -> Color {
+        self.color(theme, Color::Default)
+    }
+
+    fn color(self, theme: &Theme, on: Color) -> Color {
+        match self {
+            Self::Of(token) => theme.palette.color(token),
+            Self::Is(color) => color,
+            Self::Readable => readable(on),
+        }
+    }
+}
+
+fn readable(on: Color) -> Color {
+    match on {
+        Color::Default => Color::Default,
+        // Of the sixteen, the ones that are dark in every terminal.
+        Color::Index(0 | 1 | 4 | 5 | 8) => Color::Index(15),
+        Color::Index(_) => Color::Index(0),
+        Color::Rgb(rgb) => {
+            let [dark, light] = [0x16181d, 0xfafafb].map(Rgb::from);
+            Color::Rgb(if dark.contrast(rgb) >= light.contrast(rgb) {
+                dark
+            } else {
+                light
+            })
+        }
+    }
+}
 
 /// How some text looks. Colors are names: the theme settles them at the end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ink {
-    pub color: Token,
+    pub color: Hue,
     pub bold: bool,
-    pub on: Option<Token>,
+    pub on: Option<Hue>,
 }
 
 impl Ink {
     pub const fn new(color: Token) -> Self {
+        Self::of(Hue::Of(color))
+    }
+
+    pub const fn of(color: Hue) -> Self {
         Self {
             color,
             bold: false,
@@ -27,16 +73,50 @@ impl Ink {
     }
 
     pub const fn on(self, on: Option<Token>) -> Self {
-        Self { on, ..self }
+        Self {
+            on: match on {
+                Some(token) => Some(Hue::Of(token)),
+                None => None,
+            },
+            ..self
+        }
     }
 
     fn style(self, theme: &Theme) -> Style {
-        let color = |token| theme.palette.color(token);
+        let bg = self
+            .on
+            .map_or(Color::Default, |hue| hue.color(theme, Color::Default));
+        // Of the sixteen, the one that will be seen.
+        let seen = match theme.depth {
+            Depth::Ansi8 | Depth::Ansi16 => bg.at(theme.depth),
+            _ => bg,
+        };
         Style {
-            fg: color(self.color),
-            bg: self.on.map_or(Color::Default, color),
+            fg: self.color.color(theme, seen),
+            bg,
             bold: self.bold,
             ..Style::default()
+        }
+    }
+}
+
+/// The time of the clock, which zsh writes each time it draws the prompt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Clock {
+    Day,
+    DaySeconds,
+    Half,
+    HalfSeconds,
+}
+
+impl Clock {
+    /// What zsh is told, and an example as wide as it is.
+    fn says(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Day => ("%D{%H:%M}", "14:32"),
+            Self::DaySeconds => ("%D{%H:%M:%S}", "14:32:07"),
+            Self::Half => ("%D{%I:%M}", "02:32"),
+            Self::HalfSeconds => ("%D{%I:%M:%S}", "02:32:07"),
         }
     }
 }
@@ -46,8 +126,8 @@ struct Bit {
     text: String,
     /// `None`: blanks, with nothing to color.
     ink: Option<Ink>,
-    /// The time, which zsh writes when it is drawn. `text` is an example.
-    clock: bool,
+    /// `text` is an example of it.
+    clock: Option<Clock>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -69,12 +149,12 @@ impl Text {
     }
 
     /// The time of the clock, to be known when it is drawn.
-    pub fn clock(ink: Ink) -> Self {
+    pub fn clock(clock: Clock, ink: Ink) -> Self {
         Self {
             bits: vec![Bit {
-                text: "14:32".to_owned(),
+                text: clock.says().1.to_owned(),
                 ink: Some(ink),
-                clock: true,
+                clock: Some(clock),
             }],
         }
     }
@@ -87,13 +167,34 @@ impl Text {
         }
         let text = text.chars().map(tame);
         match self.bits.last_mut() {
-            Some(last) if last.ink == Some(ink) && !last.clock => last.text.extend(text),
+            Some(last) if last.ink == Some(ink) && last.clock.is_none() => last.text.extend(text),
             _ => self.bits.push(Bit {
                 text: text.collect(),
                 ink: Some(ink),
-                clock: false,
+                clock: None,
             }),
         }
+    }
+
+    /// Some lines, one under another.
+    pub fn rows(lines: impl IntoIterator<Item = Self>) -> Option<Self> {
+        lines.into_iter().reduce(|mut all, line| {
+            all.bits.push(Bit {
+                text: "\n".to_owned(),
+                ink: None,
+                clock: None,
+            });
+            all.add(line);
+            all
+        })
+    }
+
+    /// Each of its lines, for who draws them apart.
+    pub fn lines(&self) -> impl Iterator<Item = Self> + '_ {
+        let all = self.bits.split(|bit| bit.text == "\n");
+        all.map(|bits| Self {
+            bits: bits.to_vec(),
+        })
     }
 
     pub fn space(&mut self, cells: usize) {
@@ -101,7 +202,7 @@ impl Text {
             self.bits.push(Bit {
                 text: " ".repeat(cells),
                 ink: None,
-                clock: false,
+                clock: None,
             });
         }
     }
@@ -110,12 +211,53 @@ impl Text {
         self.bits.extend(other.bits);
     }
 
+    /// The same over a background, blanks too.
+    #[must_use]
+    pub fn over(mut self, on: Hue) -> Self {
+        for bit in &mut self.bits {
+            let ink = bit.ink.unwrap_or(Ink::new(Token::Text));
+            bit.ink = Some(Ink {
+                on: Some(on),
+                ..ink
+            });
+        }
+        self
+    }
+
+    /// The same in one color. What was bold stays so.
+    #[must_use]
+    pub fn all_in(mut self, color: Hue) -> Self {
+        for ink in self.bits.iter_mut().filter_map(|b| b.ink.as_mut()) {
+            ink.color = color;
+        }
+        self
+    }
+
+    /// The same with a style of the settings: what the style does not say
+    /// stays as it was.
+    #[must_use]
+    pub fn styled(mut self, style: Style) -> Self {
+        for ink in self.bits.iter_mut().filter_map(|b| b.ink.as_mut()) {
+            if style.fg != Color::Default {
+                ink.color = Hue::Is(style.fg);
+            }
+            if style.bg != Color::Default {
+                ink.on = Some(Hue::Is(style.bg));
+            }
+            ink.bold |= style.bold;
+        }
+        self
+    }
+
     pub fn is_empty(&self) -> bool {
         self.bits.is_empty()
     }
 
+    /// Of the widest of its lines.
     pub fn width(&self) -> usize {
-        self.bits.iter().map(|b| width(&b.text)).sum()
+        let lines = self.bits.split(|bit| bit.text == "\n");
+        let cells = |bits: &[Bit]| bits.iter().map(|b| width(&b.text)).sum();
+        lines.map(cells).max().unwrap_or(0)
     }
 
     /// Without colors.
@@ -167,10 +309,9 @@ impl Text {
             };
             change(&mut out, now, next, theme);
             now = next;
-            if bit.clock {
-                out.push_str("%D{%H:%M}");
-            } else {
-                escape(&mut out, &bit.text, wide);
+            match bit.clock {
+                Some(clock) => out.push_str(clock.says().0),
+                None => escape(&mut out, &bit.text, wide),
             }
         }
         change(&mut out, now, Style::default(), theme);
@@ -249,7 +390,7 @@ pub fn middle(text: &str, most: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nosh_config::{Config, Depth, Mode};
+    use nosh_config::{Config, Mode};
 
     fn theme(depth: Depth) -> Theme {
         Theme::new(&Config::default(), Mode::Dark, depth)
@@ -290,6 +431,20 @@ mod tests {
         let text = Text::of("❯ año 漢", MINE);
         assert_eq!(text.zsh(&theme, false), "%F{75}%1{❯%} a%1{ñ%}o %2{漢%}%f");
         assert_eq!(text.width(), 8);
+    }
+
+    #[test]
+    fn some_lines_are_as_wide_as_the_widest() {
+        let one = |text: &str| Text::of(text, MINE);
+        assert_eq!(Text::rows([]), None);
+        let text = Text::rows([one("abc"), one("abcde")]).unwrap();
+        assert_eq!(text.width(), 5);
+        assert_eq!(
+            text.zsh(&theme(Depth::True), true),
+            "%F{#60a5fa}abc\nabcde%f"
+        );
+        let lines: Vec<String> = text.lines().map(|line| line.plain()).collect();
+        assert_eq!(lines, ["abc", "abcde"]);
     }
 
     #[test]

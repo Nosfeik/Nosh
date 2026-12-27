@@ -18,6 +18,7 @@ fn services() -> Vec<Arc<dyn Service>> {
         Arc::new(nosh_pick::PickService::default()),
         Arc::new(nosh_engage::EngageService::default()),
         Arc::new(nosh_prompt::PromptService::default()),
+        Arc::new(nosh_tools::Service::default()),
     ]
 }
 

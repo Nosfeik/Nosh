@@ -12,7 +12,7 @@ fn home() -> Home {
     let mut home = Home::plain().unwrap();
     home.write(
         ".zshrc",
-        "PS1='> '\nHISTFILE=~/.zsh_history HISTSIZE=1000 SAVEHIST=1000\nsetopt share_history\n\
+        "PS1='> '\nHISTFILE=~/.zsh_history HISTSIZE=1000 SAVEHIST=1000\nsetopt share_history\nNOSH_TOOLS=0\n\
          source $NOSH_LAB_PLUGIN\ncd ~/work\n",
     )
     .unwrap();

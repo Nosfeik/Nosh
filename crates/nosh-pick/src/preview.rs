@@ -8,10 +8,11 @@ use crate::ui::Terms;
 use crate::ui::line::{Ink, Line, cut, tame, width};
 use crate::wordlists::Counts;
 use crate::words::{count, moment, say, size};
-use nosh_config::Style;
+use nosh_config::{Config, File, Mode, Style};
 use nosh_core::{PROTOCOL, VERSION, runtime};
 use nosh_daemon::Client;
 use nosh_spec::{Template, TemplatePiece, templates};
+use nosh_tools::{Lang, Wear, What, paint};
 use std::fs::Metadata;
 use std::io::Read;
 use std::ops::Range;
@@ -35,8 +36,8 @@ pub fn make(
     };
     match show {
         Show::Nothing => {}
-        Show::Path(path) => page.path(path, None, counts),
-        Show::Wordlist(path, purpose) => page.path(path, Some(purpose), counts),
+        Show::Path(path) => page.path(path, None, counts, &painter.wear),
+        Show::Wordlist(path, purpose) => page.path(path, Some(purpose), counts, &painter.wear),
         Show::Command(facts, line) => {
             page.facts(facts);
             page.painted(line, &painter.paint(line));
@@ -58,13 +59,24 @@ pub fn make(
 /// it does with the line that is being typed. Without it they have none.
 pub struct Painter {
     terms: Terms,
+    /// Files and folders, as `bat` and `lsd` have them.
+    wear: Wear,
     client: Option<Client>,
     tried: bool,
 }
 
 impl Painter {
     pub fn new(terms: Terms) -> Self {
+        let file = nosh_config::path().and_then(|path| File::open(&path).ok());
+        let config = file.map(|file| file.config().with(&terms.variables));
+        Self::with(terms, config.unwrap_or_default())
+    }
+
+    fn with(terms: Terms, mut config: Config) -> Self {
+        config.look = terms.look.clone();
+        let mode = terms.mode.or(terms.system).unwrap_or(Mode::Dark);
         Self {
+            wear: Wear::new(&config, mode, terms.depth),
             terms,
             client: None,
             tried: false,
@@ -123,6 +135,26 @@ impl Page {
     fn line(&mut self, ink: Ink, text: &str) {
         let mut line = Line::default();
         line.fit(ink, text, self.wide);
+        self.lines.push(line);
+    }
+
+    /// One line made of pieces, cut where it does not fit.
+    fn pieces<'a>(&mut self, pieces: impl Iterator<Item = (Ink, &'a str)>) {
+        let mut line = Line::default();
+        // The last one that fits with a `…` after it.
+        let mut kept = None;
+        for (ink, c) in pieces.flat_map(|(ink, text)| text.chars().map(move |c| (ink, c))) {
+            let wide = line.width + width(tame(c));
+            if wide >= self.wide && kept.is_none() {
+                kept = Some(line.clone());
+            }
+            if wide > self.wide {
+                line = kept.unwrap_or_default();
+                line.push(Ink::Text, "…");
+                break;
+            }
+            line.letter(ink, c);
+        }
         self.lines.push(line);
     }
 
@@ -192,7 +224,7 @@ impl Page {
         }
     }
 
-    fn path(&mut self, path: &Path, purpose: Option<&str>, counts: &Counts) {
+    fn path(&mut self, path: &Path, purpose: Option<&str>, counts: &Counts, wear: &Wear) {
         let name = path
             .file_name()
             .unwrap_or(path.as_os_str())
@@ -214,7 +246,7 @@ impl Page {
             .unwrap_or_default();
         if meta.is_dir() {
             self.line(Ink::Title, &format!("{name}/"));
-            self.folder(path, &link);
+            self.folder(path, &link, wear);
             return;
         }
         self.line(Ink::Title, &name);
@@ -265,8 +297,17 @@ impl Page {
             None => self.line(Ink::Error, say("sin permiso", "not allowed")),
             Some(head) if binary.is_none() => {
                 let text = String::from_utf8_lossy(&head);
-                for line in text.lines().take(self.left()) {
-                    self.line(Ink::Text, line);
+                let lang = match purpose {
+                    Some(_) => Lang::Text,
+                    None => Lang::of(path, &text),
+                };
+                let start: Vec<&str> = text.lines().take(self.left()).collect();
+                for pieces in paint(lang, &start.join("\n")) {
+                    let pieces = pieces.iter().map(|(role, text)| {
+                        let style = wear.role(*role);
+                        (own(style), text.as_str())
+                    });
+                    self.pieces(pieces);
                 }
             }
             Some(_) => {}
@@ -274,7 +315,7 @@ impl Page {
     }
 
     /// Folders first, in as many columns as fit.
-    fn folder(&mut self, path: &Path, link: &str) {
+    fn folder(&mut self, path: &Path, link: &str, wear: &Wear) {
         let Ok(entries) = std::fs::read_dir(path) else {
             self.line(Ink::Error, say("sin permiso", "not allowed"));
             return;
@@ -318,11 +359,21 @@ impl Page {
                 .enumerate()
             {
                 line.fill(place * (column + 2));
-                let ink = if name.0 { Ink::Text } else { Ink::Match };
+                let bare = name.1.trim_end_matches('/');
+                let ink = own(wear.name(What::of(&path.join(bare)), bare));
                 line.push(ink, &cut(&name.1, column));
             }
             self.lines.push(line);
         }
+    }
+}
+
+/// What has no color of its own is written as the rest of the picker.
+fn own(style: Style) -> Ink {
+    if style == Style::default() {
+        Ink::Text
+    } else {
+        Ink::Own(style)
     }
 }
 
@@ -414,7 +465,7 @@ mod tests {
                 40,
                 10,
                 &counts,
-                &mut Painter::new(Terms::default()),
+                &mut Painter::with(Terms::default(), Config::default()),
             ))
         };
 
@@ -429,6 +480,20 @@ mod tests {
             folder[1..],
             ["4 elementos", "", "sub/", "app.apk", "link", "list.txt"]
         );
+        // With the colors of `bat`, and never wider than its place.
+        std::fs::write(
+            dir.join("a.sh"),
+            format!("echo \"{}\"\nls\n", "x".repeat(60)),
+        )
+        .unwrap();
+        let mut painter = Painter::with(Terms::default(), Config::default());
+        let wear = painter.wear.clone();
+        let show = Show::Path(dir.join("a.sh"));
+        let file = make(&show, 40, 10, &counts, &mut painter);
+        let command = Ink::Own(wear.role(nosh_tools::Role::Command));
+        assert_eq!(file[3].spans[0], (command, "echo".to_owned()));
+        assert_eq!(file[3].width, 40);
+        assert_eq!(file[4].spans, [(command, "ls".to_owned())]);
         // Never waits for a pipe.
         let kind = see(Show::Path("/dev/null".into()));
         assert_eq!(kind[1], "dispositivo");
@@ -439,8 +504,7 @@ mod tests {
             &counts,
             &mut Painter {
                 tried: true,
-                client: None,
-                terms: Terms::default(),
+                ..Painter::with(Terms::default(), Config::default())
             },
         );
         let sizes: Vec<usize> = long.iter().map(|l| l.width).collect();

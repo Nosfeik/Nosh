@@ -1370,11 +1370,13 @@ dependencies = [
  "nosh-daemon",
  "nosh-engage",
  "nosh-highlight",
+ "nosh-import",
  "nosh-line",
  "nosh-pick",
  "nosh-preview",
  "nosh-prompt",
  "nosh-spec",
+ "nosh-tools",
 ]
 
 [[package]]
@@ -1450,12 +1452,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "nosh-import"
+version = "0.1.0"
+dependencies = [
+ "nosh-config",
+ "nosh-prompt",
+ "nosh-spec",
+]
+
+[[package]]
 name = "nosh-lab"
 version = "0.1.0"
 dependencies = [
  "ab_glyph",
  "libc",
+ "nosh-config",
+ "nosh-prompt",
  "nosh-spec",
+ "nosh-tools",
  "png",
  "vt100",
 ]
@@ -1476,6 +1490,7 @@ dependencies = [
  "nosh-engage",
  "nosh-line",
  "nosh-spec",
+ "nosh-tools",
  "unicode-width",
 ]
 
@@ -1484,10 +1499,12 @@ name = "nosh-preview"
 version = "0.1.0"
 dependencies = [
  "nosh-config",
+ "nosh-core",
  "nosh-highlight",
  "nosh-line",
  "nosh-prompt",
  "nosh-spec",
+ "nosh-tools",
 ]
 
 [[package]]
@@ -1498,6 +1515,7 @@ dependencies = [
  "libc",
  "nosh-config",
  "nosh-core",
+ "nosh-engage",
  "unicode-width",
 ]
 
@@ -1506,6 +1524,16 @@ name = "nosh-spec"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "nosh-tools"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "nosh-config",
+ "nosh-core",
+ "unicode-width",
 ]
 
 [[package]]

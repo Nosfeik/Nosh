@@ -132,12 +132,16 @@ pub fn picture(
 ) -> Option<Pixmap> {
     let mut rows: Vec<Vec<Glyph>> = Vec::new();
     for block in blocks {
-        let more: Vec<Vec<Glyph>> = block
+        let mut more: Vec<Vec<Glyph>> = block
             .iter()
             .flat_map(|row| wrap(read(row), grid.columns))
             .collect();
+        // The first one is there as far as it goes, if it is long.
+        if rows.is_empty() {
+            more.truncate(grid.rows);
+        }
         if rows.len() + more.len() > grid.rows {
-            break;
+            continue;
         }
         rows.extend(more);
         if apart {

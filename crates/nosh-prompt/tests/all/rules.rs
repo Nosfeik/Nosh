@@ -160,6 +160,7 @@ fn git_says_only_what_there_is() {
         staged: 2,
         changed: 3,
         untracked: 4,
+        ..Changes::default()
     };
     let start = "\u{f165d}  \u{f07c} ~/app \u{f126}";
     let facts = git("main", all, true);

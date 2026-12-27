@@ -296,6 +296,8 @@ fn wizard(camera: &Camera<'_>) -> io::Result<()> {
     shell.until(5, |s| {
         s.screen().alternate_screen() && s.text().contains("enter")
     });
+    // The first question is the font; the shapes are the second.
+    press(&mut shell, "1");
     shell.quiet(Duration::from_millis(200));
     camera.shot(&shell, "12-asistente")?;
     press(&mut shell, "^C");

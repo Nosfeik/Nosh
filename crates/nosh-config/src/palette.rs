@@ -8,6 +8,10 @@
 //! The command line has a hue per role besides: commands are blue, and what is
 //! theirs, options, paths and variables have one each, chosen so that no two
 //! are taken for one another whatever the accent is ([`Roles`]).
+//!
+//! A palette with a name ([`Scheme`](crate::scheme::Scheme)) says those colors
+//! instead, and the rules are the same: theirs is never taken for mine, nor an
+//! error for either, and everything can be read.
 
 use crate::color::{Oklch, Rgb};
 use crate::style::Color;
@@ -172,6 +176,9 @@ pub enum Token {
     Dim,
     /// What is better not read: secrets, comments.
     Faint,
+    /// What is drawn and says nothing: the frame, the rule, what goes between
+    /// two pieces.
+    Frame,
     /// A background a little apart from the terminal's.
     Box,
     /// First and last folder, repository, engagement.
@@ -213,11 +220,12 @@ const TOKENS: &[(Token, &str, Option<u8>)] = &[
     (Token::Soft, "soft", None),
     (Token::Dim, "dim", Some(8)),
     (Token::Faint, "faint", Some(8)),
+    (Token::Frame, "frame", Some(8)),
     (Token::Box, "box", Some(8)),
     (Token::Anchor, "anchor", Some(12)),
     (Token::Short, "short", Some(8)),
     (Token::Change, "change", Some(6)),
-    (Token::Pale, "pale", Some(7)),
+    (Token::Pale, "pale", None),
     (Token::Theirs, "theirs", Some(5)),
     (Token::TheirsDim, "theirs-dim", Some(8)),
     (Token::TheirsStrong, "theirs-strong", Some(5)),
@@ -243,6 +251,9 @@ pub struct Palette {
     /// blue as mine). The prompt marks theirs with `accent-dim` then; the
     /// command line has `theirs`, which is another hue.
     pub marked: bool,
+    /// The background these colors are for, to draw a sample over it. nosh
+    /// does not paint it. `None`: whatever the terminal has.
+    pub ground: Option<Rgb>,
     /// In the order of `TOKENS`.
     colors: [Color; TOKENS.len()],
 }
@@ -289,7 +300,7 @@ fn role(h: f64, light: bool, theirs: bool) -> Rgb {
 }
 
 /// A color of the same hue, as light or as dark as it takes to be read.
-fn legible(color: Rgb, on: Rgb, light: bool) -> Rgb {
+fn legible(color: Rgb, on: Rgb, goal: f64, light: bool) -> Rgb {
     let Oklch { l, c, h } = color.oklch();
     let step = if light { -0.01 } else { 0.01 };
     (0..100)
@@ -302,8 +313,61 @@ fn legible(color: Rgb, on: Rgb, light: bool) -> Rgb {
             }
             .rgb(),
         })
-        .find(|c| c.contrast(on) >= 4.5)
+        .find(|c| c.contrast(on) >= goal)
         .unwrap_or(color)
+}
+
+/// Of two backgrounds, the one that is harder to read on.
+fn harder(a: Rgb, b: Rgb, light: bool) -> Rgb {
+    let far = Rgb::from(if light { 0 } else { 0xffffff });
+    if a.contrast(far) <= b.contrast(far) {
+        a
+    } else {
+        b
+    }
+}
+
+/// How different two colors look: 0.02 is the least that can be seen.
+pub(crate) fn distance(a: Rgb, b: Rgb) -> f64 {
+    let place = |c: Rgb| {
+        let Oklch { l, c, h } = c.oklch();
+        let h = h.to_radians();
+        [l, c * h.cos(), c * h.sin()]
+    };
+    let (a, b) = (place(a), place(b));
+    let sum: f64 = a.iter().zip(b).map(|(a, b)| (a - b).powi(2)).sum();
+    sum.sqrt()
+}
+
+/// From here on two colors of a palette are not taken for one another.
+const DISTANT: f64 = 0.095;
+
+/// The first of some colors that cannot be taken for any of others, or the one
+/// that is farthest from them.
+fn clearest(colors: &[Option<Rgb>], others: &[Rgb]) -> Option<Rgb> {
+    let there = || colors.iter().flatten().copied();
+    there()
+        .find(|c| far(*c, others) >= DISTANT)
+        .or_else(|| there().max_by(|a, b| far(*a, others).total_cmp(&far(*b, others))))
+}
+
+/// How far a color is from the closest of others.
+fn far(color: Rgb, others: &[Rgb]) -> f64 {
+    let each = others.iter().map(|o| distance(color, *o));
+    each.fold(f64::INFINITY, f64::min)
+}
+
+/// The background of what is marked with a color.
+fn dimmed(color: Rgb, background: Rgb, light: bool) -> Rgb {
+    color.over(background, if light { 0.20 } else { 0.22 })
+}
+
+/// A color as far towards the text as it takes to be read on a mark.
+fn read_on(color: Rgb, on: Rgb, text: Rgb) -> Rgb {
+    (0..=20)
+        .map(|step| text.over(color, f64::from(step) / 20.0))
+        .find(|c| c.contrast(on) >= 4.5)
+        .unwrap_or(text)
 }
 
 fn apart(a: f64, b: f64) -> f64 {
@@ -381,6 +445,7 @@ impl Palette {
             return Self {
                 mode,
                 marked: false,
+                ground: None,
                 colors,
             };
         }
@@ -422,29 +487,21 @@ impl Palette {
         // Among letters a pale color is as good as white.
         let roles = Roles::new((c >= 0.07).then_some(h), hue.unwrap_or(BLUE), error);
         let hardest = pick(HARDEST.0, HARDEST.1);
-        // As far towards the text as it takes to be read on a mark.
-        let read_on = |color: Rgb, on: Rgb| {
-            (0..=20)
-                .map(|step| text.over(color, f64::from(step) / 20.0))
-                .find(|c| c.contrast(on) >= 4.5)
-                .unwrap_or(text)
-        };
         let theirs = match roles.theirs {
             Some(h) => role(h, light, true),
-            None => legible(accent, hardest, light),
+            None => legible(accent, hardest, 4.5, light),
         };
-        let dimmed = |c: Rgb| c.over(background, if light { 0.20 } else { 0.22 });
-        let (marked, marked_line) = (dimmed(accent), dimmed(theirs));
+        let [marked, marked_line] = [accent, theirs].map(|c| dimmed(c, background, light));
         let runner = pick(0x93c5fd, 0x0a6cba);
         // Without a hue of its own, a role is plain.
         let own = |h: Option<f64>| h.map_or(text, |h| role(h, light, false));
         let color = |token| match token {
             Token::Accent => accent,
             Token::AccentDim => marked,
-            Token::AccentStrong => read_on(accent, marked),
+            Token::AccentStrong => read_on(accent, marked, text),
             Token::Theirs => theirs,
             Token::TheirsDim => marked_line,
-            Token::TheirsStrong => read_on(theirs, marked_line),
+            Token::TheirsStrong => read_on(theirs, marked_line, text),
             Token::Command => pick(0x60a5fa, 0x2563cf),
             Token::Runner => runner,
             Token::Option => own(roles.option),
@@ -458,7 +515,7 @@ impl Palette {
             Token::Text => text,
             Token::Soft => pick(0xb4bcd0, 0x454c60),
             Token::Dim => dim,
-            Token::Faint => dim.faded(background, 3.6),
+            Token::Faint | Token::Frame => dim.faded(background, 3.6),
             Token::Box => pick(0x2a2d35, 0xeaecf1),
             Token::Anchor => anchor,
             Token::Short => pick(0x8792a8, 0x667085),
@@ -468,7 +525,119 @@ impl Palette {
         Self {
             mode,
             marked: gray || apart(h, BLUE) < 50.0,
+            ground: Some(background),
             colors: TOKENS.map_colors(|t| Color::Rgb(color(t.0))),
+        }
+    }
+
+    /// These colors with what a palette says over them; `look` is what the
+    /// settings say by hand, which goes over the palette.
+    pub fn with(mode: Mode, look: &crate::section::Look) -> Self {
+        let scheme = look.scheme();
+        let said = scheme.of(mode);
+        if said.is_empty() {
+            return Self::new(mode, look.accent, look.mine, look.error);
+        }
+        let light = mode == Mode::Light;
+        let ground = scheme.ground(mode);
+        let usual = Rgb::from(if light { HARDEST.1 } else { HARDEST.0 });
+        let hardest = harder(ground, usual, light);
+        let says = |token| said.iter().find(|s| s.token == token);
+        let quiet = says(Token::Box).map(|s| s.color);
+        let of = |token| {
+            let said = says(token)?;
+            if said.by_hand || token == Token::Box {
+                return Some(said.color);
+            }
+            let color = legible(said.color, hardest, 4.5, light);
+            // And over the background of a piece.
+            let goal = if token == Token::Text { 4.5 } else { 4.0 };
+            Some(quiet.map_or(color, |on| legible(color, on, goal, light)))
+        };
+        // What the settings say by hand is not the palette's to say.
+        let own_accent = of(Token::Accent);
+        let accent = own_accent.filter(|_| look.accent == Accent::Nosbar);
+        let mine = of(Token::Mine).filter(|_| look.mine == Mine::Auto);
+        let error = of(Token::Error).filter(|_| look.error == ErrorHue::Auto);
+
+        let color = accent.map_or(look.accent, Accent::Color);
+        let mut palette = Self::new(mode, color, look.mine, look.error);
+        palette.ground = Some(ground);
+        let mut set = |token, color: Option<Rgb>| {
+            if let Some(color) = color {
+                palette.set(token, color);
+            }
+            palette.rgb(token)
+        };
+        let text = set(Token::Text, of(Token::Text));
+        let dim = set(Token::Dim, of(Token::Dim));
+        let command = set(Token::Command, of(Token::Command));
+        let path = set(Token::Path, of(Token::Path));
+        let roles = [Token::Option, Token::String, Token::Var].map(|t| set(t, of(t)));
+        let is_mine = set(Token::Mine, mine);
+        set(Token::Box, of(Token::Box));
+
+        // The ones that come from another are said with it.
+        let shade = |from: Token, shade: Rgb| of(from).map(|_| shade);
+        let faint = of(Token::Faint).or(shade(Token::Dim, dim.faded(hardest, 3.2)));
+        set(Token::Faint, faint);
+        set(Token::Frame, of(Token::Frame).or(faint));
+        set(Token::Short, shade(Token::Dim, dim));
+        let soft = shade(Token::Dim, text.over(dim, 0.5));
+        set(Token::Soft, of(Token::Soft).or(soft));
+        let runner = shade(Token::Command, text.over(command, 0.45));
+        set(Token::Runner, of(Token::Runner).or(runner));
+        set(Token::Path2, shade(Token::Path, path.faded(hardest, 4.8)));
+        set(Token::Anchor, mine);
+        set(Token::Mine2, mine.map(|c| c.faded(hardest, 4.6)));
+        set(Token::Pale, mine.map(|c| text.over(c, 0.7)));
+        let change = of(Token::Change).filter(|_| look.mine == Mine::Auto);
+        set(Token::Change, change.or(mine.map(|c| c.over(text, 0.55))));
+
+        // Theirs: the first that nothing else in the line can be taken for.
+        // An accent of the settings may be somebody's color here.
+        let read = |c: Rgb| legible(c, hardest, 4.5, light);
+        let (is_accent, usual) = (set(Token::Accent, None), set(Token::Theirs, None));
+        let others = [command, is_mine, path, roles[0], roles[1], roles[2]];
+        let theirs = [
+            of(Token::Theirs),
+            Some(read(is_accent)),
+            own_accent,
+            Some(read(usual)),
+        ];
+        let theirs = clearest(&theirs, &others).unwrap_or(usual);
+        set(Token::Theirs, Some(theirs));
+        for (color, on, strong) in [
+            (is_accent, Token::AccentDim, Token::AccentStrong),
+            (theirs, Token::TheirsDim, Token::TheirsStrong),
+        ] {
+            let mark = dimmed(color, ground, light);
+            set(on, Some(mark));
+            set(strong, Some(read_on(color, mark, text)));
+        }
+        // And what is wrong is not taken for any of those.
+        let usual = Some(read(set(Token::Error, None)));
+        let [red, amber, magenta] = [RED, AMBER, MAGENTA].map(|h| Some(read(tone(h, light, true))));
+        let all = [error, usual, red, amber, magenta];
+        let others = [is_accent, theirs, command, is_mine, roles[0]];
+        // Without room for one more, the line matters more than the mark.
+        let wrong = clearest(&all, &others).filter(|c| far(*c, &others) >= DISTANT);
+        set(Token::Error, wrong.or_else(|| clearest(&all, &others[1..])));
+        palette.marked = is_accent.oklch().c < 0.05 || distance(is_accent, is_mine) < DISTANT;
+        palette
+    }
+
+    /// A color that is not one of the terminal's own.
+    fn rgb(&self, token: Token) -> Rgb {
+        match self.color(token) {
+            Color::Rgb(rgb) => rgb,
+            _ => Rgb::from(0),
+        }
+    }
+
+    fn set(&mut self, token: Token, color: Rgb) {
+        if let Some(at) = TOKENS.iter().position(|t| t.0 == token) {
+            self.colors[at] = Color::Rgb(color);
         }
     }
 
@@ -589,7 +758,7 @@ mod tests {
                 for (token, called, _) in TOKENS {
                     let least = match token {
                         Token::Box | Token::AccentDim | Token::TheirsDim => continue,
-                        Token::Faint => 3.5,
+                        Token::Faint | Token::Frame => 3.5,
                         _ => 4.5,
                     };
                     let Color::Rgb(color) = palette.color(*token) else {

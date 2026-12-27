@@ -33,13 +33,14 @@ pub struct Home {
 }
 
 impl Home {
-    /// An empty one, with nosh loaded by its `.zshrc` and a short prompt that
-    /// is not nosh's.
+    /// An empty one, with nosh loaded by its `.zshrc`, a short prompt that is
+    /// not nosh's, and `ls` and `cat` as they are: here `lsd` and `bat` may be
+    /// stand-ins.
     pub fn plain() -> io::Result<Self> {
         let home = Self::empty()?;
         home.write(
             ".zshrc",
-            "PS1='> '\nNOSH_PROMPT=${NOSH_PROMPT:-0}\nsource $NOSH_LAB_PLUGIN\n",
+            "PS1='> '\nNOSH_PROMPT=${NOSH_PROMPT:-0}\nNOSH_TOOLS=${NOSH_TOOLS:-0}\nsource $NOSH_LAB_PLUGIN\n",
         )?;
         Ok(home)
     }
@@ -65,7 +66,8 @@ impl Home {
             real,
             tools: Tools::get(&base)?,
             base,
-            env: Vec::new(),
+            // The wizard of the first terminal would be in the way of every test.
+            env: vec![("NOSH_FIRST".to_owned(), "0".to_owned())],
             args: Vec::new(),
             background: None,
             inside: Vec::new(),

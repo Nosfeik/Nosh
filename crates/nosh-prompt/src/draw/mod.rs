@@ -1,16 +1,31 @@
-//! From the facts to the text: one file per layout, and here the pieces they
-//! share. Nothing here asks the disk or the clock.
+//! From the facts to the text. Nothing here asks the disk or the clock.
+//!
+//! There is one way to draw, and a [`Shape`] that says how: the layouts are
+//! shapes with a name (`Layout::shape` in `nosh-config`).
+//!
+//! - [`blocks`]: a piece with its icon, its word and its color, and the pieces
+//!   of a side together, whatever goes behind and between them.
+//! - [`line`]: the line of the command, with everything in it or almost
+//!   nothing.
+//! - [`row`]: the line over it or under it, from side to side.
+//! - [`mark`]: the ghost, `❯`, and what a past prompt shrinks to.
+//!
+//! What each piece says is in [`piece`](crate::piece).
 
-mod above;
-mod below;
-mod classic;
-mod side;
+pub(crate) mod blocks;
+mod line;
+mod mark;
+mod row;
 
-use crate::facts::{Canvas, Facts, Git, Head, Part, Place, Tunnel, lasted, signal};
-use crate::text::{Ink, Text, middle};
+use crate::facts::{Canvas, Facts, Tunnel};
+use crate::text::{Ink, Text};
 use nosh_config::section::Commands;
-use nosh_config::section::{Layout, Mark, Past, Piece};
-use nosh_config::{Config, Theme, Token};
+use nosh_config::section::shape::{Charset, Fill, Gap, Icons, Rows, Shape, Sides, Sign};
+use nosh_config::section::{
+    Layout, Piece,
+    piece::{Lists, Side},
+};
+use nosh_config::{Config, Depth, Mode, Theme, Token};
 
 /// Below these many columns the layouts say less.
 const NARROW: usize = 60;
@@ -53,24 +68,26 @@ impl Drawn {
 }
 
 pub fn draw(facts: &Facts, config: &Config, theme: &Theme, canvas: &Canvas) -> Drawn {
-    let pen = Pen {
-        facts,
-        config: &config.prompt,
-        canvas: *canvas,
-        marked: theme.palette.marked || config.line.commands == Commands::Marked,
-        band: None,
-    };
+    let marked = theme.palette.marked || config.line.commands == Commands::Marked;
+    let pen = Pen::new(facts, config, theme, canvas, marked);
     let mut drawn = if canvas.columns < TINY {
         Drawn {
             left: pen.start(),
             ..Drawn::default()
         }
     } else {
-        match config.prompt.layout {
-            Layout::Classic => classic::draw(&pen),
-            Layout::Side => side::draw(&pen),
-            Layout::Above => above::draw(&pen),
-            Layout::Below => below::draw(&pen),
+        let (left, right) = line::draw(&pen);
+        let row = (pen.shape.rows != Rows::One).then(|| row::draw(&pen));
+        let (above, below) = match pen.shape.rows {
+            Rows::Below => (None, row),
+            _ => (Text::rows(pen.rule().into_iter().chain(row)), None),
+        };
+        Drawn {
+            above,
+            left,
+            right,
+            below,
+            past: Text::default(),
         }
     };
     drawn.past = pen.past();
@@ -97,48 +114,117 @@ pub fn rest(facts: &Facts, config: &Config, theme: &Theme, canvas: &Canvas) -> R
             container: facts.container.clone(),
             ..Facts::default()
         };
-        let pen = Pen {
-            facts: &facts,
-            config: &config.prompt,
-            canvas: *canvas,
-            marked: theme.palette.marked,
-            band: None,
-        };
-        let mark = match config.prompt.layout {
-            Layout::Classic => classic::mark(&pen),
-            _ => pen.start(),
-        };
-        (mark, pen.arrow())
+        let pen = Pen::new(&facts, config, theme, canvas, theme.palette.marked);
+        (pen.lead(), pen.arrow())
     };
     let (good, bad) = (end(None), end(Some(1)));
-    let pictures = canvas.pictures;
+    let pictures =
+        canvas.pictures && !matches!(config.prompt.charset, Charset::Unicode | Charset::Ascii);
+    let ascii = !canvas.pictures || config.prompt.charset == Charset::Ascii;
     Rest {
         mark: [good.0, bad.0],
         dir: Text::of(if pictures { "\u{f07c} ~" } else { "~" }, MINE),
         arrow: [good.1, bad.1],
-        result: Text::of(if pictures { "× @" } else { "x @" }, WRONG),
+        result: Text::of(if ascii { "x @" } else { "× @" }, WRONG),
     }
 }
 
-const MINE: Ink = Ink::new(Token::Mine);
-const THEIRS: Ink = Ink::new(Token::Accent).bold();
-const WRONG: Ink = Ink::new(Token::Error).bold();
-const QUIET: Ink = Ink::new(Token::Dim);
+pub(crate) const MINE: Ink = Ink::new(Token::Mine);
+pub(crate) const THEIRS: Ink = Ink::new(Token::Accent).bold();
+pub(crate) const WRONG: Ink = Ink::new(Token::Error).bold();
+pub(crate) const QUIET: Ink = Ink::new(Token::Dim);
 
+/// Where a piece is being drawn, and whether it has to be short.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Room {
+    pub spot: Spot,
+    /// Less than all of it: what it shrinks to before it goes.
+    pub short: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Spot {
+    /// Before the command, with this many cells for what can be shortened.
+    Before(usize),
+    /// At the right of the command.
+    Beside,
+    /// In a line without the command.
+    Row,
+}
+
+/// What everything is drawn with.
 #[derive(Clone, Copy)]
-struct Pen<'a> {
-    facts: &'a Facts,
-    config: &'a nosh_config::section::Prompt,
-    canvas: Canvas,
+pub struct Pen<'a> {
+    pub facts: &'a Facts,
+    pub config: &'a nosh_config::section::Prompt,
+    pub canvas: Canvas,
+    pub shape: Shape,
+    /// What the font has, already settled.
+    pub charset: Charset,
+    theme: &'a Theme,
     /// The accent alone does not tell theirs from mine.
     marked: bool,
     /// The background everything is over.
     band: Option<Token>,
+    /// What the pieces without anything between them hang from.
+    thread: Gap,
+    /// The backgrounds this terminal cannot have are drawn by their ends.
+    hollow: bool,
+    /// And the one from side to side leaves only its margins.
+    bare: bool,
 }
 
-impl Pen<'_> {
-    fn text(&self, text: &str, ink: Ink) -> Text {
-        Text::of(text, ink.on(self.band))
+impl<'a> Pen<'a> {
+    fn new(
+        facts: &'a Facts,
+        config: &'a Config,
+        theme: &'a Theme,
+        canvas: &Canvas,
+        marked: bool,
+    ) -> Self {
+        let charset = match (config.prompt.charset, canvas.pictures) {
+            (_, false) => Charset::Ascii,
+            (Charset::Auto, true) => Charset::Nerd,
+            (charset, true) => charset,
+        };
+        let mut shape = config.prompt.shape();
+        // None of the sixteen colors is a quiet background in every terminal,
+        // and without colors there is no background at all.
+        let few =
+            theme.palette.mode == Mode::Ansi || matches!(theme.depth, Depth::Ansi8 | Depth::Ansi16);
+        let hollow = match shape.fill {
+            Fill::Soft => few || theme.depth == Depth::None,
+            Fill::Solid => theme.depth == Depth::None,
+            Fill::None | Fill::Band => false,
+        };
+        // The console has always had its band without a color.
+        let console = theme.depth == Depth::Ansi8 && charset == Charset::Ascii;
+        let bare = shape.fill == Fill::Band && (few || theme.depth == Depth::None) && !console;
+        if hollow || bare {
+            shape.fill = Fill::None;
+        }
+        Self {
+            facts,
+            config: &config.prompt,
+            canvas: *canvas,
+            shape,
+            charset,
+            theme,
+            marked,
+            band: None,
+            thread: Gap::Blank,
+            hollow,
+            bare,
+        }
+    }
+
+    pub(crate) fn text(&self, text: &str, ink: Ink) -> Text {
+        let ink = ink.on(self.band);
+        // Who asks for ASCII gets nothing else; the names are as they are.
+        if self.config.charset == Charset::Ascii && !text.is_ascii() {
+            return Text::of(&text.chars().map(plain).collect::<String>(), ink);
+        }
+        Text::of(text, ink)
     }
 
     fn gap(&self, cells: usize) -> Text {
@@ -148,16 +234,39 @@ impl Pen<'_> {
         }
     }
 
-    fn has(&self, piece: Piece) -> bool {
-        self.config.pieces.contains(&piece)
+    /// The first four layouts, with nothing in their settings that was not
+    /// there then, give way in the order they always did.
+    fn as_ever(&self) -> bool {
+        let first = [Layout::Classic, Layout::Side, Layout::Above, Layout::Below];
+        first.contains(&self.config.layout) && self.config.lists == Lists::default()
     }
 
-    fn narrow(&self) -> bool {
+    /// Whether a piece is one of the wanted ones.
+    pub(crate) fn has(&self, piece: Piece) -> bool {
+        self.config.wanted().contains(&piece)
+    }
+
+    pub(crate) fn narrow(&self) -> bool {
         self.canvas.columns < NARROW
     }
 
+    /// The font has more than letters.
+    pub(crate) fn pictures(&self) -> bool {
+        self.charset != Charset::Ascii
+    }
+
+    /// The VPN of this target went away.
+    pub(crate) fn fallen(&self) -> bool {
+        matches!(self.facts.tunnel, Tunnel::Down(_)) && self.facts.target.is_some()
+    }
+
+    /// The cross of what went wrong.
+    pub(crate) fn cross(&self) -> &'static str {
+        if self.pictures() { "×" } else { "x" }
+    }
+
     /// Joins the pieces that say something.
-    fn join(&self, pieces: impl IntoIterator<Item = Text>, cells: usize) -> Text {
+    pub(crate) fn join(&self, pieces: impl IntoIterator<Item = Text>, cells: usize) -> Text {
         let mut line = Text::default();
         for piece in pieces.into_iter().filter(|p| !p.is_empty()) {
             if !line.is_empty() {
@@ -168,87 +277,11 @@ impl Pen<'_> {
         line
     }
 
-    // -------------------------------------------------------- the mark
-
-    fn wrong(&self) -> bool {
-        self.facts.failed.is_some() || self.fallen()
-    }
-
-    fn fallen(&self) -> bool {
-        matches!(self.facts.tunnel, Tunnel::Down(_)) && self.facts.target.is_some()
-    }
-
-    /// Two cells: the drawings of the font are wider than one.
-    fn mark(&self) -> Text {
-        let mark = if self.canvas.pictures {
-            self.config.mark
-        } else {
-            Mark::None
-        };
-        let accent = Ink::new(Token::Accent);
-        let wrong = Ink::new(Token::Error);
-        match mark {
-            Mark::Ghost => {
-                let shape = if self.fallen() {
-                    "\u{f165c} "
-                } else if self.facts.root {
-                    "\u{f02a0} "
-                } else {
-                    "\u{f165d} "
-                };
-                self.text(shape, if self.wrong() { wrong } else { accent })
-            }
-            Mark::Logo => self.text(&format!("{} ", self.canvas.logo), accent),
-            Mark::None => {
-                let sign = match (self.facts.root, self.canvas.pictures) {
-                    (true, _) => "# ",
-                    (false, true) => "› ",
-                    (false, false) => "> ",
-                };
-                self.text(sign, if self.wrong() { wrong } else { accent }.bold())
-            }
-        }
-    }
-
-    fn is_ghost(&self) -> bool {
-        self.config.mark == Mark::Ghost && self.canvas.pictures
-    }
-
-    /// The mark, and what goes stuck to it.
-    fn start(&self) -> Text {
-        let mut line = self.mark();
-        if self.is_ghost() {
-            line.add(self.jobs());
-        }
-        line.add(self.gap(1));
-        line
-    }
-
-    /// A dot for each job behind.
-    fn jobs(&self) -> Text {
-        let dot = if self.canvas.pictures { "•" } else { "." };
-        let text = match self.facts.jobs {
-            n @ 0..=3 => dot.repeat(n),
-            n => format!("{dot}{n}"),
-        };
-        self.text(&text, Ink::new(Token::Accent))
-    }
-
-    /// Without the ghost, the dots go at the right.
-    fn loose_jobs(&self) -> Text {
-        if self.is_ghost() {
-            Text::default()
-        } else {
-            self.jobs()
-        }
-    }
-
-    // -------------------------------------------------------- the pieces
-
     /// Something of theirs, marked with a background when the color is not
     /// enough.
-    fn theirs(&self, text: &str) -> Text {
-        if self.marked && self.band.is_none() {
+    pub(crate) fn theirs(&self, text: &str) -> Text {
+        let alone = self.band.is_none() && !self.filled();
+        if self.marked && alone {
             let ink = Ink::new(Token::Text).bold().on(Some(Token::AccentDim));
             Text::of(&format!(" {text} "), ink)
         } else {
@@ -256,299 +289,73 @@ impl Pen<'_> {
         }
     }
 
+    /// Each piece has a background of its own.
+    fn filled(&self) -> bool {
+        matches!(self.shape.fill, Fill::Soft | Fill::Solid)
+    }
+
     /// `user@host`: always said, whatever the pieces are.
-    fn remote(&self) -> Text {
+    pub(crate) fn remote(&self) -> Text {
         let remote = self.facts.remote.as_deref();
         remote.map_or_else(Text::default, |r| self.theirs(r))
     }
 
-    /// The machine, out of the classic layout.
-    fn machine(&self) -> Text {
-        if self.facts.remote.is_some() {
-            return self.remote();
-        }
-        if !self.has(Piece::Machine) {
-            return Text::default();
-        }
-        match &self.facts.container {
-            Some(name) => self.text(name, QUIET),
-            None if self.facts.root => self.text("root", Ink::new(Token::Text).bold()),
-            None => Text::default(),
+    /// Whether `❯` is before the command, all in one line: what is before it is
+    /// read as part of the sentence.
+    pub(crate) fn one_sentence(&self) -> bool {
+        self.shape.rows == Rows::One && self.shape.sign == Sign::Arrow
+    }
+
+    /// Whether a kind of icon is drawn at all.
+    pub(crate) fn iconic(&self, needed: bool) -> bool {
+        match self.shape.icons {
+            Icons::None => false,
+            Icons::Few => needed,
+            Icons::Many => true,
         }
     }
 
-    fn result(&self) -> Text {
-        let cross = if self.canvas.pictures { "×" } else { "x" };
-        let failed = self.facts.failed.map(|code| {
-            let code = signal(code).map_or_else(|| code.to_string(), str::to_owned);
-            self.text(&format!("{cross} {code}"), WRONG)
+    fn waits(&self, piece: Piece) -> bool {
+        crate::piece::waits(self.config, piece)
+    }
+
+    /// The side a piece goes to.
+    fn side(&self, piece: Piece) -> Side {
+        let one = self.shape.rows == Rows::One;
+        let side = self.config.side(piece).unwrap_or(match self.shape.sides {
+            Sides::Split => crate::piece::kind(piece).side,
+            Sides::Left => Side::Left,
+            Sides::Right => Side::Right,
         });
-        let took = self.facts.took.map(|s| self.text(&lasted(s), QUIET));
-        self.join(failed.into_iter().chain(took), GAP)
-    }
-
-    fn tunnel(&self) -> Text {
-        match &self.facts.tunnel {
-            Tunnel::Up(address) => self.text(address, MINE),
-            Tunnel::Down(name) if self.facts.target.is_some() => {
-                let cross = if self.canvas.pictures { "×" } else { "x" };
-                self.text(&format!("{cross} {name}"), WRONG)
-            }
-            _ => Text::default(),
+        match side {
+            // It comes and goes as one types, and the command cannot move.
+            Side::Left | Side::Before if one && self.waits(piece) => Side::Right,
+            Side::Before if self.waits(piece) => Side::Beside,
+            Side::Beside if one => Side::Right,
+            Side::Before if one => Side::Left,
+            side => side,
         }
     }
 
-    fn target(&self) -> Text {
-        let target = self.facts.target.as_deref();
-        let outside = self.facts.outside.as_deref();
-        self.join(
-            [
-                outside.map_or_else(Text::default, |name| self.text(name, QUIET)),
-                target.map_or_else(Text::default, |t| self.theirs(t)),
-            ],
-            GAP,
-        )
-    }
-
-    fn git(&self, most: usize) -> Text {
-        let Some(Git {
-            head,
-            changes,
-            stale,
-        }) = &self.facts.git
-        else {
-            return Text::default();
-        };
-        let ink = |color| Ink::new(if *stale { Token::Short } else { color });
-        let icon = self.config.layout == Layout::Classic && self.canvas.pictures;
-        let mut line = self.text(if icon { "\u{f126} " } else { "" }, ink(Token::Mine));
-        let name = match head {
-            // Twelve and twelve.
-            Head::Branch(name) if most == BRANCH && name.chars().count() > most => middle(name, 25),
-            Head::Branch(name) if name.chars().count() > most => {
-                middle(name, (most - 1) / 2 * 2 + 1)
-            }
-            Head::Branch(name) => name.clone(),
-            Head::Commit(id) => format!("@{id}"),
-        };
-        line.add(self.text(&name, ink(Token::Mine)));
-        for (sign, count) in [("↓", changes.behind), ("↑", changes.ahead)] {
-            if count > 0 {
-                line.add(self.text(&format!(" {sign}{count}"), ink(Token::Mine)));
-            }
-        }
-        if let Some(action) = changes.action {
-            line.add(self.text(&format!(" {action}"), ink(Token::Change)));
-        }
-        for (sign, count) in [
-            ("~", changes.conflicts),
-            ("+", changes.staged),
-            ("!", changes.changed),
-            ("?", changes.untracked),
-        ] {
-            if count > 0 {
-                line.add(self.text(&format!(" {sign}{count}"), ink(Token::Change)));
-            }
-        }
-        line
-    }
-
-    /// The path, shortened from the left until it fits in `most` cells.
-    fn path(&self, most: usize) -> Path {
-        let mut parts: Vec<Shown<'_>> = self.facts.folder.parts.iter().map(Shown::whole).collect();
-        for at in 0..parts.len() {
-            if cells(&parts) <= most {
-                break;
-            }
-            if let Some(short) = &parts[at].part.short {
-                parts[at].name = short;
-            }
-        }
-        Path {
-            cells: cells(&parts),
-            text: self.folders(&parts),
-        }
-    }
-
-    /// Only the last folder.
-    fn last_folder(&self) -> Path {
-        let parts = &self.facts.folder.parts;
-        let last = parts.last().map(Shown::whole);
-        let last = last.as_slice();
-        Path {
-            cells: cells(last),
-            text: self.folders(last),
-        }
-    }
-
-    fn folders(&self, parts: &[Shown<'_>]) -> Text {
-        let mut line = Text::default();
-        for (at, shown) in parts.iter().enumerate() {
-            if at > 0 {
-                line.add(self.text("/", MINE));
-            }
-            let token = if shown.name.len() < shown.part.name.len() {
-                Token::Short
-            } else if shown.part.anchor {
-                Token::Anchor
-            } else {
-                Token::Mine
-            };
-            line.add(self.text(shown.name, Ink::new(token)));
-        }
-        line
-    }
-
-    /// The picture of a folder, in the classic layout.
-    fn place(&self) -> Text {
-        if !self.canvas.pictures {
-            return Text::default();
-        }
-        let picture = match self.facts.folder.place {
-            Place::Home => "\u{f015} ",
-            Place::Locked => "\u{f023} ",
-            Place::Open => "\u{f07c} ",
-        };
-        self.text(picture, MINE)
-    }
-
-    /// The path for the layouts that give it a small room: whole, shortened,
-    /// or the last folder.
-    fn small_path(&self, most: usize) -> Text {
-        let path = self.path(most);
-        if path.cells > most || (self.narrow() && path.cells > SHORT_PATH) {
-            return self.small_folder(most);
-        }
-        path.text
-    }
-
-    /// The last folder, without its middle if it is too long.
-    fn small_folder(&self, most: usize) -> Text {
-        let last = self.last_folder();
-        if last.cells > most {
-            self.cut_folder(most)
-        } else {
-            last.text
-        }
-    }
-
-    fn arrow(&self) -> Text {
-        let failed = self.facts.failed.is_some();
-        let ink = Ink::new(if failed { Token::Pale } else { Token::Mine });
-        let mut line = match (self.facts.root, self.canvas.pictures) {
-            (true, _) => self.text("#", ink.bold()),
-            (false, true) => self.text("❯", ink),
-            (false, false) => self.text(">", ink),
-        };
-        line.add(self.gap(1));
-        line
-    }
-
-    fn past(&self) -> Text {
-        let mut line = match (self.config.past, self.canvas.pictures) {
-            (Past::Arrow, true) => Text::of("❯", MINE),
-            (Past::Arrow, false) => Text::of(">", MINE),
-            (Past::Dot, true) => Text::of("•", QUIET),
-            (Past::Dot, false) => Text::of(".", QUIET),
-            (Past::Time, _) => Text::clock(Ink::new(Token::Faint)),
-            (Past::None, _) => Text::blank(1),
-        };
-        line.space(if self.config.past == Past::Arrow {
-            1
-        } else {
-            2
-        });
-        if let Some(remote) = &self.facts.remote {
-            line.push(remote, Ink::new(Token::Faint));
-            line.space(2);
-        }
-        line
+    /// The wanted pieces of a side, in their order.
+    fn pieces(&self, side: Side) -> impl Iterator<Item = Piece> + '_ {
+        let there = |p: &Piece| !self.facts.hidden.contains(p);
+        let all = self.config.wanted().into_iter().filter(there);
+        all.filter(move |p| self.side(*p) == side)
     }
 }
 
-/// The longest branch in the classic layout.
-const BRANCH: usize = 32;
-/// A path this long is left whole in a narrow terminal.
-const SHORT_PATH: usize = 12;
-
-struct Path {
-    cells: usize,
-    text: Text,
-}
-
-/// A folder and as much of its name as is shown.
-#[derive(Clone, Copy)]
-struct Shown<'a> {
-    part: &'a Part,
-    name: &'a str,
-}
-
-impl<'a> Shown<'a> {
-    fn whole(part: &'a Part) -> Self {
-        Self {
-            part,
-            name: &part.name,
-        }
-    }
-}
-
-fn cells(parts: &[Shown<'_>]) -> usize {
-    let names: usize = parts.iter().map(|p| crate::text::width(p.name)).sum();
-    names + parts.len().saturating_sub(1)
-}
-
-/// Pieces that yield, each with its turn: the lowest goes first.
-struct Yielding {
-    /// Turn, text, and what it shrinks to before going, if anything.
-    pieces: Vec<(u8, Text, Option<Text>)>,
-}
-
-impl Yielding {
-    /// Every step from all of them to only one.
-    fn steps(mut self, pen: &Pen<'_>) -> Vec<Text> {
-        let mut steps = Vec::new();
-        loop {
-            self.pieces.retain(|p| !p.1.is_empty());
-            let whole = pen.join(self.pieces.iter().map(|p| p.1.clone()), GAP);
-            if whole.is_empty() {
-                return steps;
-            }
-            steps.push(whole);
-            let Some(first) = self.pieces.iter_mut().min_by_key(|p| p.0) else {
-                return steps;
-            };
-            first.1 = first.2.take().unwrap_or_default();
-        }
-    }
-}
-
-/// The turn in which each piece yields.
-mod turn {
-    pub const VPN: u8 = 1;
-    pub const GIT: u8 = 2;
-    pub const DIR: u8 = 3;
-    pub const JOBS: u8 = 4;
-    pub const RESULT: u8 = 5;
-    pub const MACHINE: u8 = 6;
-    pub const FALLEN: u8 = 7;
-    pub const TARGET: u8 = 8;
-}
-
-impl Pen<'_> {
-    fn tunnel_turn(&self) -> u8 {
-        if self.fallen() {
-            turn::FALLEN
-        } else {
-            turn::VPN
-        }
-    }
-}
-
-impl Pen<'_> {
-    /// The last folder without its middle.
-    fn cut_folder(&self, most: usize) -> Text {
-        let last = self.facts.folder.parts.last();
-        let name = last.map_or("", |p| p.name.as_str());
-        self.text(&middle(name, most), Ink::new(Token::Anchor))
+/// The signs of the prompt with the letters of a typewriter.
+fn plain(c: char) -> char {
+    match c {
+        '↑' | '⇡' => '^',
+        '↓' | '⇣' => 'v',
+        '…' => '~',
+        '×' => 'x',
+        '•' => '*',
+        '·' => '.',
+        '─' => '-',
+        '│' => '|',
+        c => c,
     }
 }

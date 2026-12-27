@@ -52,12 +52,7 @@ pub struct Terms {
 impl Terms {
     pub fn palette(&self) -> Palette {
         let mode = self.look.theme.or(self.mode).or(self.system);
-        Palette::new(
-            mode.unwrap_or(Mode::Dark),
-            self.look.accent,
-            self.look.mine,
-            self.look.error,
-        )
+        Palette::with(mode.unwrap_or(Mode::Dark), &self.look)
     }
 
     /// What the daemon has to know to paint for this terminal, in pairs.

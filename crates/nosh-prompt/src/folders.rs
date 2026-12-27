@@ -59,11 +59,33 @@ impl Folders {
     /// `whole`: folders whose name is not to be cut besides the usual ones (a
     /// repository, the engagement's).
     pub fn folder(&self, cwd: &Path, home: &Path, whole: &[&Path], disk: &Disk) -> Folder {
+        let slow = disk.slow(cwd);
+        let parts = self.parts(cwd, home, whole, slow);
+        let place = if cwd == home && home != Path::new("/") {
+            Place::Home
+        } else if slow {
+            Place::Open
+        } else {
+            let access = access(cwd);
+            let locked = access == Access::Read;
+            match real(cwd, home) {
+                _ if access == Access::Gone => Place::Gone,
+                Some(real) => Place::Linked {
+                    locked,
+                    real: self.parts(&real, home, whole, disk.slow(&real)),
+                },
+                None if locked => Place::Locked,
+                None => Place::Open,
+            }
+        };
+        Folder { parts, place }
+    }
+
+    fn parts(&self, cwd: &Path, home: &Path, whole: &[&Path], slow: bool) -> Vec<Part> {
         let (first, base, rest) = match cwd.strip_prefix(home) {
             Ok(rest) if home != Path::new("/") => ("~", home, rest),
             _ => ("", Path::new("/"), cwd.strip_prefix("/").unwrap_or(cwd)),
         };
-        let slow = disk.slow(cwd);
         let mut parts = vec![Part {
             name: first.to_owned(),
             short: None,
@@ -94,14 +116,7 @@ impl Folders {
             // Only `/`: two empty names with it between them.
             parts.push(Part::default());
         }
-        let place = if first == "~" && names.is_empty() {
-            Place::Home
-        } else if !slow && !writable(cwd) {
-            Place::Locked
-        } else {
-            Place::Open
-        };
-        Folder { parts, place }
+        parts
     }
 
     fn look(&self, path: &Path) -> Seen {
@@ -155,12 +170,39 @@ fn shortest(name: &str, folders: &[String]) -> String {
         .to_owned()
 }
 
-fn writable(path: &Path) -> bool {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Access {
+    Write,
+    Read,
+    Gone,
+}
+
+fn access(path: &Path) -> Access {
     let Ok(path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
-        return true;
+        return Access::Write;
     };
     // SAFETY: a C string that lives through the call.
-    unsafe { libc::access(path.as_ptr(), libc::W_OK) == 0 }
+    if unsafe { libc::access(path.as_ptr(), libc::W_OK) } == 0 {
+        return Access::Write;
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENOENT | libc::ENOTDIR) => Access::Gone,
+        _ => Access::Read,
+    }
+}
+
+/// Where a folder really is, when a link leads to it. One on the way to the
+/// home does not count: everything would be behind it.
+fn real(cwd: &Path, home: &Path) -> Option<PathBuf> {
+    let real = std::fs::canonicalize(cwd).ok().filter(|real| real != cwd)?;
+    let Ok(own) = std::fs::canonicalize(home) else {
+        return Some(real);
+    };
+    let real = match real.strip_prefix(&own) {
+        Ok(rest) if home != Path::new("/") => home.join(rest),
+        _ => real,
+    };
+    (real != cwd).then_some(real)
 }
 
 #[cfg(test)]
@@ -218,6 +260,30 @@ mod tests {
             "[~]/olmeca(o)/exploits(expl)/[web]"
         );
         std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn what_goes_before_it() {
+        let home = std::env::temp_dir().join(format!("nosh-place-{}", std::process::id()));
+        std::fs::create_dir_all(home.join("clients/olmeca")).unwrap();
+        // The folder of the test can be behind a link itself.
+        let home = std::fs::canonicalize(home).unwrap();
+        std::os::unix::fs::symlink("clients/olmeca", home.join("now")).unwrap();
+        let (folders, disk) = (Folders::default(), Disk::default());
+        let look = |path: &str| folders.folder(&home.join(path), &home, &[], &disk).place;
+        assert_eq!(look("clients"), Place::Open);
+        assert_eq!(look("nothing"), Place::Gone);
+        let Place::Linked { locked, real } = look("now") else {
+            panic!("it is a link");
+        };
+        assert!(!locked);
+        let names: Vec<&str> = real.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["~", "clients", "olmeca"]);
+        std::fs::remove_dir_all(&home).unwrap();
+        assert_eq!(
+            folders.folder(Path::new("/proc"), &home, &[], &disk).place,
+            Place::Locked
+        );
     }
 
     #[test]

@@ -1,5 +1,6 @@
 //! What the two configurators share, the window and the wizard:
 //!
+//! - [`menu`]: what there is to choose, from its description.
 //! - [`Editor`]: the settings being changed, written at each change, with
 //!   undo.
 //! - [`Preview`]: a piece of terminal with the real prompt and the real
@@ -7,16 +8,33 @@
 //!   nor of the daemon.
 
 mod editor;
+pub mod menu;
 mod preview;
 mod scenes;
-mod words;
 mod world;
 
-pub use editor::{ACCENTS, Editor, Page, Trouble, arrange};
-pub use preview::Preview;
-pub use words::say;
+pub use editor::{Editor, Trouble};
+pub use menu::{Ask, What, in_ours};
+pub use preview::{Block, COLORS, Preview, clip};
+
+use nosh_config::section::Piece;
+
+/// The name of a piece in the language in force.
+pub fn title(piece: Piece) -> &'static str {
+    in_ours(nosh_prompt::piece::kind(piece).title)
+}
 
 use std::path::Path;
+
+/// Where the samples are drawn: with the logo of this machine and in the
+/// language in force.
+pub fn canvas() -> nosh_prompt::Canvas {
+    nosh_prompt::Canvas {
+        logo: logo(),
+        english: nosh_spec::Lang::chosen() != nosh_spec::Lang::Es,
+        ..nosh_prompt::Canvas::default()
+    }
+}
 
 /// The logo of the distribution this runs in.
 pub fn logo() -> char {

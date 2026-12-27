@@ -1,38 +1,10 @@
 //! The settings while they are being changed.
 
-use nosh_config::section::{Commands, Piece, prompt};
+use crate::menu;
+use nosh_config::describe::{self, Part};
 use nosh_config::{Accent, Config, File, Store};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
-/// The two pages of the window, and the keys of each.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum Page {
-    #[default]
-    Shape,
-    Color,
-}
-
-const SHAPE: &[&str] = &["layout", "pieces", "mark", "past", "spacing"];
-const LOOK: &[&str] = &["theme", "accent", "mine", "error"];
-const LINE: &[&str] = &["commands"];
-
-/// `accent = `, in the order they are offered: the name in the file, and the
-/// one that is said.
-pub const ACCENTS: &[(&str, &str)] = &[
-    ("nosbar", "nosbar"),
-    ("wallpaper", "fondo"),
-    ("mono", "mono"),
-    ("blue", "azul"),
-    ("teal", "turquesa"),
-    ("green", "verde"),
-    ("yellow", "amarillo"),
-    ("orange", "naranja"),
-    ("red", "rojo"),
-    ("pink", "rosa"),
-    ("purple", "morado"),
-    ("slate", "pizarra"),
-];
 
 /// Why a change could not be written.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,7 +18,6 @@ struct Step {
     text: [String; 2],
     /// The settings before and after it.
     config: [Config; 2],
-    order: Vec<Piece>,
 }
 
 /// Every change goes to the file at once. The file is read again before each
@@ -54,7 +25,6 @@ struct Step {
 pub struct Editor {
     path: PathBuf,
     file: File,
-    order: Vec<Piece>,
     steps: Vec<Step>,
     trouble: Option<Trouble>,
 }
@@ -65,7 +35,6 @@ impl Editor {
     pub fn new(file: File) -> Self {
         Self {
             path: file.path().to_owned(),
-            order: arrange(&file.config().prompt.pieces),
             file,
             steps: Vec::new(),
             trouble: None,
@@ -78,11 +47,6 @@ impl Editor {
 
     pub fn config(&self) -> &Config {
         self.file.config()
-    }
-
-    /// The six pieces, also those that are out, each in its place.
-    pub fn order(&self) -> &[Piece] {
-        &self.order
     }
 
     pub fn trouble(&self) -> Option<&Trouble> {
@@ -107,89 +71,37 @@ impl Editor {
         store.config_for(&ask).look.accent
     }
 
-    /// Changes something and writes it. `false` when it could not be.
+    /// Changes something and writes it. `false` when it could not be, or there
+    /// was nothing to change.
     pub fn choose(&mut self, change: impl FnOnce(&mut Config)) -> bool {
-        let order = self.order.clone();
-        self.edit(order, |file| file.choose(change))
+        self.edit(|file| file.choose(change))
     }
 
-    /// Takes a piece out, or puts it back in its place.
-    pub fn toggle(&mut self, piece: Piece) -> bool {
-        let on = self.config().prompt.pieces.clone();
-        let pieces = self.kept(&self.order, |p| on.contains(&p) != (p == piece));
-        self.choose(|c| c.prompt.pieces = pieces)
+    /// Whether there is something to undo.
+    pub fn can_undo(&self) -> bool {
+        !self.steps.is_empty()
     }
 
-    fn kept(&self, order: &[Piece], keep: impl Fn(Piece) -> bool) -> Vec<Piece> {
-        order.iter().copied().filter(|p| keep(*p)).collect()
+    /// Whether a part has something that is not nosh's own.
+    pub fn changed(&self, part: Part) -> bool {
+        menu::changed(self.config(), part)
     }
 
-    /// Puts a piece in another place among the six.
-    pub fn place(&mut self, piece: Piece, to: usize) -> bool {
-        let Some(from) = self.order.iter().position(|p| *p == piece) else {
-            return false;
-        };
-        let mut order = self.order.clone();
-        order.remove(from);
-        order.insert(to.min(order.len()), piece);
-        if order == self.order {
-            return false;
-        }
-        let on = self.config().prompt.pieces.clone();
-        let pieces = self.kept(&order, |p| on.contains(&p));
-        self.edit(order, |file| file.choose(|c| c.prompt.pieces = pieces))
-    }
-
-    /// Moves a piece one place back or forward.
-    pub fn shift(&mut self, piece: Piece, forward: bool) -> bool {
-        let Some(at) = self.order.iter().position(|p| *p == piece) else {
-            return false;
-        };
-        match (forward, at) {
-            (false, 0) => false,
-            (false, _) => self.place(piece, at - 1),
-            (true, _) => self.place(piece, at + 1),
-        }
-    }
-
-    /// Whether a page has something that is not nosh's own.
-    pub fn changed(&self, page: Page) -> bool {
-        let (now, own) = (self.config(), Config::default());
-        match page {
-            Page::Shape => {
-                // Only the file has `slow`: the page does not touch it.
-                let mut prompt = now.prompt.clone();
-                prompt.slow = own.prompt.slow;
-                prompt != own.prompt || self.order != arrange(&own.prompt.pieces)
-            }
-            Page::Color => now.look != own.look || now.line.commands != Commands::default(),
-        }
-    }
-
-    /// Back to nosh's own values in a page.
-    pub fn reset(&mut self, page: Page) -> bool {
-        if !self.changed(page) {
-            return false;
-        }
-        match page {
-            Page::Shape => self.edit(arrange(&Config::default().prompt.pieces), |file| {
-                file.restore(|c| &mut c.prompt, SHAPE);
-            }),
-            Page::Color => self.edit(self.order.clone(), |file| {
-                file.restore(|c| &mut c.look, LOOK);
-                file.restore(|c| &mut c.line, LINE);
-            }),
-        }
+    /// Back to nosh's own values in a part.
+    pub fn reset(&mut self, part: Part) -> bool {
+        self.choose(|config| *config = menu::reset(config, part))
     }
 
     /// Back to nosh's own values in everything the window can change, and in
-    /// `slow`. What is written by hand (`[styles]`) stays.
+    /// `slow`. What is written by hand (`[styles]`, `[piece]`) stays.
     pub fn reset_all(&mut self) -> bool {
-        self.edit(arrange(&Config::default().prompt.pieces), |file| {
-            file.restore(|c| &mut c.prompt, SHAPE);
-            file.restore(|c| &mut c.prompt, &["slow"]);
-            file.restore(|c| &mut c.look, LOOK);
-            file.restore(|c| &mut c.line, LINE);
+        self.choose(|config| {
+            let own = std::mem::take(&mut config.prompt.own);
+            for part in menu::parts() {
+                *config = menu::reset(config, part);
+            }
+            config.prompt.own = own;
+            config.prompt.slow = Config::default().prompt.slow;
         })
     }
 
@@ -198,7 +110,7 @@ impl Editor {
         let Some(step) = self.steps.pop() else {
             return false;
         };
-        let done = match File::open(&self.path) {
+        match File::open(&self.path) {
             // Somebody else wrote since: only what was chosen here goes back.
             Ok(mut file) if file.text() != step.text[1] => {
                 let [before, after] = &step.config;
@@ -213,11 +125,7 @@ impl Editor {
                 self.trouble = Some(trouble(&problem));
                 false
             }
-        };
-        if done {
-            self.order = step.order;
         }
-        done
     }
 
     /// Reads the file again. `true` when something in it is different.
@@ -228,7 +136,6 @@ impl Editor {
                 let changed = file.config() != self.config();
                 self.file = file;
                 self.trouble = None;
-                self.follow();
                 changed || before.is_some()
             }
             Err(problem) => {
@@ -238,17 +145,7 @@ impl Editor {
         }
     }
 
-    /// Keeps the order of the pieces that are out, unless the file has
-    /// another one for those that are in.
-    fn follow(&mut self) {
-        let pieces = &self.config().prompt.pieces;
-        let now = self.kept(&self.order, |p| pieces.contains(&p));
-        if now != *pieces {
-            self.order = arrange(pieces);
-        }
-    }
-
-    fn edit(&mut self, order: Vec<Piece>, change: impl FnOnce(&mut File)) -> bool {
+    fn edit(&mut self, change: impl FnOnce(&mut File)) -> bool {
         let mut file = match File::open(&self.path) {
             Ok(file) => file,
             Err(problem) => {
@@ -260,20 +157,12 @@ impl Editor {
         change(&mut file);
         let config = [config, file.config().clone()];
         let after = file.text();
-        let same = before == after;
-        if same && order == self.order {
+        if before == after || !self.write(file) {
             return false;
         }
-        // Writing puts the pieces in the order of the file.
-        let old = self.order.clone();
-        if !same && !self.write(file) {
-            return false;
-        }
-        self.order = order;
         self.steps.push(Step {
             text: [before, after],
             config,
-            order: old,
         });
         if self.steps.len() > UNDO {
             self.steps.remove(0);
@@ -286,7 +175,6 @@ impl Editor {
             Ok(()) => {
                 self.file = file;
                 self.trouble = None;
-                self.follow();
                 true
             }
             Err(error) => {
@@ -309,8 +197,19 @@ fn back(now: &mut Config, before: &Config, after: &Config) {
             }
         )*};
     }
-    each!(prompt.layout prompt.pieces prompt.mark prompt.past prompt.spacing prompt.slow
-        look.theme look.accent look.mine look.error line.commands);
+    each!(prompt.layout prompt.reshape prompt.pieces prompt.lists prompt.own prompt.mark prompt.past
+        prompt.keep prompt.spacing prompt.slow prompt.charset look.palette look.theme look.accent look.mine
+        look.error look.colors line.commands);
+    // The ones of the tools are only known by their description.
+    for setting in describe::settings().filter(|s| s.part == Part::Tools) {
+        let of = |config: &Config| describe::get(config, setting.key);
+        if of(now) == of(after)
+            && let Some(value) = of(before)
+            && let Ok(new) = describe::set(now, setting.key, &value)
+        {
+            *now = new;
+        }
+    }
 }
 
 fn trouble(problem: &nosh_config::Problem) -> Trouble {
@@ -320,34 +219,11 @@ fn trouble(problem: &nosh_config::Problem) -> Trouble {
     }
 }
 
-/// The six pieces: those that are in, in their order, and each one that is
-/// out after the one it goes after when nobody has moved anything.
-pub fn arrange(pieces: &[Piece]) -> Vec<Piece> {
-    let mut order: Vec<Piece> = Vec::new();
-    for piece in pieces {
-        if !order.contains(piece) {
-            order.push(*piece);
-        }
-    }
-    let own: Vec<Piece> = prompt::PIECES.iter().map(|p| p.1).collect();
-    for (at, piece) in own.iter().enumerate() {
-        if order.contains(piece) {
-            continue;
-        }
-        let before = own[..at]
-            .iter()
-            .rev()
-            .find_map(|p| order.iter().position(|o| o == p));
-        order.insert(before.map_or(0, |b| b + 1), *piece);
-    }
-    order
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use nosh_config::Mode;
-    use nosh_config::section::{Layout, Mark, Past};
+    use nosh_config::section::{Layout, Mark, Past, Piece};
 
     fn editor(name: &str, text: &str) -> Editor {
         let dir = std::env::temp_dir().join(format!("nosh-editor-{name}-{}", std::process::id()));
@@ -366,60 +242,35 @@ mod tests {
     }
 
     #[test]
-    fn pieces_that_are_out_have_a_place() {
-        use Piece::{Dir, Git, Machine, Result, Target, Vpn};
-        let all = [Result, Machine, Dir, Git, Vpn, Target];
-        assert_eq!(arrange(&all), all);
-        assert_eq!(arrange(&[]), all);
-        assert_eq!(arrange(&[Machine, Dir, Git]), all);
-        assert_eq!(
-            arrange(&[Target, Dir]),
-            [Result, Machine, Target, Dir, Git, Vpn]
-        );
-        assert_eq!(arrange(&[Dir, Dir]).len(), 6);
-    }
-
-    #[test]
     fn a_piece_goes_and_comes_back() {
         let mut editor = editor("piece", "");
-        assert!(editor.toggle(Piece::Git));
-        let text = "pieces = [\"result\", \"machine\", \"dir\", \"vpn\", \"target\"]\n";
+        let out = |c: &mut Config| *c = menu::put(c, Piece::Git, None);
+        assert!(editor.choose(out));
+        let text = "\
+pieces = [\"result\", \"machine\", \"dir\", \"vpn\", \"target\"]
+left = [\"machine\", \"dir\"]
+right = [\"result\", \"vpn\", \"target\"]
+";
         assert_eq!(on_disk(&editor), text);
-        assert_eq!(editor.order()[3], Piece::Git);
-        assert!(editor.shift(Piece::Git, true));
-        assert_eq!(editor.order()[4], Piece::Git);
-        assert_eq!(on_disk(&editor), text, "it is out: nothing to write");
-        assert!(editor.toggle(Piece::Git));
-        assert!(on_disk(&editor).contains("\"vpn\", \"git\", \"target\""));
-        assert!(editor.undo() && editor.undo());
-        assert_eq!(editor.order()[3], Piece::Git);
-        assert!(editor.undo());
+        assert!(!editor.choose(out), "there is nothing to change");
+        assert!(editor.can_undo() && editor.undo());
         assert_eq!(on_disk(&editor), "");
-        assert!(!editor.undo());
-        for piece in arrange(&[]) {
-            editor.toggle(piece);
-        }
-        assert_eq!(on_disk(&editor), "pieces = []\n");
-        assert!(editor.undo() && editor.shift(Piece::Result, true));
-        assert!(editor.undo());
-        assert_eq!(editor.order(), arrange(&[]), "the order goes back too");
-        assert!(!editor.shift(Piece::Result, false));
-        assert!(!editor.shift(Piece::Target, true));
+        assert!(!editor.can_undo() && !editor.undo());
         end(&editor);
     }
 
     #[test]
-    fn each_page_goes_back_by_itself() {
+    fn each_part_goes_back_by_itself() {
         let text = "# Mine.\nslow = 3\nmark = \"logo\"\naccent = \"blue\"\nelse = 1\n";
         let mut editor = editor("reset", text);
-        assert!(editor.changed(Page::Shape) && editor.changed(Page::Color));
-        assert!(editor.reset(Page::Shape));
+        assert!(editor.changed(Part::Shape) && editor.changed(Part::Palette));
+        assert!(editor.reset(Part::Shape));
         assert_eq!(
             on_disk(&editor),
             "# Mine.\nslow = 3\naccent = \"blue\"\nelse = 1\n"
         );
-        assert!(!editor.changed(Page::Shape) && !editor.reset(Page::Shape));
-        assert!(editor.reset(Page::Color));
+        assert!(!editor.changed(Part::Shape) && !editor.reset(Part::Shape));
+        assert!(editor.reset(Part::Palette));
         assert_eq!(on_disk(&editor), "# Mine.\nslow = 3\nelse = 1\n");
         assert!(editor.undo() && editor.undo());
         assert_eq!(on_disk(&editor), text);

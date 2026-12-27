@@ -170,11 +170,12 @@ pub struct Theme {
 impl Theme {
     /// Settles the styles: nosh's own, the settings' for any theme, and the
     /// settings' for this one. `system` is the theme of the terminal, for
-    /// who has not asked for another.
+    /// who has not asked for another, and `depth` the colors it has.
     pub fn new(config: &Config, system: Mode, depth: Depth) -> Self {
         let look = &config.look;
+        let depth = look.colors.unwrap_or(depth);
         let mode = look.theme.unwrap_or(system);
-        let palette = Palette::new(mode, look.accent, look.mine, look.error);
+        let palette = Palette::with(mode, look);
         // With so few colors, the hues of the palette would fall on the same
         // ones: the line has the terminal's own instead, one per role.
         let few = mode == Mode::Ansi || matches!(depth, Depth::Ansi8 | Depth::Ansi16);
@@ -264,6 +265,7 @@ impl Theme {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::palette::distance;
     use crate::{Accent, Rgb};
 
     #[test]
@@ -358,18 +360,6 @@ mod tests {
         }
     }
 
-    /// How different two colors look: 0.02 is the least that can be seen.
-    fn distance(a: Rgb, b: Rgb) -> f64 {
-        let place = |c: Rgb| {
-            let c = c.oklch();
-            let h = c.h.to_radians();
-            [c.l, c.c * h.cos(), c.c * h.sin()]
-        };
-        let (a, b) = (place(a), place(b));
-        let sum: f64 = a.iter().zip(b).map(|(a, b)| (a - b).powi(2)).sum();
-        sum.sqrt()
-    }
-
     #[test]
     fn theirs_mine_options_and_errors_are_told_apart_with_any_accent() {
         const MINES: &[crate::Mine] = &[
@@ -460,6 +450,97 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Every palette with a name, alone and with an accent of the settings.
+    fn palettes() -> Vec<(String, Config)> {
+        let mut all = Vec::new();
+        for palette in crate::scheme::names().skip(1) {
+            for accent in ["nosbar", "blue", "green", "orange", "red", "purple", "mono"] {
+                let mut config = with(accent);
+                config.look.palette = palette.to_owned();
+                all.push((format!("{palette} with {accent}"), config));
+            }
+        }
+        all
+    }
+
+    #[test]
+    fn every_palette_can_be_read_and_its_roles_told_apart() {
+        const DARK: &[u32] = &[0x0f1115, 0x16181d, 0x1e1e2e, 0x000000];
+        const LIGHT: &[u32] = &[0xfafafb, 0xffffff];
+        let mut wrong = Vec::new();
+        for (name, config) in palettes() {
+            for (mode, backgrounds) in [(Mode::Dark, DARK), (Mode::Light, LIGHT)] {
+                let theme = Theme::new(&config, mode, Depth::True);
+                let ground = theme.palette.ground.unwrap();
+                let grounds: Vec<Rgb> = backgrounds.iter().map(|b| Rgb::from(*b)).collect();
+                for kind in KINDS {
+                    let style = theme.style(kind.name);
+                    let least = if kind.style == "faint" { 3.0 } else { 4.5 };
+                    for on in grounds.iter().chain([&ground]) {
+                        let on = match style.bg {
+                            Color::Default => *on,
+                            bg => rgb(bg),
+                        };
+                        let got = rgb(style.fg).contrast(on);
+                        if got < least {
+                            let kind = kind.name;
+                            wrong.push(format!("{name} {mode:?}: {kind} on {on}: {got:.2}"));
+                        }
+                    }
+                }
+                // In a piece with a quiet background.
+                let on = rgb(theme.palette.color(Token::Box));
+                for (token, what) in [
+                    (Token::Text, "text"),
+                    (Token::Mine, "mine"),
+                    (Token::Anchor, "anchor"),
+                    (Token::Dim, "dim"),
+                    (Token::Short, "short"),
+                    (Token::Change, "change"),
+                    (Token::Var, "var"),
+                ] {
+                    let got = rgb(theme.palette.color(token)).contrast(on);
+                    if got < 4.0 {
+                        wrong.push(format!("{name} {mode:?}: {what} on box {on}: {got:.2}"));
+                    }
+                }
+                let mut far = |a: &str, b: &str, least: f64| {
+                    let got = distance(rgb(theme.style(a).fg), rgb(theme.style(b).fg));
+                    if got < least {
+                        wrong.push(format!("{name} {mode:?}: {a} and {b}: {got:.3}"));
+                    }
+                };
+                let roles = ["ip", "command", "option", "path", "var", "string"];
+                for (at, a) in roles.iter().enumerate() {
+                    for b in &roles[at + 1..] {
+                        far(a, b, 0.08);
+                    }
+                }
+                for (a, b) in [
+                    ("ip", "command"),
+                    ("ip", "ip.mine"),
+                    ("ip", "option.unknown"),
+                    ("command", "option"),
+                    ("command", "option.unknown"),
+                    ("option", "option.unknown"),
+                ] {
+                    // An accent by hand can take the place of an error's hue.
+                    let own = name.ends_with("nosbar");
+                    far(a, b, if own { 0.095 } else { 0.09 });
+                }
+                let few = Theme::new(&config, mode, Depth::Ansi256);
+                let seen = roles.map(|kind| few.style(kind).fg.at(Depth::Ansi256));
+                for (at, color) in seen.iter().enumerate() {
+                    if seen[at + 1..].contains(color) {
+                        let role = roles[at];
+                        wrong.push(format!("{name} {mode:?} in 256: {role} twice"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]
