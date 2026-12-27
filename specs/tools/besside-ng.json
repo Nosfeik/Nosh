@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"besside-ng",
+"aliases":[],
+"category":"wifi",
+"en":"Capture handshakes automatically",
+"es":"Captura handshakes de forma automática",
+"home":"https://www.aircrack-ng.org",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-b"],"value":{"kind":"text","name":"victim mac"},"en":"Victim BSSID"},
+  {"names":["-R"],"value":{"kind":"regex","name":"victim ap regex"},"en":"Victim ESSID regex (requires PCRE)"},
+  {"names":["-s"],"value":{"kind":"text","name":"WPA server"},"en":"Upload wpa.cap for cracking"},
+  {"names":["-c"],"value":{"kind":"text","name":"chan"},"en":"Chanlock"},
+  {"names":["-p"],"value":{"kind":"text","name":"pps"},"en":"Flood rate"},
+  {"names":["-W"],"en":"WPA only"},
+  {"names":["-v"],"en":"Verbose, -vv for more, etc"},
+  {"names":["-h"],"en":"This help screen"}
+],
+"source":{"version":"1.7+git20230807.4bf83f1a","from":["help"],"package":"aircrack-ng","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

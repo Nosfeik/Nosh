@@ -1,0 +1,35 @@
+{
+"schema":1,
+"name":"impacket-rpcmap",
+"aliases":["rpcmap.py"],
+"category":"ad",
+"en":"Listening RPC interfaces",
+"es":"Interfaces RPC que escuchan",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-brute-uuids"],"en":"Bruteforce UUIDs even if MGMT interface is available"},
+  {"names":["-brute-opnums"],"en":"Bruteforce opnums for found UUIDs"},
+  {"names":["-brute-versions"],"en":"Bruteforce major versions of found UUIDs"},
+  {"names":["-opnum-max"],"value":{"kind":"int","name":"opnum_max","default":"64"},"en":"Bruteforce opnums from 0 to N, default 64"},
+  {"names":["-version-max"],"value":{"kind":"int","name":"version_max","default":"64"},"en":"Bruteforce versions from 0 to N, default 64"},
+  {"names":["-auth-level"],"value":{"kind":"int","name":"auth_level","default":"6"},"en":"MS-RPCE auth level, from 1 to 6, default 6 (RPC_C_AUTHN_LEVEL_PKT_PRIVACY)"},
+  {"names":["-uuid"],"value":{"kind":"text","name":"uuid"},"en":"Test only this UUID"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"group":"ncacn-np-details","en":"IP Address of the target machine"},
+  {"names":["-port"],"value":{"kind":"enum","optional":true,"default":"445","choices":[{"v":"139"},{"v":"445"}]},"group":"ncacn-np-details","en":"Destination port to connect to SMB Server"},
+  {"names":["-auth-rpc"],"value":{"kind":"text","name":"auth_rpc"},"group":"authentication","en":"[domain/]username[:password]"},
+  {"names":["-auth-transport"],"value":{"kind":"text","name":"auth_transport"},"group":"authentication","en":"[domain/]username[:password]"},
+  {"names":["-hashes-rpc"],"value":{"kind":"text","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-hashes-transport"],"value":{"kind":"text","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for passwords"}
+],
+"args":[
+  {"name":"stringbinding","kind":"text","en":"R|String binding to connect to MSRPC interface"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

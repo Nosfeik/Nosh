@@ -1,0 +1,29 @@
+{
+"schema":1,
+"name":"cloud_enum",
+"aliases":[],
+"category":"cloud",
+"en":"Public resources in AWS, Azure and GCP",
+"es":"Recursos públicos en AWS, Azure y GCP",
+"home":"https://github.com/initstring/cloud_enum",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-k","--keyword"],"value":{"kind":"text","name":"keyword"},"repeat":true,"excludes":["-kf"],"en":"Keyword. Can use argument multiple times"},
+  {"names":["-kf","--keyfile"],"value":{"kind":"keyfile","name":"keyfile"},"excludes":["-k"],"en":"Input file with a single keyword per line"},
+  {"names":["-m","--mutations"],"value":{"kind":"text","name":"mutations","default":"/usr/lib/cloud-enum/enum_tools/fuzz.txt"},"en":"Mutations"},
+  {"names":["-b","--brute"],"value":{"kind":"text","name":"brute","default":"/usr/lib/cloud-enum/enum_tools/fuzz.txt"},"en":"List to brute-force Azure container names"},
+  {"names":["-t","--threads"],"value":{"kind":"int","name":"threads","default":"5"},"en":"Threads for HTTP brute-force"},
+  {"names":["-ns","--nameserver"],"value":{"kind":"resolver","name":"nameserver","default":"1.1.1.1"},"en":"DNS server to use in brute-force"},
+  {"names":["-nsf","--nameserverfile"],"value":{"kind":"file","name":"nameserverfile"},"en":"Path to the file containing nameserver IPs"},
+  {"names":["-l","--logfile"],"value":{"kind":"outfile","name":"logfile"},"en":"Appends found items to specified file"},
+  {"names":["-f","--format"],"value":{"kind":"format","name":"format","default":"text"},"en":"Format for log file (text,json,csv) -"},
+  {"names":["--disable-aws"],"en":"Disable Amazon checks"},
+  {"names":["--disable-azure"],"en":"Disable Azure checks"},
+  {"names":["--disable-gcp"],"en":"Disable Google checks"},
+  {"names":["-qs","--quickscan"],"en":"Disable all mutations and second-level scans"}
+],
+"source":{"version":"0.8","from":["parser"],"package":"cloud-enum","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

@@ -1,0 +1,32 @@
+{
+"schema":1,
+"name":"recon-cli",
+"aliases":[],
+"category":"osint",
+"en":"recon-ng from the command line",
+"es":"recon-ng desde la línea de comandos",
+"home":"https://github.com/lanmaster53/recon-ng",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-w"],"value":{"kind":"text","name":"workspace"},"en":"Load/create a workspace"},
+  {"names":["-C"],"value":{"kind":"command","name":"command"},"en":"Runs a command at the global context"},
+  {"names":["-c"],"value":{"kind":"command","name":"command"},"en":"Runs a command at the module context (pre-run)"},
+  {"names":["-G"],"en":"Show available global options"},
+  {"names":["-g"],"value":{"kind":"text"},"en":"Set a global option (can be used more than once)"},
+  {"names":["-M"],"en":"Show modules"},
+  {"names":["-m"],"value":{"kind":"text","name":"module"},"en":"Specify the module"},
+  {"names":["-O"],"en":"Show available module options"},
+  {"names":["-o"],"value":{"kind":"text"},"en":"Set a module option (can be used more than once)"},
+  {"names":["-x"],"en":"Run the module"},
+  {"names":["--no-version"],"en":"Disable version check. Already disabled by default in Debian"},
+  {"names":["--no-analytics"],"en":"Disable analytics reporting. Already disabled by default in Debian"},
+  {"names":["--no-marketplace"],"en":"Disable remote module management"},
+  {"names":["--stealth"],"en":"Disable all passive requests (--no-*)"},
+  {"names":["--version"],"en":"Displays the current version"},
+  {"names":["--analytics"],"en":"Enable analytics reporting. Send analytics to google"}
+],
+"source":{"version":"5.1.2","from":["help"],"package":"recon-ng","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

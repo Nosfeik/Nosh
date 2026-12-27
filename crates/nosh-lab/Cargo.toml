@@ -1,0 +1,17 @@
+[package]
+name = "nosh-lab"
+description = "Real zsh in a pseudo-terminal, for tests, pictures and measures"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ab_glyph.workspace = true
+libc.workspace = true
+nosh-spec.workspace = true
+png.workspace = true
+vt100.workspace = true

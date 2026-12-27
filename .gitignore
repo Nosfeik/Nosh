@@ -1,0 +1,22 @@
+# Rust
+/target/
+
+# zsh compila sus archivos junto al original
+*.zwc
+*.zwc.old
+
+# Python, de scripts/specs
+__pycache__/
+*.pyc
+
+# Fotos y medidas sueltas del laboratorio
+/fotos/
+/bench*.md
+
+# Editores y sistema
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.DS_Store

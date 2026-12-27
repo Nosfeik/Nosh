@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"cowpatty",
+"aliases":[],
+"category":"wifi",
+"en":"Crack WPA-PSK",
+"es":"Crackea WPA-PSK",
+"home":"https://github.com/joswr1ght/cowpatty",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-f"],"en":"Dictionary file"},
+  {"names":["-d"],"en":"Hash file (genpmk)"},
+  {"names":["-r"],"en":"Packet capture file"},
+  {"names":["-s"],"en":"Network SSID (enclose in quotes if SSID includes spaces)"},
+  {"names":["-c"],"en":"Check for valid 4-way frames, does not crack"},
+  {"names":["-h"],"en":"Print this help information and exit"},
+  {"names":["-v"],"en":"Print verbose information (more -v for more verbosity)"},
+  {"names":["-V"],"en":"Print program version and exit"}
+],
+"source":{"version":"4.8","from":["help"],"package":"cowpatty","date":"2026-12-26","license":"BSD-3-Clause"},
+"status":"generated"
+}

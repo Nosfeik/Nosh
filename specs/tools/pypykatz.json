@@ -1,0 +1,981 @@
+{
+"schema":1,
+"name":"pypykatz",
+"aliases":[],
+"category":"ad",
+"en":"Mimikatz in Python",
+"es":"Mimikatz en Python",
+"home":"https://github.com/skelsec/pypykatz",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-v","--verbose"],"repeat":true}
+],
+"commands":[
+  {"name":"live","en":"Get secrets from live machine",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"lsa","en":"Get all secrets from LSASS",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--json"],"en":"Print credentials in JSON format"},
+      {"names":["-e","--halt-on-error"],"en":"Stops parsing when a file cannot be parsed"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+      {"names":["-k","--kerberos-dir"],"value":{"kind":"dir","name":"kerberos_dir"},"en":"Save kerberos tickets to a directory"},
+      {"names":["-g","--grep"],"en":"Print credentials in greppable format"},
+      {"names":["--method"],"value":{"kind":"enum","default":"procopen","choices":[{"v":"procopen"},{"v":"handledup"}]},"en":"LSASS process access method"},
+      {"names":["-p","--packages"],"value":{"kind":"enum","nargs":"+","default":"all","choices":[{"v":"all"},{"v":"msv"},{"v":"wdigest"},{"v":"tspkg"},{"v":"ssp"},{"v":"livessp"},{"v":"dpapi"},{"v":"cloudap"},{"v":"kerberos"}]},"en":"LSASS package to parse"}
+    ]},
+    {"name":"registry","en":"Get all secrets from registry",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--json"],"en":"Print credentials in JSON format"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"}
+    ]},
+    {"name":"kerberos","en":"Kerberos related commands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"currentluid","en":"Prints out the LUID of the current user",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ]},
+      {"name":"roast","en":"Automatically run spnroast and asreproast",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store hashcat formatted tickets in"}
+      ]},
+      {"name":"tgt","en":"Request a TGT ticket. It may work better specifying the target as cifs/<domain.corp>",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--target"],"value":{"kind":"target","name":"target"},"en":"SPN string of the service to request the ticket for"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output ccache file name"}
+      ]},
+      {"name":"apreq","en":"Request a APREQ ticket for a given service",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output ccache file name"}
+      ],
+       "args":[
+        {"name":"target","kind":"target","en":"SPN string of the service to request the ticket for"}
+      ]},
+      {"name":"purge","en":"Purge all tickets. For the current user use --luid 0",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--luid"],"value":{"kind":"text","name":"luid"},"en":"LUID of the user whose tickets to be purged. Use \"0x\" if you specify a hex value!"}
+      ]},
+      {"name":"sessions","en":"List user sessions. Needs elevated privileges",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ]},
+      {"name":"dump","en":"Fetches tickets for a given session or all sessions from memory and prints or exports them as .kirbi files",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--luid"],"value":{"kind":"text","name":"luid"},"en":"LUID of the user whose tickets to be exported. Use \"0x\" if you specify a hex value!"},
+        {"names":["-o","--outdir"],"value":{"kind":"outdir","name":"outdir"},"en":"Path to kirbi directory"}
+      ]},
+      {"name":"triage","en":"List tickets for a given session or all sessions",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--luid"],"value":{"kind":"text","name":"luid"},"en":"LUID of the user whose tickets to be exported. Use \"0x\" if you specify a hex value!"}
+      ]}
+    ]},
+    {"name":"smbapi","en":"SMB operations using the windows API",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"share","en":"Remote share relted operations",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--json"],"en":"Print credentials in JSON format"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+        {"names":["-f","--target-file"],"value":{"kind":"file","name":"target_file"},"en":"Targets file, one per line"},
+        {"names":["-t","--target"],"value":{"kind":"target","name":"target"},"repeat":true,"en":"Target to check. Stackable"},
+        {"names":["--timeout"],"value":{"kind":"duration","name":"timeout"},"en":"Pre-check timeout"},
+        {"names":["--disable-pre-check"],"en":"Disables pre-check to see if the remote destination is alive. Will make enumeration take years!"}
+      ],
+       "args":[
+        {"name":"op","kind":"enum","choices":[{"v":"enum"}]}
+      ]},
+      {"name":"session","en":"Remote user sessions related operations",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--json"],"en":"Print credentials in JSON format"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+        {"names":["-f","--target-file"],"value":{"kind":"file","name":"target_file"},"en":"Targets file, one per line"},
+        {"names":["-t","--target"],"value":{"kind":"target","name":"target"},"repeat":true,"en":"Target to check. Stackable"},
+        {"names":["--timeout"],"value":{"kind":"duration","name":"timeout"},"en":"Pre-check timeout"},
+        {"names":["--disable-pre-check"],"en":"Disables pre-check to see if the remote destination is alive. Will make enumeration take years!"}
+      ],
+       "args":[
+        {"name":"op","kind":"enum","choices":[{"v":"enum"}]}
+      ]},
+      {"name":"localgroup","en":"Remote localgroup related operations",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--json"],"en":"Print credentials in JSON format"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+        {"names":["-f","--target-file"],"value":{"kind":"file","name":"target_file"},"en":"Targets file, one per line"},
+        {"names":["-t","--target"],"value":{"kind":"target","name":"target"},"repeat":true,"en":"Target to check. Stackable"},
+        {"names":["--timeout"],"value":{"kind":"duration","name":"timeout"},"en":"Pre-check timeout"},
+        {"names":["--disable-pre-check"],"en":"Disables pre-check to see if the remote destination is alive. Will make enumeration take years!"},
+        {"names":["-g","--group"],"value":{"kind":"group","name":"group"},"repeat":true,"en":"Localgroup name to look for. Stackable"}
+      ],
+       "args":[
+        {"name":"op","kind":"enum","choices":[{"v":"enum"}]}
+      ]}
+    ]},
+    {"name":"dpapi","en":"DPAPI (live) related commands. This will use winAPI to decrypt secrets using the current user context",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"keys","en":"[ADMIN ONLY] Dump all local DPAPI related keys",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--method"],"value":{"kind":"enum","default":"all","choices":[{"v":"lsass"},{"v":"registry"},{"v":"all"}]},"en":"Where to look for the keys"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Output file base name"}
+      ]},
+      {"name":"vpol","en":"Decrypting VPOL file with current user context",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"vpolfile","kind":"file","en":"VPOL file to decrypt"}
+      ]},
+      {"name":"vcred","en":"Decrypt VCRED",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"vpolfile","kind":"file","en":"VPOL file to use to decrypt the VCRED file"},
+        {"name":"vcredfile","kind":"file","en":"VCRED file to decrypt"}
+      ]},
+      {"name":"cred","en":"Decrypt CRED file",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"credfile","kind":"file","en":"CRED file to decrypt"}
+      ]},
+      {"name":"blob","en":"Decrypt raw dpapi blob hex",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"blob","kind":"text","en":"Blob string in hex format"}
+      ]},
+      {"name":"securestring","en":"Decrypt securestring hex",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"securestring","kind":"text","en":"Securestring in hex format"}
+      ]},
+      {"name":"blobfile",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"blobfile","kind":"file","en":"Decrypt raw dpapi blob in file"}
+      ]},
+      {"name":"securestringfile",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"securestringfile","kind":"file","en":"Decrypt securestring from file"}
+      ]},
+      {"name":"wifi","en":"[ADMIN ONLY] Decrypt stored WIFI passwords",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ]},
+      {"name":"chrome","en":"[ADMIN ONLY] !TAKES SUPER-LONG! Decrypt all chrome passwords for all users (admin) or for the current user",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ]},
+      {"name":"tcap","en":"[ADMIN ONLY] Obtains users stored DPAPI creds via SeTrustedCredmanAccessPrivilege",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--source"],"value":{"kind":"text","name":"source","default":"winlogon.exe"},"en":"A process that has SeTrustedCredmanAccessPrivilege"},
+        {"names":["--tempfile"],"value":{"kind":"file","name":"tempfile"},"en":"PID of the process of the target user"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Output file name"}
+      ],
+       "args":[
+        {"name":"targetpid","kind":"int","en":"PID of the process of the target user"}
+      ]}
+    ]},
+    {"name":"ldap","en":"LDAP (live) commands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"client","en":"LDAP (live) client. Use \"help\" instead of \"-h\" to get the available subcommands",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--host"],"value":{"kind":"host","name":"host"},"en":"Specify a custom logon server"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"ntlm","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["-v","--verbose"],"repeat":true,"en":"Verbosity, can be stacked"}
+      ],
+       "args":[
+        {"name":"commands","kind":"text","optional":true,"repeat":true,"en":"!OPTIONAL! Takes a series of commands which will be executed until error encountered"}
+      ]}
+    ]},
+    {"name":"rdp","en":"A",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"logonpasswords","en":"Parse RDP credentials (SERVER side)",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--pid"],"value":{"kind":"int","name":"pid"},"en":"Search a specific process PID for RDP creds"},
+        {"names":["--all"],"en":"Looks for all processes which use the rdp DLL rdpcorets.dll"}
+      ]},
+      {"name":"mstsc","en":"Parse RDP credentials (CLIENT side)",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--pid"],"value":{"kind":"int","name":"pid"},"en":"Search a specific process PID for RDP creds"},
+        {"names":["--all"],"en":"Looks for all processes which use the rdp DLL mstscax.dll"}
+      ]}
+    ]},
+    {"name":"smb","en":"SMB (live) commands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"client","en":"SMB (live) client. Use \"help\" instead of \"-h\" to get the available subcommands",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"ntlm","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"},
+        {"names":["-v","--verbose"],"repeat":true,"en":"Verbosity, can be stacked"}
+      ],
+       "args":[
+        {"name":"host","kind":"host","en":"Target host to connect to"},
+        {"name":"commands","kind":"text","optional":true,"repeat":true,"en":"!OPTIONAL! Takes a series of commands which will be executed until error encountered"}
+      ]},
+      {"name":"lsassdump","en":"Remotely dumps and parses LSASS",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"},
+        {"names":["-m","--method"],"value":{"kind":"enum","default":"task","choices":[{"v":"task"},{"v":"service"}]},"en":"Print credentials in JSON format"},
+        {"names":["--json"],"en":"Print credentials in JSON format"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+        {"names":["-k","--kerberos-dir"],"value":{"kind":"dir","name":"kerberos_dir"},"en":"Save kerberos tickets to a directory"},
+        {"names":["-g","--grep"],"en":"Print credentials in greppable format"},
+        {"names":["--chunksize"],"value":{"kind":"int","name":"chunksize","default":"65536"},"en":"Chunksize for file data retrival"},
+        {"names":["-p","--packages"],"value":{"kind":"enum","nargs":"+","default":"all","choices":[{"v":"all"},{"v":"msv"},{"v":"wdigest"},{"v":"tspkg"},{"v":"ssp"},{"v":"livessp"},{"v":"dpapi"},{"v":"cloudap"}]},"en":"LSASS package to parse"},
+        {"names":["-t","--target"],"value":{"kind":"target","name":"target","nargs":"*"},"en":"Files/IPs/Hostnames for targets"},
+        {"names":["-w","--worker-count"],"value":{"kind":"int","name":"worker_count","default":"10"},"en":"Number of parallell enum workers. Always one worker/host"}
+      ],
+       "args":[
+        {"name":"host","kind":"host","en":"Target host to connect to"}
+      ]},
+      {"name":"regdump","en":"Remotely dumps and parses registry",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+        {"names":["--json"],"en":"Print credentials in JSON format"},
+        {"names":["-w","--worker-count"],"value":{"kind":"int","name":"worker_count","default":"10"},"en":"Number of parallell enum workers. Always one worker/host"},
+        {"names":["-t","--target"],"value":{"kind":"target","name":"target","nargs":"*"},"en":"Files/IPs/Hostnames for targets"}
+      ],
+       "args":[
+        {"name":"host","kind":"host","en":"Target host to connect to"}
+      ]},
+      {"name":"dcsync","en":"DcSync",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"},
+        {"names":["-u","--username"],"value":{"kind":"user","name":"username"},"en":"Taget username"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file"}
+      ],
+       "args":[
+        {"name":"host","kind":"host","en":"Target host to connect to"}
+      ]},
+      {"name":"secretsdump","en":"Secretsdump",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"},
+        {"names":["--json"],"en":"Print credentials in JSON format"},
+        {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+        {"names":["-k","--kerberos-dir"],"value":{"kind":"dir","name":"kerberos_dir"},"en":"Save kerberos tickets to a directory"},
+        {"names":["-g","--grep"],"en":"Print credentials in greppable format"},
+        {"names":["--chunksize"],"value":{"kind":"int","name":"chunksize","default":"65536"},"en":"Chunksize for file data retrival"},
+        {"names":["-p","--packages"],"value":{"kind":"enum","nargs":"+","default":"all","choices":[{"v":"all"},{"v":"msv"},{"v":"wdigest"},{"v":"tspkg"},{"v":"ssp"},{"v":"livessp"},{"v":"dpapi"},{"v":"cloudap"}]},"en":"LSASS package to parse"}
+      ],
+       "args":[
+        {"name":"host","kind":"host","en":"Target host to connect to"}
+      ]},
+      {"name":"shareenum","en":"SMB (live) share enumerator",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"},
+        {"names":["-v","--verbose"],"repeat":true,"en":"Verbosity, can be stacked"},
+        {"names":["--depth"],"value":{"kind":"int","name":"depth","default":"3"},"en":"Maximum level of folders to enum"},
+        {"names":["--maxitems"],"value":{"kind":"int","name":"maxitems"},"en":"Maximum number of items per forlder to enumerate"},
+        {"names":["--dirsd"],"en":"Fetch Security Descriptors for folders"},
+        {"names":["--filesd"],"en":"Fetch Security Descriptors for files"},
+        {"names":["-w","--worker-count"],"value":{"kind":"int","name":"worker_count","default":"10"},"en":"Number of parallell enum workers. Always one worker/host"},
+        {"names":["--skip-ldap"],"en":"Skip fetching target hosts via LDAP"},
+        {"names":["--progress"],"en":"Progress bar. Please use it with output-file set!"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file"},
+        {"names":["--json"],"en":"Output format is JSON"},
+        {"names":["--tsv"],"en":"Output format is TSV"},
+        {"names":["-t","--target"],"value":{"kind":"target","name":"target","nargs":"*"},"en":"Files/IPs/Hostnames for targets. Can be omitted if LDAP is used"},
+        {"names":["--max-runtime"],"value":{"kind":"int","name":"max_runtime"},"en":"Maximum runtime per host (in seconds)"},
+        {"names":["--es","--exclude-share"],"value":{"kind":"text","name":"es","nargs":"*"},"en":"Exclude shares with name specified"},
+        {"names":["--ed","--exclude-dir"],"value":{"kind":"text","name":"ed","nargs":"*"},"en":"Exclude directories with name specified"},
+        {"names":["--et","--exclude-target"],"value":{"kind":"text","name":"et","nargs":"*"},"en":"Exclude hosts from enumeration"}
+      ]},
+      {"name":"printnightmare","en":"Printnightmare",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"}
+      ],
+       "args":[
+        {"name":"host","kind":"host","en":"Target host to connect to"},
+        {"name":"dllpath","kind":"text","en":"Path to the DLL to be loaded by the remote host"}
+      ]},
+      {"name":"parprintnightmare","en":"Par printnightmare",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+        {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"}
+      ],
+       "args":[
+        {"name":"host","kind":"host","en":"Target host to connect to"},
+        {"name":"dllpath","kind":"text","en":"Path to the DLL to be loaded by the remote host"}
+      ]}
+    ]},
+    {"name":"process","en":"Process creating/manipulation commands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-i","--interactive"],"en":"Spawns a new interactive process"},
+      {"names":["--sid"],"value":{"kind":"sid","name":"sid"},"en":"Impersonate given SID in new process"},
+      {"names":["-c","--cmdline"],"value":{"kind":"text","name":"cmdline","default":"cmd.exe"},"en":"The process to execute"}
+    ],
+     "args":[
+      {"name":"cmd","kind":"enum","choices":[{"v":"create"}]}
+    ]},
+    {"name":"token","en":"Token creating/manipulation commands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-f","--force"],"en":"Tries to list as many tokens as possible without SE_DEBUG privilege"}
+    ],
+     "args":[
+      {"name":"cmd","kind":"enum","choices":[{"v":"list"},{"v":"current"}]}
+    ]},
+    {"name":"users","en":"User creating/manipulation commands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"cmd","kind":"enum","choices":[{"v":"list"},{"v":"whoami"}]}
+    ]}
+  ]},
+  {"name":"lsa","en":"Get secrets from memory dump",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-t","--timestamp_override"],"value":{"kind":"int","name":"timestamp_override"},"en":"Enforces msv timestamp override (0=normal, 1=anti_mimikatz)"},
+    {"names":["--json"],"en":"Print credentials in JSON format"},
+    {"names":["-e","--halt-on-error"],"en":"Stops parsing when a file cannot be parsed"},
+    {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+    {"names":["-k","--kerberos-dir"],"value":{"kind":"dir","name":"kerberos_dir"},"en":"Save kerberos tickets to a directory"},
+    {"names":["-r","--recursive"],"en":"Recursive parsing"},
+    {"names":["-d","--directory"],"en":"Parse all dump files in a folder"},
+    {"names":["-g","--grep"],"en":"Print credentials in greppable format"},
+    {"names":["-p","--packages"],"value":{"kind":"enum","nargs":"+","default":"all","choices":[{"v":"all"},{"v":"msv"},{"v":"wdigest"},{"v":"tspkg"},{"v":"ssp"},{"v":"livessp"},{"v":"dpapi"},{"v":"cloudap"},{"v":"kerberos"}]},"en":"LSASS package to parse"}
+  ],
+   "args":[
+    {"name":"cmd","kind":"enum","choices":[{"v":"minidump"},{"v":"rekall"},{"v":"info"},{"v":"zipdump"}]},
+    {"name":"memoryfile","kind":"file","en":"Path to the dump file"}
+  ]},
+  {"name":"registry","en":"Get secrets from registry files",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["--sam"],"value":{"kind":"text","name":"sam"},"en":"Path to the SAM registry hive"},
+    {"names":["--security"],"value":{"kind":"text","name":"security"},"en":"Path to the SECURITY registry hive"},
+    {"names":["--software"],"value":{"kind":"text","name":"software"},"en":"Path to the SOFTWARE registry hive"},
+    {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+    {"names":["--json"],"en":"Print credentials in JSON format"}
+  ],
+   "args":[
+    {"name":"system","kind":"text","en":"Path to the SYSTEM registry hive"}
+  ]},
+  {"name":"crypto","en":"Utils for generating hashes/decrypting secrets etc",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"nt","en":"Generates NT hash of the password",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"password","kind":"password","en":"Password to be hashed"}
+    ]},
+    {"name":"lm","en":"Generates LM hash of the password",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"password","kind":"password","en":"Password to be hashed"}
+    ]},
+    {"name":"dcc","en":"Generates DCC v1 (domain cached credentials version 1) hash of the password",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"username","kind":"user","en":"Username"},
+      {"name":"password","kind":"password","en":"Password to be hashed"}
+    ]},
+    {"name":"dcc2","en":"Generates DCC v2 (domain cached credentials version 2) hash of the password",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-i","--iteration-count"],"value":{"kind":"int","name":"iteration_count","default":"10240"},"en":"Iteration-count"}
+    ],
+     "args":[
+      {"name":"username","kind":"user","en":"Username"},
+      {"name":"password","kind":"password","en":"Password to be hashed"}
+    ]},
+    {"name":"gppass","en":"Decrypt GP passwords",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"enc","kind":"text","en":"Encrypted password string"}
+    ]},
+    {"name":"ofscan","en":"Decrypt TrendMicro OfficeScan config file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"enc","kind":"file","en":"Encrypted password string or path to ofcscan.ini file"}
+    ]},
+    {"name":"vnc","en":"Decrypt VNC password",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"enc","kind":"text","en":"Encrypted password string"}
+    ]}
+  ]},
+  {"name":"kerberos","en":"Kerberos related commands",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"tgt","en":"Fetches a TGT for a given user",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store the TGT in. CCACHE format"},
+      {"names":["-e","--etype"],"value":{"kind":"int","name":"etype"},"en":"Encryption type to be requested"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"User credentials in URL format. Example: \"kerberos+password://TEST\\victim:Passw0rd!1@10.10.10.2\""}
+    ]},
+    {"name":"tgs","en":"Fetches a TGS for a given service/user",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store the TGT in. CCACHE format"},
+      {"names":["-e","--etype"],"value":{"kind":"int","name":"etype"},"en":"Encryption type to be requested"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"User credentials in URL format"},
+      {"name":"spn","kind":"spn","en":"SPN string of the service to request the ticket for"}
+    ]},
+    {"name":"brute","en":"Bruteforcing usernames",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-d","--domain"],"value":{"kind":"domain","name":"domain"},"en":"Domain name (realm). This overrides any other domain spec that the users might have"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store the found usernames"},
+      {"names":["-n","--show-negatives"],"en":"Print failed enumerations"}
+    ],
+     "args":[
+      {"name":"address","kind":"text","en":"Kerberos server IP/hostname"},
+      {"name":"targets","kind":"target","optional":true,"repeat":true,"en":"Username or file with usernames(one per line)"}
+    ]},
+    {"name":"asreproast","en":"Asreproast",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-l","--ldap"],"value":{"kind":"url","name":"ldap"},"en":"LDAP URL. Load targets via LDAP connection to the DC"},
+      {"names":["-d","--domain"],"value":{"kind":"domain","name":"domain"},"en":"Domain name (realm). This overrides any other domain spec that the users might have"},
+      {"names":["-e","--etype"],"value":{"kind":"int","name":"etype","default":"23"},"en":"Encryption type to be requested"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store the tickets in hashcat crackable format"},
+      {"names":["-t","--targets"],"value":{"kind":"target","name":"targets","nargs":"*"},"en":"Username or file with usernames(one per line)"}
+    ],
+     "args":[
+      {"name":"address","kind":"text","en":"Kerberos server IP/hostname"}
+    ]},
+    {"name":"spnroast","en":"Kerberoast/spnroast",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-l","--ldap"],"value":{"kind":"url","name":"ldap"},"en":"LDAP URL. Load targets via LDAP connection to the DC"},
+      {"names":["-d","--domain"],"value":{"kind":"domain","name":"domain"},"en":"Domain name (realm). This overrides any other domain spec that the users might have"},
+      {"names":["-e","--etype"],"value":{"kind":"int","name":"etype","default":"23"},"en":"Encryption type to be requested"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store the tickets in hashcat crackable format"},
+      {"names":["-t","--targets"],"value":{"kind":"target","name":"targets","nargs":"*"},"en":"Username or file with usernames(one per line)"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"User credentials in Kerberos URL format"}
+    ]},
+    {"name":"s4u","en":"Gets an S4U2proxy ticket impersonating given user",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store the TGT in. CCACHE format"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"User credentials in URL format"},
+      {"name":"spn","kind":"spn","en":"SPN string of the service to request the ticket for"},
+      {"name":"targetuser","kind":"text"}
+    ]},
+    {"name":"keytab","en":"Parse keytab file, list secret key(s)",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"keytabfile","kind":"file","en":"User credentials in URL format"}
+    ]},
+    {"name":"ccache","en":"Parse/Edit ccache file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"list","en":"List ccache file contents",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"ccachefile","kind":"file","en":"Path to CCACHE file"}
+      ]},
+      {"name":"del","en":"Delete tickets from ccache file based on their order. To get the order user the list command",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"ccachefile","kind":"file","en":"Path to CCACHE file"},
+        {"name":"index","kind":"int","en":"Ticket index to delete"}
+      ]},
+      {"name":"roast","en":"Convert stored tickets to hashcat crackable format",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file to store hashcat formatted tickets in"}
+      ],
+       "args":[
+        {"name":"ccachefile","kind":"file","en":"Path to CCACHE file"}
+      ]},
+      {"name":"loadkirbi","en":"Add kirbi file to ccache file",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"ccachefile","kind":"file","en":"Path to CCACHE file"},
+        {"name":"kirbifile","kind":"file","en":"Path to kirbi file / directory"}
+      ]},
+      {"name":"exportkirbi","en":"Export tickets to kirbi files. One ticket per file",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"ccachefile","kind":"file","en":"Path to CCACHE file"},
+        {"name":"kirbidir","kind":"dir","en":"Path to kirbi directory"}
+      ]}
+    ]},
+    {"name":"kirbi","en":"Parse/Edit kirbi file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"parse","en":"Parse kirbi file and show the ticket",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+      ],
+       "args":[
+        {"name":"kirbifile","kind":"file","en":"Path to kirbi file"}
+      ]}
+    ]}
+  ]},
+  {"name":"dpapi","en":"DPAPI (offline) related commands",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"prekey","en":"Prekey generation",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "commands":[
+      {"name":"password","en":"Generate prekeys from password",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Key candidates will be stored in this file. Easier to handle this way in the masterkeyfil command"}
+      ],
+       "args":[
+        {"name":"sid","kind":"sid","en":"SID of the user"},
+        {"name":"password","kind":"password","en":"Password of the user"}
+      ]},
+      {"name":"nt","en":"Generate prekeys from NT hash",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Key candidates will be stored in this file. Easier to handle this way in the masterkeyfil command"}
+      ],
+       "args":[
+        {"name":"sid","kind":"sid","en":"SID of the user"},
+        {"name":"nthash","kind":"nthash","en":"NT hash of the user"}
+      ]},
+      {"name":"sha1","en":"Generate prekeys from SHA1 hash",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Key candidates will be stored in this file. Easier to handle this way in the masterkeyfil command"}
+      ],
+       "args":[
+        {"name":"sid","kind":"sid","en":"SID of the user"},
+        {"name":"sha1hash","kind":"text","en":"SHA1 hash of the user"}
+      ]},
+      {"name":"registry","en":"Generate prekeys from registry secrets",
+       "flags":[
+        {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+        {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Key candidates will be stored in this file. Easier to handle this way in the masterkeyfil command"}
+      ],
+       "args":[
+        {"name":"system","kind":"text","en":"SYSTEM hive"},
+        {"name":"sam","kind":"text","en":"SAM hive"},
+        {"name":"security","kind":"text","en":"SECURITY hive"}
+      ]}
+    ]},
+    {"name":"minidump","en":"Dump masterkeys and prekeys from minidump file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Master and Backup keys will be stored in this file. Easier to handle in other commands"}
+    ],
+     "args":[
+      {"name":"minidumpfile","kind":"int","en":"Path to minidump file"}
+    ]},
+    {"name":"preferredkey","en":"Get preferred masterkey GUID",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"preferredkeyfile","kind":"file","en":"Path to preferred masterkey file"}
+    ]},
+    {"name":"masterkey","en":"Decrypt masterkey file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Master and Backup keys will be stored in this file. Easier to handle in other commands"}
+    ],
+     "args":[
+      {"name":"masterkeyfile","kind":"file","en":"Path to masterkey file"},
+      {"name":"prekey","kind":"file","en":"Path to prekey file, which has multiple decryption key candidates"}
+    ]},
+    {"name":"masterkeypvk","en":"Decrypt masterkey file with PVK file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Master and Backup keys will be stored in this file. Easier to handle in other commands"}
+    ],
+     "args":[
+      {"name":"masterkeyfile","kind":"file","en":"Path to masterkey file"},
+      {"name":"pvkfile","kind":"file","en":"Path to prekey file, which has multiple decryption key candidates"}
+    ]},
+    {"name":"credential","en":"Decrypt credential file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"mkf","kind":"text","en":"Keyfile generated by the masterkey -o command"},
+      {"name":"cred","kind":"file","en":"Path to credential file"}
+    ]},
+    {"name":"vcred","en":"Decrypt vcred file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--vpolkey"],"value":{"kind":"file","name":"vpolkey","nargs":"+"},"en":"Key obtained by decrypting the corresponding VPOL file, in hex format. Remember to try both VPOL keys"}
+    ],
+     "args":[
+      {"name":"vcred","kind":"file","en":"Path to vcred file"}
+    ]},
+    {"name":"vpol","en":"Decrypt vpol file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"mkf","kind":"text","en":"Keyfile generated by the masterkey -o command"},
+      {"name":"vpol","kind":"file","en":"Path to vpol file"}
+    ]},
+    {"name":"securestring","en":"Decrypt securestring",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"mkf","kind":"text","en":"Keyfile generated by the masterkey -o command"},
+      {"name":"securestring","kind":"file","en":"Path to securestring file (hex data expected!), or the securestring in hex form"}
+    ]},
+    {"name":"blob","en":"Decrypt blob",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"mkf","kind":"text","en":"Keyfile generated by the masterkey -o command"},
+      {"name":"blob","kind":"file","en":"Path to blob file (hex data expected!), or the blob in hex form"}
+    ]},
+    {"name":"chrome","en":"Decrypt Google Chrome secrets",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--logindata"],"value":{"kind":"file","name":"logindata"},"en":"Login Data file"},
+      {"names":["--cookies"],"value":{"kind":"cookie","name":"cookies"},"en":"Cookies file"},
+      {"names":["--json"],"en":"Print in JSON format"}
+    ],
+     "args":[
+      {"name":"mkf","kind":"text","en":"Keyfile generated by the masterkey -o command"},
+      {"name":"localstate","kind":"file","en":"Local State file"}
+    ]},
+    {"name":"wifi","en":"Decrypt Windows WIFI config file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"mkf","kind":"text","en":"Keyfile generated by the masterkey -o command"},
+      {"name":"wifixml","kind":"file","en":"WIFI config XML file"}
+    ]},
+    {"name":"describe","en":"Print information on given structure",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"datatype","kind":"enum","choices":[{"v":"blob"},{"v":"masterkey"},{"v":"pvk"},{"v":"vpol"},{"v":"credential"}],"en":"Type of structure"},
+      {"name":"data","kind":"body","en":"Filepath or hex-encoded data"}
+    ]},
+    {"name":"cloudapkd","en":"Decrypt KeyValue structure from CloudAPK",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"mkf","kind":"text","en":"Keyfile generated by the masterkey -o command"},
+      {"name":"keyvalue","kind":"text","en":"KeyValue string obtained from PRT"}
+    ]},
+    {"name":"winhellopin","en":"Get winhello hash",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"mkd","kind":"dir","en":"Directory path for all machine masterkeys. Usually: C:\\System32\\Microsoft\\Protect\\S-1-5-18\\User"},
+      {"name":"regdir","kind":"dir","en":"Directory path for all registry hives. Usually: C:\\System32\\config\\. SAM, SYSTEM, SECURITY hives needed"},
+      {"name":"ngcdir","kind":"dir","en":"Directory path of NGC folder. Usually: C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\\Microsoft\\Ngc\\"},
+      {"name":"cryptokeys","kind":"dir","en":"Directory path of cryptokeys folder"}
+    ]}
+  ]},
+  {"name":"ldap","en":"LDAP related commands",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"client","en":"LDAP client. Use \"help\" instead of \"-h\" to get the available subcommands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"repeat":true,"en":"Verbosity, can be stacked"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"LDAP connection string"},
+      {"name":"commands","kind":"text","optional":true,"repeat":true,"en":"!OPTIONAL! Takes a series of commands which will be executed until error encountered"}
+    ]}
+  ]},
+  {"name":"rdp","en":"Parse RDP credentials from minidump file",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"logonpasswords","en":"Parse RDP credentials (SERVER side) from minidump file. Plain-text passwords only for WINVER <= Win2012",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"cmd","kind":"enum","choices":[{"v":"minidump"}]},
+      {"name":"memoryfile","kind":"file","en":"Path to the dump file"}
+    ]},
+    {"name":"mstsc","en":"Parse RDP credentials (CLIENT side) from minidump file. Unable to recover plain-text passwords offline",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"cmd","kind":"enum","choices":[{"v":"minidump"}]},
+      {"name":"memoryfile","kind":"file","en":"Path to the dump file"}
+    ]}
+  ]},
+  {"name":"parser","en":"SMB related commands",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"ntds","en":"NTDS.dit file parser, extracting secrets",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-p","--progress"],"en":"Show progress bar. Please use this only if you also specified an output file"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Output file. If omitted secrets will be printed to STDOUT"},
+      {"names":["--strict"],"en":"Strict parsing. Fails on errors"},
+      {"names":["--no-history"],"en":"Do not parse history"}
+    ],
+     "args":[
+      {"name":"ntdsfile","kind":"file","en":"NTDS.dit file"},
+      {"name":"systemhive","kind":"file","en":"SYSTEM hive file or the Bootkey(in hex). This is needed to decrypt the secrets"}
+    ]}
+  ]},
+  {"name":"smb","en":"SMB related commands",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"client","en":"SMB client. Use \"help\" instead of \"-h\" to get the available subcommands",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"repeat":true,"en":"Verbosity, can be stacked"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string"},
+      {"name":"commands","kind":"text","optional":true,"repeat":true,"en":"!OPTIONAL! Takes a series of commands which will be executed until error encountered"}
+    ]},
+    {"name":"lsassfile","en":"Parse a remote LSASS dump file",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--json"],"en":"Print credentials in JSON format"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+      {"names":["-k","--kerberos-dir"],"value":{"kind":"dir","name":"kerberos_dir"},"en":"Save kerberos tickets to a directory"},
+      {"names":["-g","--grep"],"en":"Print credentials in greppable format"},
+      {"names":["--chunksize"],"value":{"kind":"int","name":"chunksize","default":"65536"},"en":"Chunksize for file data retrival"},
+      {"names":["-p","--packages"],"value":{"kind":"enum","nargs":"+","default":"all","choices":[{"v":"all"},{"v":"msv"},{"v":"wdigest"},{"v":"tspkg"},{"v":"ssp"},{"v":"livessp"},{"v":"dpapi"},{"v":"cloudap"}]},"en":"LSASS package to parse"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string with file in path field"}
+    ]},
+    {"name":"lsassdump","en":"Remotely dumps and parses LSASS",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-m","--method"],"value":{"kind":"enum","default":"task","choices":[{"v":"task"},{"v":"service"}]},"en":"Print credentials in JSON format"},
+      {"names":["--json"],"en":"Print credentials in JSON format"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+      {"names":["-k","--kerberos-dir"],"value":{"kind":"dir","name":"kerberos_dir"},"en":"Save kerberos tickets to a directory"},
+      {"names":["-g","--grep"],"en":"Print credentials in greppable format"},
+      {"names":["--chunksize"],"value":{"kind":"int","name":"chunksize","default":"65536"},"en":"Chunksize for file data retrival"},
+      {"names":["-p","--packages"],"value":{"kind":"enum","nargs":"+","default":"all","choices":[{"v":"all"},{"v":"msv"},{"v":"wdigest"},{"v":"tspkg"},{"v":"ssp"},{"v":"livessp"},{"v":"dpapi"},{"v":"cloudap"}]},"en":"LSASS package to parse"},
+      {"names":["-t","--target"],"value":{"kind":"target","name":"target","nargs":"*"},"en":"Files/IPs/Hostnames for targets"},
+      {"names":["-w","--worker-count"],"value":{"kind":"int","name":"worker_count","default":"10"},"en":"Number of parallell enum workers. Always one worker/host"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string Example: 'smb2+ntlm-password://TEST\\Administrator:QLFbT8zkiFGlJuf0B3Qq@10.10.10.102'"}
+    ]},
+    {"name":"regfile","en":"Parse a remote registry hive dumps",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--sam"],"value":{"kind":"text","name":"sam"},"en":"Path to the SAM registry hive"},
+      {"names":["--security"],"value":{"kind":"text","name":"security"},"en":"Path to the SECURITY registry hive"},
+      {"names":["--software"],"value":{"kind":"text","name":"software"},"en":"Path to the SOFTWARE registry hive"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+      {"names":["--json"],"en":"Print credentials in JSON format"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string with folder in path field"},
+      {"name":"system","kind":"text","en":"Path to the SYSTEM registry hive"}
+    ]},
+    {"name":"regdump","en":"Remotely dumps and parses registry",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+      {"names":["--json"],"en":"Print credentials in JSON format"},
+      {"names":["-t","--target"],"value":{"kind":"target","name":"target","nargs":"*"},"en":"Files/IPs/Hostnames for targets"},
+      {"names":["-w","--worker-count"],"value":{"kind":"int","name":"worker_count","default":"10"},"en":"Number of parallell enum workers. Always one worker/host"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string. Example: 'smb2+ntlm-password://TEST\\Administrator:QLFbT8zkiFGlJuf0B3Qq@10.10.10.102'"}
+    ]},
+    {"name":"dcsync","en":"DcSync",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-u","--username"],"value":{"kind":"user","name":"username"},"en":"Taget username"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string. Example: 'smb2+ntlm-password://TEST\\Administrator:QLFbT8zkiFGlJuf0B3Qq@10.10.10.2'"}
+    ]},
+    {"name":"secretsdump","en":"Secretsdump",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--json"],"en":"Print credentials in JSON format"},
+      {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Save results to file (you can specify --json for json file, or text format will be written)"},
+      {"names":["-k","--kerberos-dir"],"value":{"kind":"dir","name":"kerberos_dir"},"en":"Save kerberos tickets to a directory"},
+      {"names":["-g","--grep"],"en":"Print credentials in greppable format"},
+      {"names":["--chunksize"],"value":{"kind":"int","name":"chunksize","default":"65536"},"en":"Chunksize for file data retrival"},
+      {"names":["-p","--packages"],"value":{"kind":"enum","nargs":"+","default":"all","choices":[{"v":"all"},{"v":"msv"},{"v":"wdigest"},{"v":"tspkg"},{"v":"ssp"},{"v":"livessp"},{"v":"dpapi"},{"v":"cloudap"}]},"en":"LSASS package to parse"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string. Example: 'smb2+ntlm-password://TEST\\Administrator:QLFbT8zkiFGlJuf0B3Qq@10.10.10.102/'"}
+    ]},
+    {"name":"shareenum","en":"SMB share enumerator",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"repeat":true,"en":"Verbosity, can be stacked"},
+      {"names":["--depth"],"value":{"kind":"int","name":"depth","default":"3"},"en":"Maximum level of folders to enum"},
+      {"names":["--maxitems"],"value":{"kind":"int","name":"maxitems"},"en":"Maximum number of items per forlder to enumerate"},
+      {"names":["--dirsd"],"en":"Fetch Security Descriptors for folders"},
+      {"names":["--filesd"],"en":"Fetch Security Descriptors for files"},
+      {"names":["-w","--worker-count"],"value":{"kind":"int","name":"worker_count","default":"10"},"en":"Number of parallell enum workers. Always one worker/host"},
+      {"names":["-l","--ldap"],"value":{"kind":"text","name":"ldap"},"en":"Use LDAP to get a list of machines to enumerate"},
+      {"names":["--progress"],"en":"Progress bar. Please use it with output-file set!"},
+      {"names":["-o","--out-file"],"value":{"kind":"outfile","name":"out_file"},"en":"Output file"},
+      {"names":["--json"],"en":"Output format is JSON"},
+      {"names":["--tsv"],"en":"Output format is TSV"},
+      {"names":["-t","--target"],"value":{"kind":"target","name":"target","nargs":"*"},"en":"Files/IPs/Hostnames for targets. Can be omitted if LDAP is used"},
+      {"names":["--max-runtime"],"value":{"kind":"int","name":"max_runtime"},"en":"Maximum runtime per host (in seconds)"},
+      {"names":["--es","--exclude-share"],"value":{"kind":"text","name":"es","nargs":"*"},"en":"Exclude shares with name specified"},
+      {"names":["--ed","--exclude-dir"],"value":{"kind":"text","name":"ed","nargs":"*"},"en":"Exclude directories with name specified"},
+      {"names":["--et","--exclude-target"],"value":{"kind":"text","name":"et","nargs":"*"},"en":"Exclude hosts from enumeration"}
+    ],
+     "args":[
+      {"name":"smb_url","kind":"text","en":"SMB connection string. Credentials specified here will be used to perform the enumeration"}
+    ]},
+    {"name":"printnightmare","en":"Printnightmare",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+      {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string. Example: 'smb2+ntlm-password://TEST\\Administrator:QLFbT8zkiFGlJuf0B3Qq@10.10.10.102/'"},
+      {"name":"dllpath","kind":"text","en":"Path to the DLL to be loaded by the remote host"}
+    ]},
+    {"name":"parprintnightmare","en":"Par printnightmare",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["--authmethod"],"value":{"kind":"enum","default":"kerberos","choices":[{"v":"ntlm"},{"v":"kerberos"}]},"en":"Authentication method to use during login"},
+      {"names":["--protocol-version"],"value":{"kind":"enum","default":"2","choices":[{"v":"2"},{"v":"3"}]},"en":"SMB protocol version. SMB1 is not supported"}
+    ],
+     "args":[
+      {"name":"url","kind":"url","en":"SMB connection string. Example: 'smb2+ntlm-password://TEST\\Administrator:QLFbT8zkiFGlJuf0B3Qq@10.10.10.102/'"},
+      {"name":"dllpath","kind":"text","en":"Path to the DLL to be loaded by the remote host"}
+    ]}
+  ]},
+  {"name":"version","en":"Version",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ]},
+  {"name":"banner","en":"Banner",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ]},
+  {"name":"logo","en":"Logo",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ]}
+],
+"source":{"version":"0.6.13","from":["parser"],"package":"python3-pypykatz","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

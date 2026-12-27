@@ -1,0 +1,43 @@
+{
+"schema":1,
+"name":"frida-pm",
+"aliases":[],
+"category":"mobile",
+"tags":["android","ios","frida","development","packages"],
+"en":"Frida's package manager",
+"es":"Gestor de paquetes de Frida",
+"home":"https://frida.re",
+"syntax":"argparse",
+"complete":false,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-O","--options-file"],"value":{"kind":"file","name":"FILE"},"en":"Text file containing additional command line options","es":"Archivo de texto con más opciones de línea de comandos"},
+  {"names":["--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["--registry"],"value":{"kind":"host","name":"HOST","default":"…"},"en":"Package registry to use","es":"Registro de paquetes"}
+],
+"commands":[
+  {"name":"search","en":"Search for packages",
+   "flags":[
+    {"names":["--offset"],"value":{"kind":"int","name":"N"},"en":"Result offset"},
+    {"names":["--limit"],"value":{"kind":"int","name":"N"},"en":"Max results"},
+    {"names":["--json"],"en":"Emit raw JSON instead of a table"}
+  ],
+   "args":[
+    {"name":"query","kind":"filter","optional":true,"en":"Search string, e.g. 'trace'"}
+  ]},
+  {"name":"install","en":"Install one or more packages",
+   "flags":[
+    {"names":["--project-root"],"value":{"kind":"dir","name":"DIR","default":"CWD"},"en":"Directory that will receive node_modules"},
+    {"names":["-P","--save-prod"],"excludes":["-D","--save-optional"],"en":"Save as production dependencies"},
+    {"names":["-D","--save-dev"],"excludes":["-P","--save-optional"],"en":"Save as development dependencies"},
+    {"names":["--save-optional"],"excludes":["-P","-D"],"en":"Save as optional dependencies"},
+    {"names":["--omit"],"value":{"kind":"enum","choices":[{"v":"dev"},{"v":"optional"},{"v":"peer"}]},"repeat":true,"en":"Dependency types to skip"},
+    {"names":["--quiet"],"en":"Suppress the progress bar"}
+  ],
+   "args":[
+    {"name":"SPEC","kind":"text","optional":true,"repeat":true,"en":"Package spec, e.g. 'frida-objc-bridge@^8.0.6' or 'frida-il2cpp-bridge'"}
+  ]}
+],
+"source":{"from":["source"],"date":"2026-12-26","license":"LGPL-2.1 WITH WxWindows-exception-3.1"},
+"status":"partial"
+}

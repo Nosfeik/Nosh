@@ -1,0 +1,25 @@
+{
+"schema":1,
+"name":"joomscan",
+"aliases":[],
+"category":"web",
+"en":"Joomla scanner",
+"es":"Escáner de Joomla",
+"home":"https://github.com/OWASP/joomscan",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["--url"],"value":{"kind":"url","name":"-u <URL>"},"group":"Help","en":"The Joomla URL/domain to scan"},
+  {"names":["--enumerate-components"],"value":{"kind":"text","name":"-ec"},"group":"Help","en":"Try to enumerate components"},
+  {"names":["--cookie"],"value":{"kind":"cookie"},"group":"Help","en":"Set cookie"},
+  {"names":["--user-agent"],"value":{"kind":"user_agent","name":"-a <User-Agent>"},"group":"Help","en":"Use the specified User-Agent"},
+  {"names":["--random-agent"],"value":{"kind":"text","name":"-r"},"group":"Help","en":"Use a random User-Agent"},
+  {"names":["--timeout"],"value":{"kind":"duration","name":"Time-Out"},"group":"Help","en":"Set timeout"},
+  {"names":["--proxy"],"value":{"kind":"proxy","name":"PROXY"},"group":"Help","en":"Use a proxy to connect to the target URL"},
+  {"names":["--about"],"group":"Help","en":"About Author"},
+  {"names":["--help"],"value":{"kind":"text","name":"-h"},"group":"Help","en":"This help screen"},
+  {"names":["--version"],"group":"Help","en":"Output the current version and exit"}
+],
+"source":{"version":"0.0.7","from":["help"],"package":"joomscan","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

@@ -1,0 +1,25 @@
+{
+"schema":1,
+"name":"s3scanner",
+"aliases":[],
+"category":"cloud",
+"en":"Find open S3 buckets",
+"es":"Encuentra buckets S3 abiertos",
+"home":"https://github.com/sa7mon/S3Scanner",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-bucket"],"en":"String Name of bucket to check"},
+  {"names":["-bucket-file"],"en":"String File of bucket names to check"},
+  {"names":["-mq"],"en":"Connect to RabbitMQ to get buckets. Requires config file key \"mq\""},
+  {"names":["-db"],"group":"Output","en":"Save results to a Postgres database. Requires config file key \"db.uri\""},
+  {"names":["-json"],"group":"Output","en":"Print logs to stdout in JSON format instead of human-readable"},
+  {"names":["-enumerate"],"en":"Enumerate bucket objects (can be time-consuming)"},
+  {"names":["-provider"],"en":"String Object storage provider: aws, custom, digitalocean, dreamhost, gcp, linode - custom requires config file"},
+  {"names":["-threads"],"en":"Int Number of threads to scan with"},
+  {"names":["-verbose"],"group":"Debug","en":"Enable verbose logging"},
+  {"names":["-version"],"group":"Debug","en":"Print version"}
+],
+"source":{"version":"3.0.0","from":["help"],"package":"s3scanner","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

@@ -1,0 +1,24 @@
+{
+"schema":1,
+"name":"snmp-check",
+"aliases":[],
+"category":"network",
+"en":"Enumerate a host over SNMP",
+"es":"Enumera un equipo por SNMP",
+"home":"http://www.nothink.org/codes/snmpcheck/",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-p","--port"],"en":"SNMP port. Default port is 161"},
+  {"names":["-c","--community"],"en":"SNMP community"},
+  {"names":["-v","--version"],"en":"SNMP version (1,2c)"},
+  {"names":["-w","--write"],"en":"Detect write access (separate action by enumeration)"},
+  {"names":["-d","--disable_tcp"],"en":"Disable TCP connections enumeration!"},
+  {"names":["-t","--timeout"],"en":"Timeout in seconds"},
+  {"names":["-r","--retries"],"en":"Request retries"},
+  {"names":["-i","--info"],"en":"Show script version"},
+  {"names":["-h","--help"],"en":"Show help menu"}
+],
+"source":{"version":"1.9","from":["help"],"package":"snmpcheck","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

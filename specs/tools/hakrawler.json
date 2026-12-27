@@ -1,0 +1,33 @@
+{
+"schema":1,
+"name":"hakrawler",
+"aliases":[],
+"category":"web",
+"tags":["crawler","spider"],
+"en":"Simple web crawler",
+"es":"Crawler web sencillo",
+"home":"https://github.com/hakluke/hakrawler",
+"syntax":"goflag",
+"complete":true,
+"flags":[
+  {"names":["-d"],"value":{"kind":"int","default":"2"},"en":"Depth to crawl","es":"Profundidad"},
+  {"names":["-h"],"value":{"kind":"header"},"en":"Headers, separated by ;;","es":"Headers, separados por ;;"},
+  {"names":["-insecure"],"en":"Disable TLS verification","es":"No valida el certificado"},
+  {"names":["-json"],"en":"Output as JSON","es":"Salida en JSON"},
+  {"names":["-proxy"],"value":{"kind":"proxy"},"en":"Proxy","es":"Proxy"},
+  {"names":["-s"],"en":"Show the source of URL based on where it was found. E.g. href, form, script, etc","es":"Muestra de dónde salió cada URL"},
+  {"names":["-size"],"value":{"kind":"int","default":"-1"},"en":"Page size limit, in KB","es":"Tamaño máximo de página, en KB"},
+  {"names":["-subs"],"en":"Include subdomains for crawling","es":"Incluye los subdominios"},
+  {"names":["-t"],"value":{"kind":"int","default":"8"},"en":"Number of threads to utilise","es":"Hilos"},
+  {"names":["-timeout"],"value":{"kind":"duration","default":"-1"},"en":"Maximum time to crawl each URL from stdin, in seconds","es":"Tiempo máximo por URL, en segundos"},
+  {"names":["-u"],"en":"Show only unique urls","es":"Solo URL distintas"},
+  {"names":["-i"],"en":"Only inside the path","es":"Solo dentro de la ruta"},
+  {"names":["-dr"],"en":"Do not follow redirects","es":"No sigue redirecciones"},
+  {"names":["-w"],"en":"Show where each link was found","es":"Muestra a qué URL lleva cada enlace"}
+],
+"templates":[
+  {"id":"hakrawler-pipeline","tags":["web","crawl","pipeline"],"es":"Recorre lo que llega por stdin","en":"Crawl what comes from stdin","cmd":"echo {url} | hakrawler -d {int=3} -subs -u"}
+],
+"source":{"version":"2.1","from":["help"],"package":"hakrawler","date":"2026-12-26","license":"GPL-3.0"},
+"status":"reviewed"
+}

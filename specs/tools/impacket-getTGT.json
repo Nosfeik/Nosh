@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"impacket-getTGT",
+"aliases":["getTGT.py"],
+"category":"ad",
+"en":"Request a TGT",
+"es":"Pide un TGT",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication","en":"IP Address of the domain controller"},
+  {"names":["-service"],"value":{"kind":"text","name":"SPN"},"group":"authentication","en":"Request a Service Ticket directly through an AS-REQ"},
+  {"names":["-principalType"],"value":{"kind":"text","name":"principalType","optional":true,"default":"PrincipalNameType.NT_PRINCIPAL"},"group":"authentication","en":"PrincipalType of the token, can be one of NT_UNKNOWN, NT_PRINCIPAL, NT_SRV_INST, NT_SRV_HST, NT_SRV_XHST, NT_UID, NT_SMTP_NAME, NT_ENTERPRISE, NT_WELLKNOWN"}
+],
+"args":[
+  {"name":"identity","kind":"text","en":"[domain/]username[:password]"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

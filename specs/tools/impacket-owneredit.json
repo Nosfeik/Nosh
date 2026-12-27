@@ -1,0 +1,35 @@
+{
+"schema":1,
+"name":"impacket-owneredit",
+"aliases":["owneredit.py"],
+"category":"ad",
+"en":"Read and change an object's owner",
+"es":"Lee y cambia el dueño de un objeto",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-use-ldaps"],"en":"Use LDAPS instead of LDAP"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication & connection","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication & connection","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication & connection","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication & connection","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication & connection","en":"IP Address of the domain controller or KDC (Key Distribution Center) for Kerberos"},
+  {"names":["-dc-host"],"value":{"kind":"dc","name":"hostname"},"group":"authentication & connection","en":"Hostname of the domain controller or KDC (Key Distribution Center) for Kerberos"},
+  {"names":["-new-owner"],"value":{"kind":"text","name":"NAME"},"group":"owner","en":"sAMAccountName"},
+  {"names":["-new-owner-sid"],"value":{"kind":"text","name":"SID"},"group":"owner","en":"Security IDentifier"},
+  {"names":["-new-owner-dn"],"value":{"kind":"text","name":"DN"},"group":"owner","en":"Distinguished Name"},
+  {"names":["-target"],"value":{"kind":"target","name":"NAME"},"group":"target","en":"sAMAccountName"},
+  {"names":["-target-sid"],"value":{"kind":"text","name":"SID"},"group":"target","en":"Security IDentifier"},
+  {"names":["-target-dn"],"value":{"kind":"dn","name":"DN"},"group":"target","en":"Distinguished Name"},
+  {"names":["-action"],"value":{"kind":"enum","optional":true,"default":"read","choices":[{"v":"read"},{"v":"write"}]},"group":"dacl editor","en":"Action to operate on the owner attribute"}
+],
+"args":[
+  {"name":"identity","kind":"text","en":"domain.local/username[:password]"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

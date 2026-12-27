@@ -1,0 +1,46 @@
+#!/bin/sh
+# Every picture of the README, in docs/img, taken again:
+#   scripts/fotos
+#
+# They are what a real zsh draws in the lab, which is sealed: the tools are
+# scripts that only write text, there is no network and no window is opened.
+# With ImageMagick they weigh a third.
+set -e
+cd "$(dirname "$(dirname "$(readlink -f "$0")")")"
+out=docs/img
+new=$(mktemp -d)
+trap 'rm -rf "$new"' EXIT
+
+for each in day pickers lines layouts; do scripts/lab "$each" "$new"; done
+window() {
+  scripts/cargo run -q --release -p nosh-window --example photos -- \
+    "$new/$1" config/ejemplo-clasico.toml --page "$2"
+}
+window config-forma.png forma
+window config-color.png color
+
+mkdir -p "$out"
+keep() {
+  if command -v magick >/dev/null; then
+    magick "$new/$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$out/$2"
+  else
+    cp "$new/$1" "$out/$2"
+  fi
+}
+keep 0-primer-minuto-oscuro.png primer-minuto.png
+keep doce-azul-oscuro.png resaltado.png
+keep 2-tab-flags-oscuro.png completado.png
+keep 3-tab-valores-oscuro.png completado-valores.png
+keep 4-tab-tabla-oscuro.png completado-tabla.png
+keep 5-plantilla-oscuro.png plantilla.png
+keep 1-wordlists-azul.png wordlists.png
+keep 3-locate-azul.png locate.png
+keep 4-historial-azul.png historial.png
+keep 9-dos-terminales-oscuro.png dos-terminales.png
+keep 10-bitacora-oscuro.png bitacora.png
+keep 11-secreto-oscuro.png secreto.png
+keep formas.png prompt-formas.png
+keep marcas.png prompt-marcas.png
+keep config-forma.png config-forma.png
+keep config-color.png config-color.png
+keep 12-asistente-oscuro.png config-terminal.png

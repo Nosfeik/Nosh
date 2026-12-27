@@ -1,0 +1,10 @@
+#!/bin/sh
+# cargo, with a limit of jobs so that the machine is still usable. To build
+# inside a systemd slice of your own (one with a limit of memory, for instance):
+#   git config nosh.slice NAME.slice
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
+slice=${NOSH_BUILD_SLICE:-$(git config nosh.slice 2>/dev/null || true)}
+if [ -n "$slice" ] && systemctl --user cat "$slice" >/dev/null 2>&1; then
+  exec systemd-run --user --scope -q --slice="$slice" cargo "$@"
+fi
+exec cargo "$@"

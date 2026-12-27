@@ -1,0 +1,27 @@
+{
+"schema":1,
+"name":"impacket-goldenPac",
+"aliases":["goldenPac.py"],
+"category":"ad",
+"en":"MS14-068",
+"es":"MS14-068",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-c"],"value":{"kind":"text","name":"pathname"},"en":"Uploads the filename for later execution, arguments are passed in the command option"},
+  {"names":["-w"],"value":{"kind":"file","name":"pathname"},"en":"Writes the golden ticket in CCache format into the <pathname> file"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"en":"IP Address of the domain controller (needed to get the users SID)"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"en":"IP Address of the target host you want to attack. If omitted it will use the targetName parameter"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName>"},
+  {"name":"command","kind":"command","optional":true,"repeat":true,"en":"Command (or arguments if -c is used) to execute at the target (w/o path)"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

@@ -1,0 +1,21 @@
+{
+"schema":1,
+"name":"impacket-getArch",
+"aliases":["getArch.py"],
+"category":"ad",
+"en":"Architecture of a host",
+"es":"Arquitectura de un host",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-target"],"value":{"kind":"target","name":"target"},"en":"<targetName or address>"},
+  {"names":["-targets"],"value":{"kind":"target","name":"targets"},"en":"Input file with targets system to query Arch from (one per line)"},
+  {"names":["-timeout"],"value":{"kind":"duration","name":"timeout","default":"2"},"en":"Socket timeout out when connecting to the target"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

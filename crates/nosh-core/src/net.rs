@@ -1,0 +1,115 @@
+//! The addresses of this machine, asked to the kernel: nothing goes out.
+
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+const TRUST: Duration = Duration::from_secs(2);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Interface {
+    pub name: String,
+    pub address: IpAddr,
+}
+
+#[derive(Default)]
+pub struct Net {
+    known: Mutex<Option<(Instant, Vec<Interface>)>>,
+}
+
+impl Net {
+    /// The interfaces that are up and have an address.
+    pub fn interfaces(&self) -> Vec<Interface> {
+        let mut known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((when, list)) = &*known
+            && when.elapsed() < TRUST
+        {
+            return list.clone();
+        }
+        let list = ask();
+        *known = Some((Instant::now(), list.clone()));
+        list
+    }
+
+    /// The kernel said that something changed: ask again next time.
+    pub fn forget(&self) {
+        *self.known.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// Whether an address is one of this machine.
+    pub fn is_mine(&self, address: IpAddr) -> bool {
+        address.is_loopback() || self.interfaces().iter().any(|i| i.address == address)
+    }
+
+    /// The first tunnel with an IPv4 address: the VPN of a lab, nearly always.
+    pub fn tunnel(&self) -> Option<Interface> {
+        self.interfaces().into_iter().find(Interface::is_tunnel)
+    }
+}
+
+impl Interface {
+    /// Whether it is a tunnel with an IPv4 address, by its name.
+    pub fn is_tunnel(&self) -> bool {
+        self.address.is_ipv4()
+            && ["tun", "tap", "wg", "ppp"]
+                .iter()
+                .any(|kind| self.name.starts_with(kind))
+    }
+}
+
+fn ask() -> Vec<Interface> {
+    let mut first: *mut libc::ifaddrs = std::ptr::null_mut();
+    // SAFETY: `first` is a valid place for the list the call makes.
+    if unsafe { libc::getifaddrs(&raw mut first) } != 0 {
+        return Vec::new();
+    }
+    let mut list = Vec::new();
+    let mut at = first;
+    while !at.is_null() {
+        // SAFETY: `at` comes from the list, which lives until `freeifaddrs`.
+        let entry = unsafe { &*at };
+        at = entry.ifa_next;
+        if entry.ifa_addr.is_null() || entry.ifa_flags & libc::IFF_UP as u32 == 0 {
+            continue;
+        }
+        // SAFETY: the address is not null, and its family says which struct
+        // it really is.
+        let address = unsafe {
+            match i32::from((*entry.ifa_addr).sa_family) {
+                libc::AF_INET => {
+                    let v4 = &*entry.ifa_addr.cast::<libc::sockaddr_in>();
+                    IpAddr::V4(Ipv4Addr::from(u32::from_be(v4.sin_addr.s_addr)))
+                }
+                libc::AF_INET6 => {
+                    let v6 = &*entry.ifa_addr.cast::<libc::sockaddr_in6>();
+                    IpAddr::V6(Ipv6Addr::from(v6.sin6_addr.s6_addr))
+                }
+                _ => continue,
+            }
+        };
+        // SAFETY: the name is a C string of the same list.
+        let name = unsafe { std::ffi::CStr::from_ptr(entry.ifa_name) };
+        list.push(Interface {
+            name: name.to_string_lossy().into_owned(),
+            address,
+        });
+    }
+    // SAFETY: the list was made by `getifaddrs` and nothing points to it now.
+    unsafe { libc::freeifaddrs(first) };
+    list
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn this_machine_is_mine_and_others_are_not() {
+        let net = Net::default();
+        assert!(net.is_mine(IpAddr::V4(Ipv4Addr::LOCALHOST)));
+        assert!(!net.is_mine(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1))));
+        for interface in net.interfaces() {
+            assert!(net.is_mine(interface.address));
+        }
+    }
+}

@@ -1,0 +1,41 @@
+{
+"schema":1,
+"name":"impacket-smbserver",
+"aliases":["smbserver.py"],
+"category":"ad",
+"en":"SMB server to move files",
+"es":"Servidor SMB para mover archivos",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-comment"],"value":{"kind":"text","name":"comment"},"en":"Share's comment to display when asked for shares"},
+  {"names":["-username"],"value":{"kind":"user","name":"username"},"en":"Username to authenticate clients"},
+  {"names":["-password"],"value":{"kind":"password","name":"password"},"en":"Password for the Username"},
+  {"names":["-computeraccountname"],"value":{"kind":"text","name":"computeraccountname"},"en":"Computer account name to authenticate arbitrary clients with signing via NetLogon/Kerberos"},
+  {"names":["-computeraccounthash"],"value":{"kind":"text","name":"computeraccounthash"},"en":"Computer account NT hash to authenticate arbitrary clients with signing via NetLogon/Kerberos"},
+  {"names":["-computeraccountaes"],"value":{"kind":"text","name":"computeraccountaes"},"en":"Computer account AES key to authenticate arbitrary clients with signing via NetLogon/Kerberos"},
+  {"names":["-computeraccountpassword"],"value":{"kind":"text","name":"computeraccountpassword"},"en":"Computer account NT hash to authenticate arbitrary clients with signing via NetLogon/Kerberos"},
+  {"names":["-computeraccountdomain"],"value":{"kind":"text","name":"computeraccountdomain"},"en":"Computer account domain to authenticate arbitrary clients with signing via NetLogon/Kerberos"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"dc_ip"},"en":"IP of domain controller to authenticate arbitrary clients with signing via NetLogon/Kerberos"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"en":"NTLM hashes for the Username, format is LMHASH:NTHASH"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ip","--interface-address"],"value":{"kind":"text","name":"interface_address"},"en":"Ip address of listening interface (\"0.0.0.0\" or \"::\" if omitted)"},
+  {"names":["-readonly"],"en":"Only allow reading of files"},
+  {"names":["-disablekerberos"],"en":"Do not offer Kerberos authentication"},
+  {"names":["-disablentlm"],"en":"Do not offer NTLM authentication"},
+  {"names":["-port"],"value":{"kind":"port","name":"port","default":"445"},"en":"TCP port for listening incoming connections"},
+  {"names":["-dropssp"],"en":"Disable NTLM ESS/SSP during negotiation"},
+  {"names":["-6","--ipv6"],"en":"Listen on IPv6"},
+  {"names":["-smb2support"],"en":"SMB2 Support (experimental!)"},
+  {"names":["-outputfile"],"value":{"kind":"outfile","name":"outputfile"},"en":"Output file to log smbserver output messages"}
+],
+"args":[
+  {"name":"shareName","kind":"share","en":"Name of the share to add"},
+  {"name":"sharePath","kind":"text","en":"Path of the share to add"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

@@ -1,0 +1,29 @@
+{
+"schema":1,
+"name":"impacket-describeTicket",
+"aliases":["describeTicket.py"],
+"category":"ad",
+"en":"Show what a ticket holds",
+"es":"Muestra lo que trae un ticket",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-p","--password"],"value":{"kind":"password","name":"PASSWORD"},"group":"Ticket decryption credentials (optional)","en":"Cleartext password of the service account"},
+  {"names":["-hp","--hex-password"],"value":{"kind":"text","name":"HEXPASSWORD"},"group":"Ticket decryption credentials (optional)","en":"Hex password of the service account"},
+  {"names":["-u","--user"],"value":{"kind":"user","name":"USER"},"group":"Ticket decryption credentials (optional)","en":"Name of the service account"},
+  {"names":["-d","--domain"],"value":{"kind":"domain","name":"DOMAIN"},"group":"Ticket decryption credentials (optional)","en":"FQDN Domain"},
+  {"names":["-s","--salt"],"value":{"kind":"text","name":"SALT"},"group":"Ticket decryption credentials (optional)","en":"Salt for keys calculation (DOMAIN.LOCALSomeuser for users, DOMAIN.LOCALhostsomemachine.domain.local for machines)"},
+  {"names":["--rc4"],"value":{"kind":"text","name":"RC4"},"group":"Ticket decryption credentials (optional)","en":"RC4 KEY (i.e. NT hash)"},
+  {"names":["--aes"],"value":{"kind":"aeskey","name":"HEXKEY"},"group":"Ticket decryption credentials (optional)","en":"AES128 or AES256 key"},
+  {"names":["--asrep-key"],"value":{"kind":"text","name":"HEXKEY"},"group":"PAC Credentials decryption material","en":"AS reply key for PAC Credentials decryption"}
+],
+"args":[
+  {"name":"ticket","kind":"text","en":"Path to ticket.ccache"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

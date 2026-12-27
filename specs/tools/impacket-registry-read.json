@@ -1,0 +1,49 @@
+{
+"schema":1,
+"name":"impacket-registry-read",
+"aliases":["registry-read.py"],
+"category":"ad",
+"en":"Read registry hives offline",
+"es":"Lee hives del registro sin conexión",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"}
+],
+"args":[
+  {"name":"hive","kind":"text","en":"Registry hive to open"}
+],
+"commands":[
+  {"name":"enum_key","en":"Enumerates the subkeys of the specified open registry key",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Registry key"},
+    {"names":["-recursive"],"en":"Recursive search"}
+  ]},
+  {"name":"enum_values","en":"Enumerates the values for the specified open registry key",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Registry key"}
+  ]},
+  {"name":"get_value","en":"Retrieves the data for the specified registry value",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Registry value"}
+  ]},
+  {"name":"get_class","en":"Retrieves the data for the specified registry class",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Registry class name"}
+  ]},
+  {"name":"walk","en":"Walks the registry from the name node down",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Registry class name to start walking down from"}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

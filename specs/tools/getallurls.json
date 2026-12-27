@@ -1,0 +1,43 @@
+{
+"schema":1,
+"name":"getallurls",
+"aliases":["gau"],
+"category":"recon",
+"tags":["urls","archive","passive"],
+"en":"Known URLs of a domain (gau)",
+"es":"URLs conocidas de un dominio (gau)",
+"home":"https://github.com/lc/gau",
+"syntax":"goflag",
+"complete":true,
+"note":"Kali ships 1.x as getallurls; upstream 2.x is `gau`, with two dashes and more flags.",
+"flags":[
+  {"names":["-json","--json"],"en":"JSON output","es":"Salida en JSON"},
+  {"names":["-o","--o"],"value":{"kind":"outfile"},"en":"Output file","es":"Archivo de salida"},
+  {"names":["-p","--proxy"],"value":{"kind":"proxy"},"en":"Proxy","es":"Proxy"},
+  {"names":["-providers","--providers"],"value":{"kind":"enum","list":",","choices":[{"v":"wayback"},{"v":"commoncrawl"},{"v":"otx"},{"v":"urlscan"}]},"en":"Providers","es":"Fuentes"},
+  {"names":["-random-agent"],"en":"Use random user-agent","es":"User-Agent al azar"},
+  {"names":["-retries","--retries"],"value":{"kind":"int","name":"uint","default":"5"},"en":"Retries","es":"Reintentos"},
+  {"names":["-subs","--subs"],"en":"Include subdomains of target domain","es":"Incluye los subdominios"},
+  {"names":["-v","--verbose"],"en":"Verbose output","es":"Salida detallada"},
+  {"names":["-version","--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["--blacklist"],"value":{"kind":"extensions","list":","},"en":"Extensions to leave out (2.x)","es":"Extensiones que excluye (2.x)"},
+  {"names":["--threads"],"value":{"kind":"int"},"en":"Threads (2.x)","es":"Hilos (2.x)"},
+  {"names":["--timeout"],"value":{"kind":"duration"},"en":"Timeout, in seconds (2.x)","es":"Tiempo máximo, en segundos (2.x)"},
+  {"names":["--from"],"value":{"kind":"date"},"en":"From that date, YYYYMM (2.x)","es":"Desde esa fecha, AAAAMM (2.x)"},
+  {"names":["--to"],"value":{"kind":"date"},"en":"Up to that date, YYYYMM (2.x)","es":"Hasta esa fecha, AAAAMM (2.x)"},
+  {"names":["--mc"],"value":{"kind":"status","list":","},"en":"Match these status codes (2.x)","es":"Solo estos códigos (2.x)"},
+  {"names":["--fc"],"value":{"kind":"status","list":","},"en":"Filter these status codes (2.x)","es":"Oculta estos códigos (2.x)"},
+  {"names":["--mt"],"value":{"kind":"text","list":","},"en":"Match these MIME types (2.x)","es":"Solo estos tipos MIME (2.x)"},
+  {"names":["--ft"],"value":{"kind":"text","list":","},"en":"Filter these MIME types (2.x)","es":"Oculta estos tipos MIME (2.x)"},
+  {"names":["--fp"],"en":"Remove the same path with other parameters (2.x)","es":"Quita la misma ruta con otros parámetros (2.x)"},
+  {"names":["--config"],"value":{"kind":"config"},"en":"Configuration file (2.x)","es":"Archivo de configuración (2.x)"}
+],
+"args":[
+  {"name":"domains","kind":"domain","optional":true,"repeat":true,"en":"Domains","es":"Dominios"}
+],
+"templates":[
+  {"id":"gau-params","tags":["recon","urls","params","pipeline"],"es":"URL archivadas con parámetros","en":"Archived URLs with parameters","cmd":"gau --subs --blacklist png,jpg,gif,svg,css,woff,woff2 {domain} | rg '=' | sort -u > {outfile=params.txt}"}
+],
+"source":{"version":"1.0.7","from":["help","docs"],"package":"getallurls","date":"2026-12-26","license":"MIT"},
+"status":"reviewed"
+}

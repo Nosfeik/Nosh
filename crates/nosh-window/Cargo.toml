@@ -1,0 +1,25 @@
+[package]
+name = "nosh-window"
+description = "The window of `nosh config`"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+libc.workspace = true
+memmap2.workspace = true
+nosh-config.workspace = true
+nosh-preview.workspace = true
+nosh-prompt.workspace = true
+swash.workspace = true
+tiny-skia.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+x11rb.workspace = true
+
+[dev-dependencies]
+png.workspace = true

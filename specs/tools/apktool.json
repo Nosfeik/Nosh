@@ -1,0 +1,101 @@
+{
+"schema":1,
+"name":"apktool",
+"aliases":[],
+"category":"mobile",
+"tags":["android","apk","decompile","smali"],
+"en":"Decode and rebuild APKs",
+"es":"Desarma y arma APK",
+"home":"https://apktool.org",
+"syntax":"single",
+"complete":true,
+"note":"2.x (Kali) and 3.x differ: the flags that exist in only one of them say which.",
+"flags":[
+  {"names":["-q","--quiet"],"en":"Suppress normal output","es":"Sin salida"},
+  {"names":["-v","--verbose"],"en":"Verbose output","es":"Salida detallada"},
+  {"names":["-version","--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["-advance","--advanced"],"en":"Show advanced help (2.x)","es":"Muestra la ayuda completa (2.x)"}
+],
+"commands":[
+  {"name":"d","aliases":["decode"],"en":"Decode an APK","es":"Desarma un APK",
+   "flags":[
+    {"names":["-f","--force"],"en":"Delete the destination directory first","es":"Borra el directorio de salida si ya existe"},
+    {"names":["-r","--no-res"],"en":"Do not decode resources","es":"No decodifica los recursos"},
+    {"names":["-s","--no-src"],"en":"Do not decode sources","es":"No decodifica el código"},
+    {"names":["-o","--output"],"value":{"kind":"outdir","default":"apk.out"},"en":"Output directory","es":"Directorio de salida"},
+    {"names":["-p","--frame-path"],"value":{"kind":"dir"},"en":"Directory of the framework files","es":"Directorio de los frameworks"},
+    {"names":["-t","--frame-tag"],"value":{"kind":"text"},"en":"Use framework files with that tag","es":"Usa los frameworks con esa etiqueta"},
+    {"names":["--no-debug-info","-b"],"en":"No debug info in the smali","es":"Sin información de depuración en el smali"},
+    {"names":["--no-assets"],"en":"Do not decode assets","es":"No decodifica los assets"},
+    {"names":["--keep-broken-res","-k"],"en":"Go on even with broken resources","es":"Sigue aunque haya recursos dañados"},
+    {"names":["--match-original","-m"],"en":"Closest to the original; cannot be rebuilt","es":"Lo más parecido al original; no se puede volver a armar"},
+    {"names":["-a","--all-src"],"en":"Decode unknown dex files too (3.x)","es":"Decodifica también los DEX desconocidos (3.x)"},
+    {"names":["-j","--jobs"],"value":{"kind":"int"},"en":"Parallel jobs (3.x)","es":"Trabajos en paralelo (3.x)"},
+    {"names":["-l","--lib"],"value":{"kind":"text"},"repeat":true,"en":"Shared library package:file (3.x)","es":"Biblioteca compartida paquete:archivo (3.x)"},
+    {"names":["--only-manifest"],"en":"Only AndroidManifest.xml (3.x)","es":"Solo el AndroidManifest.xml (3.x)"},
+    {"names":["--res-resolve-mode"],"value":{"kind":"enum","choices":[{"v":"default"},{"v":"greedy"},{"v":"lazy"}]},"en":"How resources are resolved (3.x)","es":"Cómo resuelve los recursos (3.x)"},
+    {"names":["--ignore-raw-values"],"en":"Ignore raw attribute values in XML (3.x)","es":"Ignora los valores en crudo del XML (3.x)"},
+    {"names":["--only-main-classes"],"en":"Only the dex files of the root (2.x)","es":"Solo los DEX de la raíz (2.x)"},
+    {"names":["--force-manifest"],"en":"Decode the manifest even without resources (2.x)","es":"Decodifica el manifest aunque no los recursos (2.x)"},
+    {"names":["-api","--api-level"],"value":{"kind":"int"},"en":"API level of the smali (2.x)","es":"Nivel de API del smali (2.x)"}
+  ],
+   "args":[
+    {"name":"apk","kind":"apk","en":"APK","es":"APK"}
+  ]},
+  {"name":"b","aliases":["build"],"en":"Rebuild an APK","es":"Vuelve a armar un APK",
+   "flags":[
+    {"names":["-f","--force","--force-all"],"en":"Build everything, skip change detection","es":"Arma todo aunque no haya cambios"},
+    {"names":["-o","--output"],"value":{"kind":"outfile","default":"dist/name.apk"},"en":"Output APK","es":"APK de salida"},
+    {"names":["-p","--frame-path"],"value":{"kind":"dir"},"en":"Directory of the framework files","es":"Directorio de los frameworks"},
+    {"names":["--copy-original","-c"],"en":"Copy the original manifest and META-INF","es":"Copia el manifest y META-INF originales"},
+    {"names":["--net-sec-conf","-n"],"en":"Add a generic network security configuration","es":"Agrega un network security config que confía en las CA del usuario"},
+    {"names":["--debuggable","--debug","-d"],"en":"Set android:debuggable to true","es":"Pone android:debuggable en true"},
+    {"names":["--no-crunch","-nc"],"en":"Do not crunch PNG files","es":"No comprime los PNG"},
+    {"names":["--aapt","-a"],"value":{"kind":"binary"},"en":"aapt2 binary","es":"Binario de aapt2"},
+    {"names":["-j","--jobs"],"value":{"kind":"int"},"en":"Parallel jobs (3.x)","es":"Trabajos en paralelo (3.x)"},
+    {"names":["-l","--lib"],"value":{"kind":"text"},"repeat":true,"en":"Shared library package:file (3.x)","es":"Biblioteca compartida paquete:archivo (3.x)"},
+    {"names":["--no-apk"],"en":"Do not repack the APK (3.x)","es":"No arma el APK final (3.x)"},
+    {"names":["--use-aapt2"],"en":"Use aapt2 (2.x)","es":"Usa aapt2 (2.x)"},
+    {"names":["-api","--api-level"],"value":{"kind":"int"},"en":"API level of the smali (2.x)","es":"Nivel de API del smali (2.x)"}
+  ],
+   "args":[
+    {"name":"dir","kind":"dir","en":"Directory of the decoded APK","es":"Directorio del APK desarmado"}
+  ]},
+  {"name":"if","aliases":["install-framework"],"en":"Install a framework","es":"Instala un framework",
+   "flags":[
+    {"names":["-p","--frame-path"],"value":{"kind":"dir"},"en":"Directory of the framework files","es":"Directorio de los frameworks"},
+    {"names":["-t","--frame-tag","--tag"],"value":{"kind":"text"},"en":"Tag of the framework","es":"Etiqueta del framework"}
+  ],
+   "args":[
+    {"name":"apk","kind":"apk","en":"Framework APK","es":"APK del framework"}
+  ]},
+  {"name":"lf","aliases":["list-frameworks"],"en":"List frameworks","es":"Lista los frameworks",
+   "flags":[
+    {"names":["-p","--frame-path"],"value":{"kind":"dir"},"en":"Directory of the framework files","es":"Directorio de los frameworks"},
+    {"names":["-t","--frame-tag"],"value":{"kind":"text"},"en":"Only with that tag (3.x)","es":"Solo con esa etiqueta (3.x)"},
+    {"names":["-a","--all"],"en":"All of them, whatever the tag (3.x)","es":"Todos, sin ver la etiqueta (3.x)"}
+  ]},
+  {"name":"cf","aliases":["clean-frameworks"],"en":"Clean frameworks (3.x)","es":"Borra los frameworks (3.x)",
+   "flags":[
+    {"names":["-p","--frame-path"],"value":{"kind":"dir"},"en":"Directory of the framework files","es":"Directorio de los frameworks"},
+    {"names":["-t","--frame-tag"],"value":{"kind":"text"},"en":"Only with that tag","es":"Solo con esa etiqueta"},
+    {"names":["-a","--all"],"en":"All of them, whatever the tag","es":"Todos, sin ver la etiqueta"}
+  ]},
+  {"name":"empty-framework-dir","en":"Empty the framework directory (2.x)","es":"Vacía el directorio de frameworks (2.x)",
+   "flags":[
+    {"names":["-f","--force"],"en":"Delete the directory","es":"Borra el directorio"},
+    {"names":["-p","--frame-path"],"value":{"kind":"dir"},"en":"Directory of the framework files","es":"Directorio de los frameworks"}
+  ]},
+  {"name":"pr","aliases":["publicize-resources"],"en":"Publicize the resources of an ARSC","es":"Hace públicos los recursos de un ARSC",
+   "args":[
+    {"name":"file","kind":"file","en":"ARSC file","es":"Archivo ARSC"}
+  ]}
+],
+"templates":[
+  {"id":"apktool-d","tags":["android","apk","decompile","smali"],"es":"Desarma un APK","en":"Decode an APK","cmd":"apktool d {apk} -o {outdir=app} -f"},
+  {"id":"apktool-d-manifest","tags":["android","apk","manifest","recon"],"es":"Recursos y manifest, sin smali","en":"Resources and manifest, no smali","cmd":"apktool d {apk} -s -o {outdir=app} -f"},
+  {"id":"apktool-b","tags":["android","apk","rebuild","patching"],"es":"Arma, alinea y firma","en":"Rebuild, align and sign","cmd":"apktool b {dir=app} -o {outfile=nueva.apk} && zipalign -p -f 4 {outfile=nueva.apk} {outfile#firmada=firmada.apk} && apksigner sign --ks {keyfile#keystore=debug.keystore} --ks-pass pass:{password=android} {outfile#firmada=firmada.apk}"}
+],
+"source":{"version":"2.7.0+dfsg","from":["help","source"],"package":"apktool","date":"2026-12-26","license":"Apache-2.0"},
+"status":"reviewed"
+}

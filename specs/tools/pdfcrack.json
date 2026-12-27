@@ -1,0 +1,27 @@
+{
+"schema":1,
+"name":"pdfcrack",
+"aliases":[],
+"category":"cracking",
+"en":"Password of a PDF",
+"es":"Contraseña de un PDF",
+"home":"https://pdfcrack.sourceforge.net",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-b","--bench"],"en":"Perform benchmark and exit"},
+  {"names":["-c","--charset"],"value":{"kind":"text"},"en":"Use the characters in STRING as charset"},
+  {"names":["-w","--wordlist"],"value":{"kind":"wordlist","name":"FILE"},"en":"Use FILE as source of passwords to try"},
+  {"names":["-n","--minpw"],"value":{"kind":"int","name":"INTEGER"},"en":"Skip trying passwords shorter than this"},
+  {"names":["-m","--maxpw"],"value":{"kind":"int","name":"INTEGER"},"en":"Stop when reaching this passwordlength"},
+  {"names":["-l","--loadState"],"value":{"kind":"file","name":"FILE"},"en":"Continue from the state saved in FILENAME"},
+  {"names":["-o","--owner"],"en":"Work with the ownerpassword"},
+  {"names":["-u","--user"],"en":"Work with the userpassword"},
+  {"names":["-p","--password"],"value":{"kind":"password"},"en":"Give userpassword to speed up breaking ownerpassword (implies -o)"},
+  {"names":["-q","--quiet"],"en":"Run quietly"},
+  {"names":["-s","--permutate"],"en":"Try permutating the passwords (currently only supports switching first character to uppercase)"},
+  {"names":["-v","--version"],"en":"Print version and exit"}
+],
+"source":{"version":"0.21","from":["help"],"package":"pdfcrack","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

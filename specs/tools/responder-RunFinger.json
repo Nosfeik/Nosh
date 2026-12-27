@@ -1,0 +1,20 @@
+{
+"schema":1,
+"name":"responder-RunFinger",
+"aliases":[],
+"category":"ad",
+"en":"SMB facts of a network: signing, version, domain",
+"es":"Datos SMB de una red: firma, versión, dominio",
+"home":"https://github.com/lgandx/Responder",
+"syntax":"optparse",
+"complete":true,
+"flags":[
+  {"names":["--version"],"en":"Show program's version number and exit"},
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-i","--ip"],"value":{"kind":"text","name":"10.10.10.224"},"en":"Target IP address or class C"},
+  {"names":["-f","--filename"],"value":{"kind":"file","name":"ips.txt"},"en":"Target file"},
+  {"names":["-t","--timeout"],"value":{"kind":"duration","name":"0.9","default":"2"},"en":"Timeout for all connections. Use this option to fine tune Runfinger"}
+],
+"source":{"version":"3.2.2.0","from":["parser"],"package":"responder","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

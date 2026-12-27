@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"steghide",
+"aliases":[],
+"category":"forensics",
+"en":"Hide and extract data in images and audio",
+"es":"Esconde y saca datos de imágenes y audio",
+"home":"https://steghide.sourceforge.net",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-ef","--embedfile"],"value":{"kind":"file","name":"filename"},"en":"Select file to be embedded"},
+  {"names":["-cf","--coverfile"],"value":{"kind":"file","name":"filename"},"en":"Embed into the file <filename>"},
+  {"names":["-p","--passphrase"],"value":{"kind":"text","name":"passphrase"},"en":"Use <passphrase> to get info about embedded data"},
+  {"names":["-sf","--stegofile"],"value":{"kind":"file","name":"filename"},"en":"Write result to <filename> instead of cover-file"},
+  {"names":["-e","--encryption"],"value":{"kind":"text"},"en":"Specify an encryption algorithm and/or mode"},
+  {"names":["-z","--compress"],"value":{"kind":"text","name":"l"},"en":"Using level <l> (1 best speed...9 best compression)"},
+  {"names":["-Z","--dontcompress"],"en":"Do not compress data before embedding"},
+  {"names":["-K","--nochecksum"],"en":"Do not embed crc32 checksum of embedded data"},
+  {"names":["-N","--dontembedname"],"en":"Do not embed the name of the original file"},
+  {"names":["-f","--force"],"en":"Overwrite existing files"},
+  {"names":["-q","--quiet"],"en":"Suppress information messages"},
+  {"names":["-v","--verbose"],"en":"Display detailed information"},
+  {"names":["-xf","--extractfile"],"value":{"kind":"file","name":"filename"},"en":"Write the extracted data to <filename>"}
+],
+"source":{"version":"0.5.1+git20240220","from":["help"],"package":"steghide","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

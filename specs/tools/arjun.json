@@ -1,0 +1,40 @@
+{
+"schema":1,
+"name":"arjun",
+"aliases":[],
+"category":"web",
+"tags":["params","discovery"],
+"en":"HTTP parameter discovery",
+"es":"Descubre parámetros HTTP",
+"home":"https://github.com/s0md3v/Arjun",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show the help","es":"Muestra la ayuda"},
+  {"names":["-u"],"value":{"kind":"url","name":"url"},"en":"Target URL","es":"URL objetivo"},
+  {"names":["-oJ","-o"],"value":{"kind":"outfile","name":"json_file"},"en":"JSON output file","es":"Resultados en JSON"},
+  {"names":["-oT"],"value":{"kind":"outfile","name":"text_file"},"en":"Text output file","es":"Resultados en texto"},
+  {"names":["-oB"],"value":{"kind":"hostport","name":"burp_proxy","optional":true,"default":"127.0.0.1:8080"},"en":"Send the results to Burp","es":"Manda los resultados a Burp"},
+  {"names":["-d"],"value":{"kind":"duration","name":"delay","default":"0"},"en":"Delay between requests in seconds","es":"Segundos entre peticiones"},
+  {"names":["-t"],"value":{"kind":"int","name":"threads","default":"5"},"en":"Number of concurrent threads","es":"Hilos"},
+  {"names":["-w"],"value":{"kind":"wordlist","purpose":"params","name":"wordlist","default":"/usr/lib/python3/dist-packages/arjun/db/large.txt"},"en":"Wordlist, or small, medium, large","es":"Wordlist, o small, medium, large"},
+  {"names":["-m"],"value":{"kind":"enum","choices":[{"v":"GET"},{"v":"POST"},{"v":"XML"},{"v":"JSON"}]},"en":"Request method to use: GET/POST/XML/JSON","es":"Método con que prueba"},
+  {"names":["-i"],"value":{"kind":"request","name":"import_file","optional":true,"or":["targetlist"]},"en":"Targets from a file: URLs, Burp or raw request","es":"Objetivos de un archivo: URL, Burp o petición en crudo"},
+  {"names":["-T"],"value":{"kind":"duration","name":"timeout","default":"15"},"en":"Timeout per request, in seconds","es":"Tiempo máximo por petición, en segundos"},
+  {"names":["-c"],"value":{"kind":"int","name":"chunks","default":"250"},"en":"Parameters sent per request","es":"Parámetros que manda por petición"},
+  {"names":["-q"],"en":"Quiet mode","es":"Sin salida"},
+  {"names":["--rate-limit"],"value":{"kind":"int","name":"rate_limit","default":"9999"},"en":"Requests per second","es":"Peticiones por segundo"},
+  {"names":["--headers"],"value":{"kind":"header","name":"headers","optional":true},"en":"Headers, separated by a new line","es":"Headers, separados por salto de línea"},
+  {"names":["--passive"],"value":{"kind":"domain","name":"passive","optional":true},"en":"Collect names from passive sources","es":"Junta nombres de fuentes pasivas"},
+  {"names":["--stable"],"en":"Prefer stability over speed","es":"Más lento y confiable"},
+  {"names":["--include"],"value":{"kind":"body","name":"include"},"en":"Include this data in every request","es":"Datos que van en todas las peticiones"},
+  {"names":["--disable-redirects"],"en":"Do not follow redirects","es":"No sigue redirecciones"},
+  {"names":["--casing"],"value":{"kind":"text","name":"casing"},"en":"Casing of the names: like_this, likeThis","es":"Estilo de los nombres: like_this, likeThis"}
+],
+"templates":[
+  {"id":"arjun-get","tags":["web","params","hidden"],"es":"Parámetros ocultos por GET","en":"Hidden GET parameters","cmd":"arjun -u {url} -oJ {outfile=params.json}"},
+  {"id":"arjun-json","tags":["web","api","params","json"],"es":"Parámetros de un cuerpo JSON","en":"Parameters of a JSON body","cmd":"arjun -u {url} -m JSON --headers 'Authorization: Bearer {token}'"}
+],
+"source":{"version":"2.2.7","from":["parser"],"package":"arjun","date":"2026-12-26","license":"AGPL-3.0"},
+"status":"reviewed"
+}

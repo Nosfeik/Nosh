@@ -1,0 +1,32 @@
+{
+"schema":1,
+"name":"checksec",
+"aliases":[],
+"category":"reverse",
+"en":"Protections of a binary",
+"es":"Protecciones de un binario",
+"home":"https://github.com/slimm609/checksec",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["--file"],"value":{"kind":"enum","choices":[{"v":"file"}]}},
+  {"names":["--dir"],"value":{"kind":"enum","choices":[{"v":"directory"}]}},
+  {"names":["--listfile"],"value":{"kind":"enum","choices":[{"v":"text file with one file per line"}]}},
+  {"names":["--proc"],"value":{"kind":"enum","choices":[{"v":"process name"}]}},
+  {"names":["--proc-all"]},
+  {"names":["--proc-libs"],"value":{"kind":"enum","choices":[{"v":"process ID"}]}},
+  {"names":["--kernel"],"value":{"kind":"text","name":"kconfig","optional":true}},
+  {"names":["--fortify-file"],"value":{"kind":"enum","choices":[{"v":"executable-file"}]}},
+  {"names":["--fortify-proc"],"value":{"kind":"enum","choices":[{"v":"process ID"}]}},
+  {"names":["--version"]},
+  {"names":["--help"]},
+  {"names":["--update","--upgrade"]},
+  {"names":["--debug"]},
+  {"names":["--verbose"]},
+  {"names":["--format"],"value":{"kind":"enum","choices":[{"v":"cli"},{"v":"csv"},{"v":"xml"},{"v":"json"}]}},
+  {"names":["--output"],"value":{"kind":"enum","choices":[{"v":"cli"},{"v":"csv"},{"v":"xml"},{"v":"json"}]}},
+  {"names":["--extended"]}
+],
+"source":{"version":"2.6.0","from":["help"],"package":"checksec","date":"2026-12-26","license":"BSD-3-Clause"},
+"status":"generated"
+}

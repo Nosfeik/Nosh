@@ -1,0 +1,33 @@
+{
+"schema":1,
+"name":"ligolo-proxy",
+"aliases":[],
+"category":"tunnel",
+"en":"Attacker side of Ligolo-ng",
+"es":"Lado del atacante de Ligolo-ng",
+"home":"https://github.com/nicocha30/ligolo-ng",
+"syntax":"goflag",
+"complete":true,
+"flags":[
+  {"names":["-allow-domains"],"value":{"kind":"text","list":","},"en":"Autocert authorised domains, if empty, allow all domains, multiple domains should be comma-separated"},
+  {"names":["-api-laddr"],"value":{"kind":"text","default":"127.0.0.1:8080"},"en":"API server listening address"},
+  {"names":["-autocert"],"en":"Automatically request letsencrypt certificates, requires port 80 to be accessible"},
+  {"names":["-certfile"],"value":{"kind":"cert","default":"certs/cert.pem"},"en":"TLS server certificate"},
+  {"names":["-config"],"value":{"kind":"config"},"en":"The config file to use"},
+  {"names":["-cpuprofile"],"value":{"kind":"outfile","name":"file"},"en":"Write cpu profile to file"},
+  {"names":["-daemon"],"en":"Run as daemon mode (no CLI)"},
+  {"names":["-history"],"value":{"kind":"file"},"en":"Readline history file"},
+  {"names":["-keyfile"],"value":{"kind":"keyfile","default":"certs/key.pem"},"en":"TLS server key"},
+  {"names":["-laddr"],"value":{"kind":"text","default":"0.0.0.0:11601"},"en":"Listening address (prefix with http(s):// for websocket)"},
+  {"names":["-max-inflight"],"value":{"kind":"int","default":"4096"},"en":"Maximum number of in-flight TCP connection requests per tunnel"},
+  {"names":["-memprofile"],"value":{"kind":"outfile","name":"file"},"en":"Write memory profile to file"},
+  {"names":["-nobanner"],"en":"Don't show banner on startup"},
+  {"names":["-selfcert"],"en":"Dynamically generate self-signed certificates"},
+  {"names":["-selfcert-cache"],"value":{"kind":"dir"},"en":"Directory used to cache self-signed certificates"},
+  {"names":["-selfcert-domain"],"value":{"kind":"text","default":"ligolo"},"en":"The selfcert TLS domain to use"},
+  {"names":["-v"],"en":"Enable verbose mode"},
+  {"names":["-version"],"en":"Show the current version"}
+],
+"source":{"version":"0.9.2","from":["help"],"package":"ligolo-ng","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

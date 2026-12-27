@@ -1,0 +1,39 @@
+{
+"schema":1,
+"name":"impacket-ticketer",
+"aliases":["ticketer.py"],
+"category":"ad",
+"en":"Golden and silver tickets",
+"es":"Golden y silver tickets",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-spn"],"value":{"kind":"spn","name":"spn"},"en":"SPN (service/server) of the target service the silver ticket will be generated for. if omitted, golden ticket will be created"},
+  {"names":["-request"],"en":"Requests ticket to domain and clones it changing only the supplied information. It requires specifying -user"},
+  {"names":["-domain"],"value":{"kind":"domain","name":"domain"},"required":true,"en":"The fully qualified domain name (e.g. contoso.com)"},
+  {"names":["-domain-sid"],"value":{"kind":"sid","name":"domain_sid"},"required":true,"en":"Domain SID of the target domain the ticker will be generated for"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"en":"AES key used for signing the ticket (128 or 256 bits)"},
+  {"names":["-nthash"],"value":{"kind":"nthash","name":"nthash"},"en":"NT hash used for signing the ticket"},
+  {"names":["-keytab"],"value":{"kind":"file","name":"keytab"},"en":"Read keys for SPN from keytab file (silver ticket only)"},
+  {"names":["-groups"],"value":{"kind":"group","name":"groups","list":",","default":"513, 512, 520, 518, 519"},"en":"Comma separated list of groups user will belong to"},
+  {"names":["-user-id"],"value":{"kind":"text","name":"user_id","default":"500"},"en":"User id for the user the ticket will be created for"},
+  {"names":["-extra-sid"],"value":{"kind":"text","name":"extra_sid","list":","},"en":"Comma separated list of ExtraSids to be included inside the ticket's PAC"},
+  {"names":["-extra-pac"],"en":"Populate your ticket with extra PAC (UPN_DNS)"},
+  {"names":["-old-pac"],"en":"Use the old PAC structure to create your ticket (exclude PAC_ATTRIBUTES_INFO and PAC_REQUESTOR"},
+  {"names":["-duration"],"value":{"kind":"duration","name":"duration","default":"87600"},"en":"Amount of hours till the ticket expires. Ignored with -request, which preserves the KDC-issued lifetime"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-user"],"value":{"kind":"user","name":"user"},"group":"authentication","en":"Domain/username to be used if -request is chosen (it can be different from domain/username"},
+  {"names":["-password"],"value":{"kind":"password","name":"password"},"group":"authentication","en":"Password for domain/username"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication","en":"IP Address of the domain controller"},
+  {"names":["-impersonate"],"value":{"kind":"text","name":"impersonate"},"en":"Sapphire ticket. target username that will be impersonated (through S4U2Self+U2U) for querying the ST and extracting the PAC"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"Username for the newly created ticket"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

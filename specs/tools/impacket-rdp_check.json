@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"impacket-rdp_check",
+"aliases":["rdp_check.py"],
+"category":"ad",
+"en":"Test RDP credentials",
+"es":"Prueba credenciales RDP",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-6","--ipv6"],"en":"Test on IPv6"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

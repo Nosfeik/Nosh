@@ -1,0 +1,17 @@
+{
+"schema":1,
+"name":"netexec",
+"aliases":["nxc"],
+"category":"ad",
+"en":"Test credentials and enumerate Windows networks",
+"es":"Prueba credenciales y enumera redes Windows",
+"home":"https://github.com/Pennyw0rth/NetExec",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["--debug"]},
+  {"names":["--verbose"]}
+],
+"source":{"version":"1.5.1","from":["parser"],"package":"netexec","date":"2026-12-26","license":"BSD-2-Clause"},
+"status":"generated"
+}

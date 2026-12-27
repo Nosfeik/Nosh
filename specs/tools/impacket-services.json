@@ -1,0 +1,77 @@
+{
+"schema":1,
+"name":"impacket-services",
+"aliases":["services.py"],
+"category":"ad",
+"en":"Remote Windows services",
+"es":"Servicios de Windows a distancia",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"connection","en":"IP Address of the domain controller"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"group":"connection","en":"IP Address of the target machine"},
+  {"names":["-port"],"value":{"kind":"enum","optional":true,"default":"445","choices":[{"v":"139"},{"v":"445"}]},"group":"connection","en":"Destination port to connect to SMB Server"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"}
+],
+"commands":[
+  {"name":"start","en":"Starts the service",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Service name"}
+  ]},
+  {"name":"stop","en":"Stops the service",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Service name"}
+  ]},
+  {"name":"delete","en":"Deletes the service",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Service name"}
+  ]},
+  {"name":"status","en":"Returns service status",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Service name"}
+  ]},
+  {"name":"config","en":"Returns service configuration",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Service name"}
+  ]},
+  {"name":"list","en":"List available services",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ]},
+  {"name":"create","en":"Create a service",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Service name"},
+    {"names":["-display"],"value":{"kind":"text","name":"display"},"required":true,"en":"Display name"},
+    {"names":["-path"],"value":{"kind":"file","name":"path"},"required":true,"en":"Binary path"}
+  ]},
+  {"name":"change","en":"Change a service configuration",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Service name"},
+    {"names":["-display"],"value":{"kind":"text","name":"display"},"en":"Display name"},
+    {"names":["-path"],"value":{"kind":"file","name":"path"},"en":"Binary path"},
+    {"names":["-service_type"],"value":{"kind":"text","name":"service_type"},"en":"Service type"},
+    {"names":["-start_type"],"value":{"kind":"text","name":"start_type"},"en":"Service start type"},
+    {"names":["-start_name"],"value":{"kind":"text","name":"start_name"},"en":"String that specifies the name of the account under which the service should run"},
+    {"names":["-password"],"value":{"kind":"password","name":"password"},"en":"String that contains the password of the account whose name was specified by the start_name parameter"}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

@@ -1,0 +1,29 @@
+{
+"schema":1,
+"name":"impacket-GetADComputers",
+"aliases":["GetADComputers.py"],
+"category":"ad",
+"en":"List the domain's computers",
+"es":"Lista los equipos del dominio",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-user"],"value":{"kind":"user","name":"username"},"en":"Requests data for specific user"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-resolveIP"],"en":"Tries to resolve the IP address of computer objects, by performing the nslookup on the DC"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"connection","en":"IP Address of the domain controller"},
+  {"names":["-dc-host"],"value":{"kind":"dc","name":"hostname"},"group":"connection","en":"Hostname of the domain controller to use"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"Domain[/username[:password]]"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

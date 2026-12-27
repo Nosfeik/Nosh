@@ -1,0 +1,42 @@
+{
+"schema":1,
+"name":"xsstrike",
+"aliases":[],
+"category":"web",
+"tags":["xss"],
+"en":"XSS scanner",
+"es":"Escáner de XSS",
+"home":"https://github.com/s0md3v/XSStrike",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show the help","es":"Muestra la ayuda"},
+  {"names":["-u","--url"],"value":{"kind":"url","name":"target"},"en":"URL","es":"URL"},
+  {"names":["--data"],"value":{"kind":"body","name":"paramData"},"en":"POST data","es":"Cuerpo del POST"},
+  {"names":["-e","--encode"],"value":{"kind":"enum","choices":[{"v":"base64"}]},"en":"Encode payloads","es":"Codifica los payloads"},
+  {"names":["--fuzzer"],"en":"Test filters and WAF only","es":"Solo prueba filtros y WAF"},
+  {"names":["--update"],"en":"Update XSStrike","es":"Actualiza XSStrike"},
+  {"names":["--timeout"],"value":{"kind":"duration","name":"timeout","default":"10"},"en":"Timeout per request","es":"Tiempo máximo por petición"},
+  {"names":["--proxy"],"en":"Use the proxies of the configuration","es":"Usa los proxies de la configuración"},
+  {"names":["--crawl"],"en":"Crawl the site","es":"Recorre el sitio"},
+  {"names":["--json"],"en":"Treat the POST data as JSON","es":"El cuerpo es JSON"},
+  {"names":["--path"],"en":"Inject in the path","es":"Prueba en la ruta"},
+  {"names":["--seeds"],"value":{"kind":"targetlist","name":"args_seeds"},"en":"URLs to start crawling","es":"URL para empezar a recorrer"},
+  {"names":["-f","--file"],"value":{"kind":"file","name":"args_file"},"en":"Payloads from a file","es":"Payloads de un archivo"},
+  {"names":["-l","--level"],"value":{"kind":"int","name":"level","default":"2"},"en":"Crawling depth","es":"Profundidad del recorrido"},
+  {"names":["--headers"],"value":{"kind":"header","name":"add_headers","optional":true},"en":"Headers","es":"Headers"},
+  {"names":["-t","--threads"],"value":{"kind":"int","name":"threadCount","default":"10"},"en":"Threads","es":"Hilos"},
+  {"names":["-d","--delay"],"value":{"kind":"duration","name":"delay","default":"0"},"en":"Delay between requests","es":"Espera entre peticiones"},
+  {"names":["--skip"],"en":"Don't ask to continue","es":"No pregunta si sigue"},
+  {"names":["--skip-dom"],"en":"Skip the DOM check","es":"No revisa DOM XSS"},
+  {"names":["--blind"],"en":"Inject blind XSS payloads while crawling","es":"Manda payloads de blind XSS al recorrer"},
+  {"names":["--console-log-level"],"value":{"kind":"enum","default":"INFO","choices":[{"v":"DEBUG"},{"v":"INFO"},{"v":"RUN"},{"v":"GOOD"},{"v":"WARNING"},{"v":"ERROR"},{"v":"CRITICAL"},{"v":"VULN"}]},"en":"Console log level","es":"Nivel del log en pantalla"},
+  {"names":["--file-log-level"],"value":{"kind":"enum","choices":[{"v":"DEBUG"},{"v":"INFO"},{"v":"RUN"},{"v":"GOOD"},{"v":"WARNING"},{"v":"ERROR"},{"v":"CRITICAL"},{"v":"VULN"}]},"en":"File log level","es":"Nivel del log en el archivo"},
+  {"names":["--log-file"],"value":{"kind":"outfile","name":"log_file","default":"xsstrike.log"},"en":"Log file","es":"Archivo de log"}
+],
+"templates":[
+  {"id":"xsstrike-url","tags":["web","xss"],"es":"XSS en una URL con parámetros","en":"XSS in a URL with parameters","cmd":"xsstrike -u '{url}'"}
+],
+"source":{"version":"3.1.6","from":["parser"],"package":"xsstrike","date":"2026-12-26","license":"GPL-3.0"},
+"status":"reviewed"
+}

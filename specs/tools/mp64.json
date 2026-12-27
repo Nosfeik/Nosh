@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"mp64",
+"aliases":["mp32"],
+"category":"cracking",
+"en":"Candidates from a mask (maskprocessor)",
+"es":"Candidatos desde una máscara (maskprocessor)",
+"home":"https://github.com/hashcat/maskprocessor",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-V","--version"],"en":"Print version"},
+  {"names":["-h","--help"],"en":"Print help"},
+  {"names":["-i","--increment"],"value":{"kind":"text","name":"NUM:NUM"},"en":"Enable increment mode. 1st NUM=start, 2nd NUM=stop Example: -i 4:8 searches lengths 4-8 (inclusive)"},
+  {"names":["--combinations"],"en":"Calculate number of combinations"},
+  {"names":["--hex-charset"],"en":"Assume charset is given in hex","es":"Los juegos de caracteres van en hexadecimal"},
+  {"names":["-q","--seq-max"],"value":{"kind":"int","name":"NUM"},"en":"Maximum number of multiple sequential characters"},
+  {"names":["-r","--occurrence-max"],"value":{"kind":"int","name":"NUM"},"en":"Maximum number of occurrence of a character"},
+  {"names":["-s","--start-at"],"value":{"kind":"text","name":"WORD"},"en":"Start at specific position"},
+  {"names":["-l","--stop-at"],"value":{"kind":"text","name":"WORD"},"en":"Stop at specific position"},
+  {"names":["-o","--output-file"],"value":{"kind":"outfile","name":"FILE"},"en":"Output-file"},
+  {"names":["-1","--custom-charset1","-3","--custom-charset3"],"value":{"kind":"text","name":"CS"},"en":"User-defineable charsets"},
+  {"names":["-2","--custom-charset2"],"value":{"kind":"text","name":"CS"},"en":"Example:"},
+  {"names":["-4","--custom-charset4"],"value":{"kind":"text","name":"CS"},"en":"Sets charset ?1 to 0123456789abcdef"}
+],
+"source":{"version":"0.73+git20170609.1708898","from":["help"],"package":"maskprocessor","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

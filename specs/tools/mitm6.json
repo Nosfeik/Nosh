@@ -1,0 +1,30 @@
+{
+"schema":1,
+"name":"mitm6",
+"aliases":[],
+"category":"ad",
+"en":"IPv6 DNS takeover on Windows networks",
+"es":"DNS falso por IPv6 en redes Windows",
+"home":"https://github.com/dirkjanm/mitm6",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-i","--interface"],"value":{"kind":"interface","name":"INTERFACE","default":"autodetect"},"en":"Interface to use"},
+  {"names":["-l","--localdomain"],"value":{"kind":"text","name":"LOCALDOMAIN","default":"use first DNS domain"},"en":"Domain name to use as DNS search domain"},
+  {"names":["-4","--ipv4"],"value":{"kind":"text","name":"ADDRESS","default":"autodetect"},"en":"IPv4 address to send packets from"},
+  {"names":["-6","--ipv6"],"value":{"kind":"text","name":"ADDRESS","default":"autodetect"},"en":"IPv6 link-local address to send packets from"},
+  {"names":["-m","--mac"],"value":{"kind":"mac","name":"ADDRESS","default":"mac of selected interface"},"en":"Custom mac address - probably breaks stuff"},
+  {"names":["-a","--no-ra"],"en":"Do not advertise ourselves (useful for networks which detect rogue Router Advertisements)"},
+  {"names":["-r","--relay"],"value":{"kind":"target","name":"TARGET"},"en":"Authentication relay target, will be used as fake DNS server hostname to trigger Kerberos auth"},
+  {"names":["-v","--verbose"],"en":"Show verbose information"},
+  {"names":["--debug"],"en":"Show debug information"},
+  {"names":["-d","--domain"],"value":{"kind":"domain","name":"DOMAIN"},"repeat":true,"group":"Filtering options","en":"Domain name to filter DNS queries on (Allowlist principle, multiple can be specified.)"},
+  {"names":["-b","--blocklist","--blacklist"],"value":{"kind":"domain","name":"DOMAIN"},"repeat":true,"group":"Filtering options","en":"Domain name to filter DNS queries on (Blocklist principle, multiple can be specified.)"},
+  {"names":["-hw","-ha","--host-allowlist","--host-whitelist"],"value":{"kind":"domain","name":"DOMAIN"},"repeat":true,"group":"Filtering options","en":"Hostname (FQDN) to filter DHCPv6 queries on (Allowlist principle, multiple can be specified.)"},
+  {"names":["-hb","--host-blocklist","--host-blacklist"],"value":{"kind":"domain","name":"DOMAIN"},"repeat":true,"group":"Filtering options","en":"Hostname (FQDN) to filter DHCPv6 queries on (Blocklist principle, multiple can be specified.)"},
+  {"names":["--ignore-nofqdn"],"group":"Filtering options","en":"Ignore DHCPv6 queries that do not contain the Fully Qualified Domain Name (FQDN) option"}
+],
+"source":{"version":"0.3.0","from":["parser"],"package":"mitm6","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

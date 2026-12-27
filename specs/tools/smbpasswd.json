@@ -1,0 +1,32 @@
+{
+"schema":1,
+"name":"smbpasswd",
+"aliases":[],
+"category":"ad",
+"en":"Change an SMB password",
+"es":"Cambia una contraseña SMB",
+"home":"https://www.samba.org",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-L"],"group":"When run by root","en":"Local mode (must be first option)"},
+  {"names":["-h"],"group":"When run by root","en":"Print this usage message"},
+  {"names":["-s"],"group":"When run by root","en":"Use stdin for password prompt"},
+  {"names":["-c"],"value":{"kind":"file","name":"smb.conf file"},"group":"When run by root","en":"Use the given path to the smb.conf file"},
+  {"names":["-D"],"value":{"kind":"text","name":"LEVEL"},"group":"When run by root","en":"Debug level"},
+  {"names":["-r"],"value":{"kind":"text","name":"MACHINE"},"group":"When run by root","en":"Remote machine"},
+  {"names":["-U"],"value":{"kind":"user","name":"USER"},"group":"When run by root","en":"Remote username (e.g. SAM/user)"},
+  {"names":["-a"],"group":"When run by root","en":"Add user"},
+  {"names":["-d"],"group":"When run by root","en":"Disable user"},
+  {"names":["-e"],"group":"When run by root","en":"Enable user"},
+  {"names":["-i"],"group":"When run by root","en":"Interdomain trust account"},
+  {"names":["-m"],"group":"When run by root","en":"Machine trust account"},
+  {"names":["-n"],"group":"When run by root","en":"Set no password"},
+  {"names":["-W"],"group":"When run by root","en":"Use stdin ldap admin password"},
+  {"names":["-w"],"value":{"kind":"password","name":"PASSWORD"},"group":"When run by root","en":"Ldap admin password"},
+  {"names":["-x"],"group":"When run by root","en":"Delete user"},
+  {"names":["-R"],"value":{"kind":"text","name":"ORDER"},"group":"When run by root","en":"Name resolve order"}
+],
+"source":{"version":"4.25.4+dfsg","from":["help"],"package":"samba-common-bin","date":"2026-12-26","license":"GPL-3.0-or-later"},
+"status":"generated"
+}

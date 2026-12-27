@@ -1,0 +1,24 @@
+{
+"schema":1,
+"name":"hashid",
+"aliases":[],
+"category":"cracking",
+"en":"Identify the type of a hash",
+"es":"Identifica el tipo de un hash",
+"home":"https://github.com/psypanda/hashID",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-e","--extended"],"en":"List all possible hash algorithms including salted passwords"},
+  {"names":["-m","--mode"],"en":"Show corresponding Hashcat mode in output"},
+  {"names":["-j","--john"],"en":"Show corresponding JohnTheRipper format in output"},
+  {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"FILE"},"en":"Write output to file"},
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["--version"],"en":"Show program's version number and exit"}
+],
+"args":[
+  {"name":"INPUT","kind":"text","optional":true,"repeat":true,"en":"Input to analyze"}
+],
+"source":{"version":"3.1.4","from":["parser"],"package":"hashid","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

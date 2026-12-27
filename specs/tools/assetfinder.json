@@ -1,0 +1,16 @@
+{
+"schema":1,
+"name":"assetfinder",
+"aliases":[],
+"category":"recon",
+"en":"Related domains and subdomains",
+"es":"Dominios y subdominios relacionados",
+"home":"https://github.com/tomnomnom/assetfinder",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-subs-only"],"en":"Only include subdomains of search domain"}
+],
+"source":{"version":"0.1.1-1","from":["help"],"package":"assetfinder","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"addspn",
+"aliases":[],
+"category":"ad",
+"en":"Add SPNs over LDAP",
+"es":"Agrega SPN por LDAP",
+"home":"https://github.com/dirkjanm/krbrelayx",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"group":"Main options","en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-u","--user"],"value":{"kind":"user","name":"USERNAME"},"group":"Main options","en":"DOMAIN\\username for authentication"},
+  {"names":["-p","--password"],"value":{"kind":"password","name":"PASSWORD"},"group":"Main options","en":"Password or LM:NTLM hash, will prompt if not specified"},
+  {"names":["-t","--target"],"value":{"kind":"target","name":"TARGET"},"group":"Main options","en":"Computername or username to target (FQDN or COMPUTER$ name, if unspecified user with -u is target)"},
+  {"names":["-T","--target-type"],"value":{"kind":"enum","default":"auto","choices":[{"v":"samname"},{"v":"hostname"},{"v":"auto"}]},"group":"Main options","en":"Target type (samname or hostname) If unspecified, will assume it's a hostname if there is a . in the name and a SAM name otherwise"},
+  {"names":["-s","--spn"],"value":{"kind":"spn","name":"SPN"},"group":"Main options","en":"servicePrincipalName to add (for example: http/host.domain.local or cifs/host.domain.local)"},
+  {"names":["-r","--remove"],"group":"Main options","en":"Remove the SPN instead of add it"},
+  {"names":["-c","--clear"],"group":"Main options","en":"Clear, i.e. remove all SPNs"},
+  {"names":["-q","--query"],"group":"Main options","en":"Show the current target SPNs instead of modifying anything"},
+  {"names":["-a","--additional"],"group":"Main options","en":"Add the SPN via the msDS-AdditionalDnsHostName attribute"},
+  {"names":["-k","--kerberos"],"group":"Main options","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"Main options","en":"IP Address of the domain controller"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"Main options","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"}
+],
+"args":[
+  {"name":"HOSTNAME","kind":"host","en":"Hostname/ip or ldap://host:port connection string to connect to"}
+],
+"source":{"version":"0.0~git20261023.dd22943","from":["parser"],"package":"krbrelayx","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

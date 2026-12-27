@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"dig",
+"aliases":[],
+"category":"recon",
+"en":"DNS lookup",
+"es":"Consulta DNS",
+"home":"https://www.isc.org/bind/",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-4"],"en":"(use IPv4 query transport only)"},
+  {"names":["-6"],"en":"(use IPv6 query transport only)"},
+  {"names":["-b"],"value":{"kind":"text"},"en":"(bind to source address/port)"},
+  {"names":["-c"],"value":{"kind":"text","name":"class"},"en":"(specify query class)"},
+  {"names":["-f"],"value":{"kind":"file","name":"filename"},"en":"(batch mode)"},
+  {"names":["-k"],"value":{"kind":"file","name":"keyfile"},"en":"(specify tsig key file)"},
+  {"names":["-m"],"en":"(enable memory usage debugging)"},
+  {"names":["-p"],"value":{"kind":"port","name":"port"},"en":"(specify port number)"},
+  {"names":["-q"],"value":{"kind":"text","name":"name"},"en":"(specify query name)"},
+  {"names":["-r"],"en":"(do not read ~/.digrc)"},
+  {"names":["-t"],"value":{"kind":"text","name":"type"},"en":"(specify query type)"},
+  {"names":["-u"],"en":"(display times in usec instead of msec)"},
+  {"names":["-x"],"value":{"kind":"text","name":"dot-notation"},"en":"(shortcut for reverse lookups)"},
+  {"names":["-y"],"value":{"kind":"text","name":"hmac:","optional":true},"en":"Name:key (specify named base64 tsig key)"},
+  {"names":["-h"],"en":"(print help and exit)"},
+  {"names":["-v"],"en":"(print version and exit)"}
+],
+"source":{"version":"9.20.31","from":["help"],"package":"bind9-dnsutils","date":"2026-12-26","license":"MPL-2.0"},
+"status":"generated"
+}

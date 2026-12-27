@@ -1,0 +1,37 @@
+{
+"schema":1,
+"name":"crowbar",
+"aliases":[],
+"category":"cracking",
+"en":"Brute force RDP, SSH keys, VNC and OpenVPN",
+"es":"Fuerza bruta de RDP, llaves SSH, VNC y OpenVPN",
+"home":"https://github.com/galkan/crowbar",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-b","--brute"],"value":{"kind":"enum","choices":[{"v":"openvpn"},{"v":"rdp"},{"v":"sshkey"},{"v":"vnckey"}]},"required":true,"en":"Target service"},
+  {"names":["-s","--server"],"value":{"kind":"host","name":"server"},"en":"Static target"},
+  {"names":["-S","--serverfile"],"value":{"kind":"outfile","name":"server_file"},"en":"Multiple targets stored in a file"},
+  {"names":["-u","--username"],"value":{"kind":"user","name":"username","nargs":"+"},"en":"Static name to login with"},
+  {"names":["-U","--usernamefile"],"value":{"kind":"outfile","name":"username_file"},"en":"Multiple names to login with, stored in a file"},
+  {"names":["-n","--number"],"value":{"kind":"int","name":"thread","default":"5"},"en":"Number of threads to be active at once"},
+  {"names":["-l","--log"],"value":{"kind":"file","name":"FILE","default":"crowbar.log"},"en":"Log file (only write attempts)"},
+  {"names":["-o","--output"],"value":{"kind":"outfile","name":"FILE","default":"crowbar.out"},"en":"Output file (write everything else)"},
+  {"names":["-c","--passwd"],"value":{"kind":"password","name":"passwd"},"en":"Static password to login with"},
+  {"names":["-C","--passwdfile"],"value":{"kind":"outfile","name":"FILE"},"en":"Multiple passwords to login with, stored in a file"},
+  {"names":["-t","--timeout"],"value":{"kind":"duration","name":"timeout","default":"10"},"en":"[SSH] How long to wait for each thread (seconds)"},
+  {"names":["-p","--port"],"value":{"kind":"port","name":"port"},"en":"Alter the port if the service is not using the default value"},
+  {"names":["-k","--keyfile"],"value":{"kind":"keyfile","name":"key_file"},"en":"[SSH/VNC] (Private) Key file or folder containing multiple files"},
+  {"names":["-m","--config"],"value":{"kind":"config","name":"config"},"en":"[OpenVPN] Configuration file"},
+  {"names":["-d","--discover"],"en":"Port scan before attacking open ports"},
+  {"names":["-v","--verbose"],"repeat":true,"en":"Enable verbose output (-vv for more)"},
+  {"names":["-D","--debug"],"en":"Enable debug mode"},
+  {"names":["-q","--quiet"],"en":"Only display successful logins"}
+],
+"args":[
+  {"name":"options","kind":"text","optional":true,"repeat":true}
+],
+"source":{"version":"4.2","from":["parser"],"package":"crowbar","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"impacket-rbcd",
+"aliases":["rbcd.py"],
+"category":"ad",
+"en":"Resource-based constrained delegation",
+"es":"Delegación restringida basada en recursos",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-delegate-to"],"value":{"kind":"text","name":"delegate_to"},"required":true,"en":"Target account the DACL is to be read/edited/etc"},
+  {"names":["-delegate-from"],"value":{"kind":"text","name":"delegate_from"},"en":"Attacker controlled account to write on the rbcd property of -delegate-to (only when using `-action write`)"},
+  {"names":["-action"],"value":{"kind":"enum","optional":true,"default":"read","choices":[{"v":"read"},{"v":"write"},{"v":"remove"},{"v":"flush"}]},"en":"Action to operate on msDS-AllowedToActOnBehalfOfOtherIdentity"},
+  {"names":["-use-ldaps"],"en":"Use LDAPS instead of LDAP"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"connection","en":"IP Address of the domain controller or KDC (Key Distribution Center) for Kerberos"},
+  {"names":["-dc-host"],"value":{"kind":"dc","name":"hostname"},"group":"connection","en":"Hostname of the domain controller or KDC (Key Distribution Center) for Kerberos"}
+],
+"args":[
+  {"name":"identity","kind":"text","en":"domain.local/username[:password]"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

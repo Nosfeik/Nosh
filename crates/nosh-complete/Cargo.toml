@@ -1,0 +1,15 @@
+[package]
+name = "nosh-complete"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nosh-core.workspace = true
+nosh-line.workspace = true
+nosh-spec.workspace = true

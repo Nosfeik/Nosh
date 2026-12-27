@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"fierce",
+"aliases":[],
+"category":"recon",
+"en":"Finds subdomains and nearby networks",
+"es":"Encuentra subdominios y redes vecinas",
+"home":"https://github.com/mschwager/fierce",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["--domain"],"value":{"kind":"domain","name":"domain"},"en":"Domain name to test"},
+  {"names":["--connect"],"en":"Attempt HTTP connection to non-RFC 1918 hosts"},
+  {"names":["--wide"],"en":"Scan entire class c of discovered records"},
+  {"names":["--traverse"],"value":{"kind":"int","name":"traverse","default":"5"},"en":"Scan NUMBER IPs before and after discovered records"},
+  {"names":["--search"],"value":{"kind":"text","name":"search","nargs":"+"},"en":"Filter on these domains when expanding lookup"},
+  {"names":["--range"],"value":{"kind":"text","name":"range"},"en":"Scan an internal IP range, use cidr notation"},
+  {"names":["--delay"],"value":{"kind":"duration","name":"delay"},"en":"Time to wait between lookups"},
+  {"names":["--subdomains"],"value":{"kind":"text","name":"subdomains","nargs":"+"},"excludes":["--subdomain-file"],"en":"Use these subdomains"},
+  {"names":["--subdomain-file"],"value":{"kind":"file","name":"subdomain_file","default":"default.txt"},"excludes":["--subdomains"],"en":"Use subdomains specified in this file (one per line)"},
+  {"names":["--dns-servers"],"value":{"kind":"text","name":"dns_servers","nargs":"+"},"excludes":["--dns-file"],"en":"Use these dns servers for reverse lookups"},
+  {"names":["--dns-file"],"value":{"kind":"file","name":"dns_file"},"excludes":["--dns-servers"],"en":"Use dns servers specified in this file for reverse lookups (one per line)"},
+  {"names":["--tcp"],"en":"Use TCP instead of UDP"}
+],
+"source":{"version":"1.6.0","from":["parser"],"package":"fierce","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

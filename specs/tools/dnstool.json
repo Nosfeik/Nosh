@@ -1,0 +1,39 @@
+{
+"schema":1,
+"name":"dnstool",
+"aliases":[],
+"category":"ad",
+"en":"Modify AD-integrated DNS",
+"es":"Modifica el DNS integrado de AD",
+"home":"https://github.com/dirkjanm/krbrelayx",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"group":"Main options","en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-u","--user"],"value":{"kind":"user","name":"USERNAME"},"group":"Main options","en":"DOMAIN\\username for authentication"},
+  {"names":["-p","--password"],"value":{"kind":"password","name":"PASSWORD"},"group":"Main options","en":"Password or LM:NTLM hash, will prompt if not specified"},
+  {"names":["--forest"],"group":"Main options","en":"Search the ForestDnsZones instead of DomainDnsZones"},
+  {"names":["--legacy"],"group":"Main options","en":"Search the System partition (legacy DNS storage)"},
+  {"names":["--zone"],"value":{"kind":"text","name":"zone"},"group":"Main options","en":"Zone to search in (if different than the current domain)"},
+  {"names":["--print-zones"],"group":"Main options","en":"Only query all zones on the DNS server, no other modifications are made"},
+  {"names":["--print-zones-dn"],"group":"Main options","en":"Query and print the Distinguished Names of all zones on the DNS server"},
+  {"names":["--tcp"],"group":"Main options","en":"Use DNS over TCP"},
+  {"names":["-k","--kerberos"],"group":"Main options","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-port"],"value":{"kind":"port","name":"port","default":"389"},"group":"Main options","en":"LDAP port, default value is 389"},
+  {"names":["-force-ssl"],"group":"Main options","en":"Force SSL when connecting to LDAP server"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"Main options","en":"IP Address of the domain controller"},
+  {"names":["-dns-ip"],"value":{"kind":"resolver","name":"ip address"},"group":"Main options","en":"IP Address of a DNS Server"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"Main options","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-r","--record"],"value":{"kind":"text","name":"TARGETRECORD"},"group":"Record options","en":"Record to target (FQDN)"},
+  {"names":["-a","--action"],"value":{"kind":"enum","default":"query","choices":[{"v":"add"},{"v":"modify"},{"v":"query"},{"v":"remove"},{"v":"resurrect"},{"v":"ldapdelete"}]},"group":"Record options","en":"Action to perform. Options: add (add a new record), modify (modify an existing record), query (show existing), remove (mark record for cleanup from DNS cache)"},
+  {"names":["-t","--type"],"value":{"kind":"enum","default":"A","choices":[{"v":"A"}]},"group":"Record options","en":"Record type to add (Currently only A records supported)"},
+  {"names":["-d","--data"],"value":{"kind":"body","name":"RECORDDATA"},"group":"Record options","en":"Record data (IP address)"},
+  {"names":["--allow-multiple"],"group":"Record options","en":"Allow multiple A records for the same name"},
+  {"names":["--ttl"],"value":{"kind":"int","name":"ttl","default":"180"},"group":"Record options","en":"TTL for record"}
+],
+"args":[
+  {"name":"HOSTNAME","kind":"host","en":"Hostname/ip or ldap://host:port connection string to connect to"}
+],
+"source":{"version":"0.0~git20261023.dd22943","from":["parser"],"package":"krbrelayx","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

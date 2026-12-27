@@ -1,0 +1,10 @@
+#!/bin/sh
+# Everything that has to pass before a commit: format, lints, tests, and the
+# tests in a real zsh with the binary that ships.
+set -e
+cd "$(dirname "$(dirname "$(readlink -f "$0")")")"
+cargo fmt --all --check
+scripts/cargo clippy -q --workspace --all-targets -- -D warnings
+scripts/cargo build -q --release
+scripts/cargo test -q --workspace "$@"
+for f in zsh/*.zsh zsh/lib/*.zsh; do zsh -n "$f"; done

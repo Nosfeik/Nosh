@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"stegseek",
+"aliases":[],
+"category":"forensics",
+"en":"Crack steghide",
+"es":"Crackea steghide",
+"home":"https://github.com/RickdeJager/stegseek",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["--crack"],"value":{"kind":"wordlist","name":"stegofile.jpg"},"group":"Commands","en":"Crack a stego file using a wordlist. This is the default mode"},
+  {"names":["--seed"],"group":"Commands","en":"Crack a stego file by attempting all embedding patterns"},
+  {"names":["-sf","--stegofile"],"group":"Keyword arguments","en":"Select stego file"},
+  {"names":["-wl","--wordlist"],"group":"Keyword arguments","en":"Select the wordlist file"},
+  {"names":["-xf","--extractfile"],"group":"Keyword arguments","en":"Select file name for extracted data"},
+  {"names":["-t","--threads"],"group":"Keyword arguments","en":"Set the number of threads. Defaults to the number of cores"},
+  {"names":["-f","--force"],"group":"Keyword arguments","en":"Overwrite existing files"},
+  {"names":["-v","--verbose"],"group":"Keyword arguments","en":"Display detailed information"},
+  {"names":["-q","--quiet"],"group":"Keyword arguments","en":"Hide performance metrics (can improve performance)"},
+  {"names":["-s","--skipdefault"],"group":"Keyword arguments","en":"Don't add guesses to the wordlist (empty password, filename, ...)"},
+  {"names":["-n","--nocolor"],"group":"Keyword arguments","en":"Disable colors in output"},
+  {"names":["-c","--continue"],"group":"Keyword arguments","en":"Continue cracking after a result has been found. (A stego file might contain multiple embedded files)"},
+  {"names":["-a","--accessible"],"group":"Keyword arguments","en":"Simplify the output to be more screen reader friendly"}
+],
+"source":{"version":"0.6+git20210910.ff677b9","from":["help"],"package":"stegseek","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

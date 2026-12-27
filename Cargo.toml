@@ -1,0 +1,86 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Plain `cargo build` makes the binaries that ship; the lab is for tests.
+default-members = ["crates/nosh", "crates/nosh-window"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+description = "A shell layer for pentesting on top of zsh"
+repository = "https://github.com/Nosfeik/Nosh"
+publish = false
+
+[workspace.dependencies]
+nosh-core = { path = "crates/nosh-core" }
+nosh-line = { path = "crates/nosh-line" }
+nosh-config = { path = "crates/nosh-config" }
+nosh-spec = { path = "crates/nosh-spec" }
+nosh-highlight = { path = "crates/nosh-highlight" }
+nosh-complete = { path = "crates/nosh-complete" }
+nosh-pick = { path = "crates/nosh-pick" }
+nosh-config-window = { path = "crates/nosh-config-window" }
+nosh-config-wizard = { path = "crates/nosh-config-wizard" }
+nosh-preview = { path = "crates/nosh-preview" }
+nosh-engage = { path = "crates/nosh-engage" }
+nosh-prompt = { path = "crates/nosh-prompt" }
+nosh-daemon = { path = "crates/nosh-daemon" }
+libc = "0.2"
+ab_glyph = "0.2"
+png = "0.18"
+vt100 = "0.16"
+toml_edit = "0.25"
+memchr = "2"
+# The window: drawn here, and no library of the system.
+memmap2 = "0.9"
+swash = "0.2"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
+x11rb = { version = "0.14", default-features = false, features = ["cursor"] }
+unicode-width = "0.2"
+# Reads repositories for the prompt, without ever running `git`.
+gix = { version = "0.91", default-features = false, features = ["status", "revision", "parallel", "sha1"] }
+
+[workspace.lints.rust]
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# A panic ends one thread (one shell loses its colors for a moment), not the
+# daemon that serves them all.
+panic = "unwind"
+strip = true
+
+# The libraries for their size, and the ones that draw and search for speed:
+# most of this is gix, which reads repositories in a thread nobody waits for.
+[profile.release.package."*"]
+opt-level = "s"
+
+[profile.release.package.memchr]
+opt-level = 3
+
+[profile.release.package.swash]
+opt-level = 3
+
+[profile.release.package.tiny-skia]
+opt-level = 3
+
+[profile.release.package.tiny-skia-path]
+opt-level = 3
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

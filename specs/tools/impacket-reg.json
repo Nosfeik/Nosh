@@ -1,0 +1,66 @@
+{
+"schema":1,
+"name":"impacket-reg",
+"aliases":["reg.py"],
+"category":"ad",
+"en":"Remote registry",
+"es":"Registro remoto",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"connection","en":"IP Address of the domain controller"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"group":"connection","en":"IP Address of the target machine"},
+  {"names":["-port"],"value":{"kind":"enum","optional":true,"default":"445","choices":[{"v":"139"},{"v":"445"}]},"group":"connection","en":"Destination port to connect to SMB Server"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"}
+],
+"commands":[
+  {"name":"query","en":"Returns a list of the next tier of subkeys and entries that are located under a specified subkey in the registry",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-keyName"],"value":{"kind":"text","name":"keyName"},"required":true,"en":"Specifies the full path of the subkey"},
+    {"names":["-v"],"value":{"kind":"text","name":"VALUENAME"},"en":"Specifies the registry value name that is to be queried. If omitted, all value names for keyName are returned"},
+    {"names":["-ve"],"en":"Queries for the default value or empty value name"},
+    {"names":["-s"],"en":"Specifies to query all subkeys and value names recursively"}
+  ]},
+  {"name":"add","en":"Adds a new subkey or entry to the registry",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-keyName"],"value":{"kind":"text","name":"keyName"},"required":true,"en":"Specifies the full path of the subkey"},
+    {"names":["-v"],"value":{"kind":"text","name":"VALUENAME"},"en":"Specifies the registry value name that is to be set. Set to \"\" to write the value"},
+    {"names":["-vt"],"value":{"kind":"text","name":"VALUETYPE","default":"REG_SZ"},"en":"Specifies the registry type name that is to be set"},
+    {"names":["-vd"],"value":{"kind":"text","name":"VALUEDATA"},"repeat":true,"en":"Specifies the registry value data that is to be set"},
+    {"names":["--persistent"],"en":"Specify that the created key is intended to be persistent through reboot. Default is volatile key creation"}
+  ]},
+  {"name":"delete","en":"Deletes a subkey or entries from the registry",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-keyName"],"value":{"kind":"text","name":"keyName"},"required":true,"en":"Specifies the full path of the subkey"},
+    {"names":["-v"],"value":{"kind":"text","name":"VALUENAME"},"en":"Specifies the registry value name that is to be deleted"},
+    {"names":["-va"],"en":"Delete all values under this key"},
+    {"names":["-ve"],"en":"Delete the value of empty value name"}
+  ]},
+  {"name":"save","en":"Saves a copy of specified subkeys, entries, and values of the registry in a specified file",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-keyName"],"value":{"kind":"text","name":"keyName"},"required":true,"en":"Specifies the full path of the subkey"},
+    {"names":["-o"],"value":{"kind":"text"},"required":true,"en":"Output UNC path the target system must export the registry saves to"}
+  ]},
+  {"name":"backup","en":"(special command) Backs up HKLM\\SAM, HKLM\\SYSTEM and HKLM\\SECURITY to a specified file",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-o"],"value":{"kind":"text"},"required":true,"en":"Output UNC path the target system must export the registry saves to"}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

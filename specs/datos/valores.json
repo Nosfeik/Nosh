@@ -1,0 +1,55 @@
+{
+"schema": 1,
+"table": "valores",
+"en": "Values to offer for a kind when the flag has no choices of its own",
+"es": "Valores que se ofrecen para un tipo cuando el flag no trae los suyos",
+"source": "written for nosh; status names from RFC 9110, services from common use",
+"license": "nosh",
+"kinds": {
+"method": [
+  {"v":"GET"},{"v":"POST"},{"v":"PUT"},{"v":"PATCH"},{"v":"DELETE"},{"v":"HEAD"},{"v":"OPTIONS"},{"v":"TRACE"},{"v":"CONNECT"},{"v":"PROPFIND","en":"WebDAV","es":"WebDAV"},{"v":"MOVE","en":"WebDAV","es":"WebDAV"},{"v":"COPY","en":"WebDAV","es":"WebDAV"}
+],
+"status": [
+  {"v":"200","en":"OK","es":"OK"},{"v":"201","en":"Created","es":"Creado"},{"v":"204","en":"No content","es":"Sin contenido"},{"v":"206","en":"Partial content","es":"Contenido parcial"},
+  {"v":"301","en":"Moved permanently","es":"Movido"},{"v":"302","en":"Found","es":"Redirección"},{"v":"303","en":"See other","es":"Ver otro"},{"v":"304","en":"Not modified","es":"Sin cambios"},{"v":"307","en":"Temporary redirect","es":"Redirección temporal"},{"v":"308","en":"Permanent redirect","es":"Redirección permanente"},
+  {"v":"400","en":"Bad request","es":"Petición mala"},{"v":"401","en":"Unauthorized","es":"Sin autenticar"},{"v":"403","en":"Forbidden","es":"Prohibido"},{"v":"404","en":"Not found","es":"No existe"},{"v":"405","en":"Method not allowed","es":"Método no permitido"},{"v":"409","en":"Conflict","es":"Conflicto"},{"v":"415","en":"Unsupported media type","es":"Tipo no soportado"},{"v":"422","en":"Unprocessable content","es":"No procesable"},{"v":"429","en":"Too many requests","es":"Demasiadas peticiones"},
+  {"v":"500","en":"Internal server error","es":"Error interno"},{"v":"501","en":"Not implemented","es":"No implementado"},{"v":"502","en":"Bad gateway","es":"Gateway malo"},{"v":"503","en":"Service unavailable","es":"No disponible"},{"v":"504","en":"Gateway timeout","es":"Gateway sin respuesta"}
+],
+"port": [
+  {"v":"21","en":"FTP"},{"v":"22","en":"SSH"},{"v":"23","en":"Telnet"},{"v":"25","en":"SMTP"},{"v":"53","en":"DNS"},{"v":"69","en":"TFTP (udp)"},{"v":"79","en":"Finger"},{"v":"80","en":"HTTP"},{"v":"88","en":"Kerberos"},{"v":"110","en":"POP3"},{"v":"111","en":"RPCbind"},{"v":"123","en":"NTP (udp)"},{"v":"135","en":"MSRPC"},{"v":"137","en":"NetBIOS (udp)"},{"v":"139","en":"NetBIOS / SMB"},{"v":"143","en":"IMAP"},{"v":"161","en":"SNMP (udp)"},{"v":"389","en":"LDAP"},{"v":"443","en":"HTTPS"},{"v":"445","en":"SMB"},{"v":"464","en":"kpasswd"},{"v":"500","en":"IKE (udp)"},{"v":"512","en":"rexec"},{"v":"513","en":"rlogin"},{"v":"514","en":"rsh / syslog"},{"v":"548","en":"AFP"},{"v":"587","en":"SMTP submission"},{"v":"593","en":"RPC over HTTP"},{"v":"623","en":"IPMI (udp)"},{"v":"631","en":"IPP"},{"v":"636","en":"LDAPS"},{"v":"873","en":"rsync"},{"v":"993","en":"IMAPS"},{"v":"995","en":"POP3S"},{"v":"1080","en":"SOCKS"},{"v":"1099","en":"Java RMI"},{"v":"1433","en":"MSSQL"},{"v":"1521","en":"Oracle"},{"v":"1723","en":"PPTP"},{"v":"1883","en":"MQTT"},{"v":"2049","en":"NFS"},{"v":"2181","en":"ZooKeeper"},{"v":"2222","en":"SSH alt"},{"v":"2375","en":"Docker API"},{"v":"2379","en":"etcd"},{"v":"3000","en":"Node / Grafana"},{"v":"3128","en":"Squid"},{"v":"3268","en":"Global Catalog"},{"v":"3269","en":"Global Catalog SSL"},{"v":"3306","en":"MySQL"},{"v":"3389","en":"RDP"},{"v":"4444","en":"Metasploit"},{"v":"4369","en":"Erlang EPMD"},{"v":"5000","en":"Flask / Docker registry"},{"v":"5037","en":"ADB server"},{"v":"5432","en":"PostgreSQL"},{"v":"5555","en":"ADB over TCP"},{"v":"5672","en":"AMQP"},{"v":"5900","en":"VNC"},{"v":"5985","en":"WinRM"},{"v":"5986","en":"WinRM SSL"},{"v":"6379","en":"Redis"},{"v":"6443","en":"Kubernetes API"},{"v":"7001","en":"WebLogic"},{"v":"8000","en":"HTTP alt"},{"v":"8080","en":"HTTP proxy / Burp"},{"v":"8081","en":"HTTP alt"},{"v":"8443","en":"HTTPS alt"},{"v":"8888","en":"HTTP alt"},{"v":"9000","en":"PHP-FPM / SonarQube"},{"v":"9090","en":"Prometheus"},{"v":"9200","en":"Elasticsearch"},{"v":"9389","en":"AD Web Services"},{"v":"10250","en":"Kubelet"},{"v":"11211","en":"Memcached"},{"v":"27017","en":"MongoDB"},{"v":"27042","en":"frida-server"},{"v":"50000","en":"SAP / DB2"}
+],
+"header": [
+  {"v":"Authorization: Bearer ","en":"JWT or token","es":"JWT o token"},{"v":"Authorization: Basic "},{"v":"Cookie: "},{"v":"Content-Type: application/json"},{"v":"Content-Type: application/x-www-form-urlencoded"},{"v":"Content-Type: application/xml"},{"v":"Accept: application/json"},{"v":"Host: "},{"v":"Origin: "},{"v":"Referer: "},{"v":"User-Agent: "},{"v":"X-API-Key: "},{"v":"X-Forwarded-For: 127.0.0.1"},{"v":"X-Forwarded-Host: "},{"v":"X-Original-URL: "},{"v":"X-Rewrite-URL: "},{"v":"X-HTTP-Method-Override: "},{"v":"X-Requested-With: XMLHttpRequest"},{"v":"X-CSRF-Token: "}
+],
+"proxy": [
+  {"v":"http://127.0.0.1:8080","en":"Burp Suite, ZAP or mitmproxy","es":"Burp Suite, ZAP o mitmproxy"},{"v":"http://127.0.0.1:8081"},{"v":"socks5://127.0.0.1:1080","en":"SSH -D, chisel, ligolo","es":"SSH -D, chisel, ligolo"},{"v":"socks5://127.0.0.1:9050","en":"Tor","es":"Tor"},{"v":"socks4://127.0.0.1:1080"}
+],
+"extensions": [
+  {"v":"php"},{"v":"asp,aspx,ashx,asmx","en":"IIS","es":"IIS"},{"v":"jsp,jspx,do,action","en":"Java","es":"Java"},{"v":"html,js,json"},{"v":"bak,old,orig,save,swp","en":"backups","es":"respaldos"},{"v":"zip,tar.gz,7z,rar,sql","en":"dumps","es":"volcados"},{"v":"txt,log,conf,config,xml,yml,env","en":"configuration","es":"configuración"}
+],
+"ports": [
+  {"v":"-","en":"all (nmap, naabu)","es":"todos (nmap, naabu)"},{"v":"80,443,8000,8080,8443,8888","en":"web","es":"web"},{"v":"21,22,23,25,53,80,110,111,135,139,143,443,445,993,995,1433,3306,3389,5432,5900,5985,8080","en":"common services","es":"servicios comunes"},{"v":"53,88,135,139,389,445,464,593,636,3268,3269,3389,5985,9389","en":"domain controller","es":"controlador de dominio"},{"v":"1433,1521,3306,5432,6379,9200,11211,27017","en":"databases","es":"bases de datos"},{"v":"1-65535"},{"v":"1-1024"}
+],
+"region": [
+  {"v":"us-east-1"},{"v":"us-east-2"},{"v":"us-west-1"},{"v":"us-west-2"},{"v":"ca-central-1"},{"v":"mx-central-1"},{"v":"sa-east-1"},{"v":"eu-west-1"},{"v":"eu-west-2"},{"v":"eu-west-3"},{"v":"eu-central-1"},{"v":"eu-north-1"},{"v":"eu-south-1"},{"v":"ap-south-1"},{"v":"ap-southeast-1"},{"v":"ap-southeast-2"},{"v":"ap-northeast-1"},{"v":"ap-northeast-2"},{"v":"ap-northeast-3"},{"v":"ap-east-1"},{"v":"me-south-1"},{"v":"af-south-1"}
+],
+"spn": [
+  {"v":"cifs/","en":"SMB","es":"SMB"},{"v":"ldap/","en":"LDAP, DCSync","es":"LDAP, DCSync"},{"v":"host/"},{"v":"http/","en":"WinRM and web","es":"WinRM y web"},{"v":"MSSQLSvc/","en":"SQL Server","es":"SQL Server"},{"v":"krbtgt/"},{"v":"termsrv/","en":"RDP","es":"RDP"},{"v":"wsman/","en":"WinRM","es":"WinRM"},{"v":"rpcss/"}
+],
+"share": [
+  {"v":"C$"},{"v":"ADMIN$"},{"v":"IPC$"},{"v":"SYSVOL"},{"v":"NETLOGON"},{"v":"print$"},{"v":"Users"}
+],
+"mask": [
+  {"v":"?u?l?l?l?l?l?d?d","en":"Abcdef12"},{"v":"?u?l?l?l?l?l?d?d?s","en":"Abcdef12!"},{"v":"?d?d?d?d","en":"4-digit PIN","es":"PIN de 4 dígitos"},{"v":"?d?d?d?d?d?d","en":"6-digit PIN","es":"PIN de 6 dígitos"},{"v":"?d?d?d?d?d?d?d?d","en":"8 digits","es":"8 dígitos"},{"v":"?a?a?a?a?a?a?a?a","en":"anything, 8 long","es":"lo que sea, de 8"},{"v":"?d?d?d?d?s","en":"to append: 2026!","es":"para agregar al final: 2026!"}
+],
+"charset": [
+  {"v":"?l","en":"lowercase","es":"minúsculas"},{"v":"?u","en":"uppercase","es":"mayúsculas"},{"v":"?d","en":"digits","es":"dígitos"},{"v":"?s","en":"symbols","es":"símbolos"},{"v":"?a","en":"all printable","es":"todo lo imprimible"},{"v":"?h","en":"lowercase hex","es":"hexadecimal en minúsculas"},{"v":"?H","en":"uppercase hex","es":"hexadecimal en mayúsculas"},{"v":"?b","en":"every byte","es":"cualquier byte"}
+],
+"ldap_filter": [
+  {"v":"(objectClass=user)","en":"users","es":"usuarios"},{"v":"(objectClass=computer)","en":"computers","es":"equipos"},{"v":"(objectClass=group)","en":"groups","es":"grupos"},{"v":"(&(objectClass=user)(servicePrincipalName=*))","en":"kerberoastable","es":"kerberoasteables"},{"v":"(userAccountControl:1.2.840.113556.1.4.803:=4194304)","en":"no preauth (AS-REP)","es":"sin preautenticación (AS-REP)"},{"v":"(adminCount=1)","en":"privileged","es":"privilegiados"},{"v":"(userAccountControl:1.2.840.113556.1.4.803:=524288)","en":"unconstrained delegation","es":"delegación sin restricciones"},{"v":"(msDS-AllowedToDelegateTo=*)","en":"constrained delegation","es":"delegación restringida"},{"v":"(ms-DS-MachineAccountQuota=*)","en":"machine account quota","es":"cuota de cuentas de máquina"}
+],
+"sql": [
+  {"v":"SELECT @@version","en":"version (MySQL, MSSQL)","es":"versión (MySQL, MSSQL)"},{"v":"SELECT version()","en":"version (PostgreSQL)","es":"versión (PostgreSQL)"},{"v":"SELECT user()"},{"v":"SHOW DATABASES"},{"v":"SHOW TABLES"}
+]
+}
+}

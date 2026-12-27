@@ -1,0 +1,67 @@
+{
+"schema":1,
+"name":"impacket-exchanger",
+"aliases":["exchanger.py"],
+"category":"ad",
+"en":"Enumerate Exchange over RPC over HTTP",
+"es":"Enumera Exchange por RPC sobre HTTP",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG and EXTENDED output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-rpc-hostname"],"value":{"kind":"file","name":"rpc_hostname"},"en":"A name of the server in GUID (preferred) or NetBIOS name format (see description in the beggining of this file)"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-basic"],"en":"Authenticate with Basic Auth instead of NTLM"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"}
+],
+"commands":[
+  {"name":"nspi","en":"Attack NSPI interface",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ],
+   "commands":[
+    {"name":"list-tables","en":"List Address Books",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-count"],"en":"Request total number of records in each table"}
+    ]},
+    {"name":"dump-tables","en":"Dump Address Books",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-lookup-type"],"value":{"kind":"enum","optional":true,"default":"MINIMAL","choices":[{"v":"MINIMAL"},{"v":"EXTENDED"},{"v":"FULL"},{"v":"GUIDS"}]},"en":"R|Lookup type: MINIMAL - Request limited set of fields EXTENDED - Request extended set of fields FULL - Request all fields for each row GUIDS"},
+      {"names":["-rows-per-request"],"value":{"kind":"int","name":"50","default":"50"},"en":"Limit the number of rows per request"},
+      {"names":["-name"],"value":{"kind":"text","name":"name"},"en":"Dump table with the specified name (inc. GAL)"},
+      {"names":["-guid"],"value":{"kind":"text","name":"guid"},"en":"Dump table with the specified GUID"},
+      {"names":["-output-type"],"value":{"kind":"enum","optional":true,"default":"hex","choices":[{"v":"hex"},{"v":"base64"}]},"en":"Output format for binary objects"},
+      {"names":["-output-file"],"value":{"kind":"outfile","name":"output_file"},"en":"Output filename"}
+    ]},
+    {"name":"guid-known","en":"Retrieve Active Directory objects by GUID / GUIDs",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-guid"],"value":{"kind":"text","name":"guid"},"en":"Dump object with the specified GUID"},
+      {"names":["-guid-file"],"value":{"kind":"file","name":"guid_file"},"en":"Dump objects using GUIDs from file"},
+      {"names":["-lookup-type"],"value":{"kind":"enum","optional":true,"default":"MINIMAL","choices":[{"v":"MINIMAL"},{"v":"EXTENDED"},{"v":"FULL"}]},"en":"R|Lookup type: MINIMAL - Request limited set of fields EXTENDED - Request extended set of fields FULL - Request all fields for each row"},
+      {"names":["-rows-per-request"],"value":{"kind":"int","name":"50","default":"50"},"en":"Limit the number of rows per request"},
+      {"names":["-output-type"],"value":{"kind":"enum","optional":true,"default":"hex","choices":[{"v":"hex"},{"v":"base64"}]},"en":"Output format for binary objects"},
+      {"names":["-output-file"],"value":{"kind":"outfile","name":"output_file"},"en":"Output filename"}
+    ]},
+    {"name":"dnt-lookup","en":"Lookup Distinguished Name Tags",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-lookup-type"],"value":{"kind":"enum","optional":true,"default":"EXTENDED","choices":[{"v":"EXTENDED"},{"v":"FULL"},{"v":"GUIDS"}]},"en":"R|Lookup type: EXTENDED - Request extended set of fields FULL - Request all fields for each row GUIDS - Request only GUIDs"},
+      {"names":["-rows-per-request"],"value":{"kind":"int","name":"350","default":"350"},"en":"Limit the number of rows per request"},
+      {"names":["-start-dnt"],"value":{"kind":"int","name":"500000","default":"500000"},"en":"A DNT to start from"},
+      {"names":["-stop-dnt"],"value":{"kind":"int","name":"0","default":"0"},"en":"A DNT to lookup to"},
+      {"names":["-output-type"],"value":{"kind":"enum","optional":true,"default":"hex","choices":[{"v":"hex"},{"v":"base64"}]},"en":"Output format for binary objects"},
+      {"names":["-output-file"],"value":{"kind":"outfile","name":"output_file"},"en":"Output filename"}
+    ]}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

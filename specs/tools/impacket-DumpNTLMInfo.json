@@ -1,0 +1,24 @@
+{
+"schema":1,
+"name":"impacket-DumpNTLMInfo",
+"aliases":["DumpNTLMInfo.py"],
+"category":"ad",
+"en":"Host facts over NTLM, no credentials",
+"es":"Datos del host por NTLM, sin credenciales",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"en":"IP Address of the target machine"},
+  {"names":["-port"],"value":{"kind":"port","name":"destination port","default":"445"},"en":"Destination port to connect to SMB/RPC Server"},
+  {"names":["-protocol"],"value":{"kind":"enum","optional":true,"choices":[{"v":"SMB"},{"v":"RPC"}]},"en":"Protocol to use (SMB or RPC). Default is SMB, port 135 uses RPC normally"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"<targetName or address>"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

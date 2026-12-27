@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"bettercap",
+"aliases":[],
+"category":"network",
+"en":"MITM for networks, WiFi and BLE",
+"es":"MITM en redes, WiFi y BLE",
+"home":"https://www.bettercap.org",
+"syntax":"goflag",
+"complete":true,
+"flags":[
+  {"names":["-autostart"],"value":{"kind":"text","list":",","default":"events.stream"},"en":"Comma separated list of modules to auto start"},
+  {"names":["-caplet"],"value":{"kind":"file"},"en":"Read commands from this file and execute them in the interactive session"},
+  {"names":["-caplets-path"],"value":{"kind":"text"},"en":"Specify an alternative base path for caplets"},
+  {"names":["-cpu-profile"],"value":{"kind":"file","name":"file"},"en":"Write cpu profile file"},
+  {"names":["-debug"],"en":"Print debug messages"},
+  {"names":["-env-file"],"value":{"kind":"file"},"en":"Load environment variables from this file if found, set to empty to disable environment persistence"},
+  {"names":["-eval"],"value":{"kind":"text"},"en":"Run one or more commands separated by ; in the interactive session, used to set variables via command line"},
+  {"names":["-gateway-override"],"value":{"kind":"text"},"en":"Use the provided IP address instead of the default gateway"},
+  {"names":["-iface"],"value":{"kind":"interface"},"en":"Network interface to bind to, if empty the default interface will be auto selected"},
+  {"names":["-mem-profile"],"value":{"kind":"outfile","name":"file"},"en":"Write memory profile to file"},
+  {"names":["-no-colors"],"en":"Disable output color effects"},
+  {"names":["-no-history"],"en":"Disable interactive session history file"},
+  {"names":["-pcap-buf-size"],"value":{"kind":"int","default":"-1"},"en":"PCAP buffer size, leave to 0 for the default value"},
+  {"names":["-script"],"value":{"kind":"script"},"en":"Load a session script"},
+  {"names":["-silent"],"en":"Suppress all logs which are not errors"},
+  {"names":["-version"],"en":"Print the version and exit"}
+],
+"source":{"version":"2.41.5","from":["help"],"package":"bettercap","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

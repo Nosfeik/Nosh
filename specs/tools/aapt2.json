@@ -1,0 +1,192 @@
+{
+"schema":1,
+"name":"aapt2",
+"aliases":[],
+"category":"mobile",
+"en":"Read and package APK resources",
+"es":"Lee y arma recursos de un APK",
+"home":"https://developer.android.com/tools/aapt2",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-h"],"global":true,"en":"Displays this help menu"}
+],
+"commands":[
+  {"name":"compile","en":"Compiles resources to be linked into an apk",
+   "flags":[
+    {"names":["-o"],"value":{"kind":"text","name":"arg"},"en":"Output path","es":"APK de salida"},
+    {"names":["--dir"],"value":{"kind":"dir","name":"arg"},"en":"Directory to scan for resources"},
+    {"names":["--zip"],"value":{"kind":"file","name":"arg"},"en":"Zip file containing the res directory to scan for resources"},
+    {"names":["--output-text-symbols"],"value":{"kind":"file","name":"arg"},"en":"Generates a text file containing the resource symbols in the specified file"},
+    {"names":["--pseudo-localize"],"en":"Generate resources for pseudo-locales (en-XA and ar-XB)"},
+    {"names":["--no-crunch"],"en":"Disables PNG processing"},
+    {"names":["--legacy"],"en":"Treat errors that used to be valid in AAPT as warnings"},
+    {"names":["--preserve-visibility-of-styleables"],"en":"If specified, apply the same visibility rules for styleables as are used for all other resources"},
+    {"names":["--visibility"],"value":{"kind":"text","name":"arg"},"en":"Sets the visibility of the compiled resources to the specified level"},
+    {"names":["-v"],"en":"Enables verbose logging"},
+    {"names":["--trace-folder"],"value":{"kind":"dir","name":"arg"},"en":"Generate systrace json trace fragment to specified folder"},
+    {"names":["--source-path"],"value":{"kind":"file","name":"arg"},"en":"Sets the compiled resource file source file path to the given string"}
+  ]},
+  {"name":"link","en":"Links resources into an apk",
+   "flags":[
+    {"names":["-o"],"value":{"kind":"text","name":"arg"},"en":"Output path","es":"APK de salida"},
+    {"names":["--manifest"],"value":{"kind":"text","name":"arg"},"en":"Path to the Android manifest to build"},
+    {"names":["-I"],"value":{"kind":"text","name":"arg"},"en":"Adds an Android APK to link against"},
+    {"names":["-A"],"value":{"kind":"dir","name":"arg"},"en":"An assets directory to include in the APK. These are unprocessed"},
+    {"names":["-R"],"value":{"kind":"text","name":"arg"},"en":"Compilation unit to link, using `overlay` semantics. The last conflicting resource given takes precedence"},
+    {"names":["--package-id"],"value":{"kind":"text","name":"arg"},"en":"Specify the package ID to use for this app"},
+    {"names":["--java"],"value":{"kind":"dir","name":"arg"},"en":"Directory in which to generate R.java"},
+    {"names":["--proguard"],"value":{"kind":"outfile","name":"arg"},"en":"Output file for generated Proguard rules"},
+    {"names":["--proguard-main-dex"],"value":{"kind":"outfile","name":"arg"},"en":"Output file for generated Proguard rules for the main dex"},
+    {"names":["--proguard-conditional-keep-rules"],"en":"Generate conditional Proguard keep rules"},
+    {"names":["--proguard-minimal-keep-rules"],"en":"Generate a minimal set of Proguard keep rules"},
+    {"names":["--no-auto-version"],"en":"Disables automatic style and layout SDK versioning"},
+    {"names":["--no-version-vectors"],"en":"Disables automatic versioning of vector drawables"},
+    {"names":["--no-version-transitions"],"en":"Disables automatic versioning of transition resources"},
+    {"names":["--no-resource-deduping"],"en":"Disables automatic deduping of resources with identical values across compatible configurations"},
+    {"names":["--no-resource-removal"],"en":"Disables automatic removal of resources without defaults"},
+    {"names":["--enable-sparse-encoding"],"en":"This decreases APK size at the cost of resource retrieval performance"},
+    {"names":["-x"],"en":"Legacy flag that specifies to use the package identifier 0x01"},
+    {"names":["-z"],"en":"Require localization of strings marked 'suggested'"},
+    {"names":["-c"],"value":{"kind":"text","name":"arg","list":","},"en":"Comma separated list of configurations to include. The default is all configurations"},
+    {"names":["--preferred-density"],"value":{"kind":"text","name":"arg"},"en":"Selects the closest matching density and strips out all others"},
+    {"names":["--product"],"value":{"kind":"text","name":"arg","list":","},"en":"Comma separated list of product names to keep"},
+    {"names":["--output-to-dir"],"en":"Outputs the APK contents to a directory specified by -o"},
+    {"names":["--no-xml-namespaces"],"en":"Removes XML namespace prefix and URI information from AndroidManifest.xml and XML binaries in res/*"},
+    {"names":["--min-sdk-version"],"value":{"kind":"int","name":"arg"},"en":"Default minimum SDK version to use for AndroidManifest.xml"},
+    {"names":["--target-sdk-version"],"value":{"kind":"text","name":"arg"},"en":"Default target SDK version to use for AndroidManifest.xml"},
+    {"names":["--version-code"],"value":{"kind":"text","name":"arg"},"en":"Version code (integer) to inject into the AndroidManifest.xml if none is present"},
+    {"names":["--version-code-major"],"value":{"kind":"text","name":"arg"},"en":"Version code major (integer) to inject into the AndroidManifest.xml if none is present"},
+    {"names":["--version-name"],"value":{"kind":"text","name":"arg"},"en":"Version name to inject into the AndroidManifest.xml if none is present"},
+    {"names":["--revision-code"],"value":{"kind":"text","name":"arg"},"en":"Revision code (integer) to inject into the AndroidManifest.xml if none is present"},
+    {"names":["--replace-version"],"en":"If --version-code, --version-name, and/or --revision-code are specified, these values will replace any value already in the manifest"},
+    {"names":["--compile-sdk-version-code"],"value":{"kind":"text","name":"arg"},"en":"Version code (integer) to inject into the AndroidManifest.xml if none is present"},
+    {"names":["--compile-sdk-version-name"],"value":{"kind":"text","name":"arg"},"en":"Version name to inject into the AndroidManifest.xml if none is present"},
+    {"names":["--shared-lib"],"en":"Generates a shared Android runtime library"},
+    {"names":["--static-lib"],"en":"Generate a static Android library"},
+    {"names":["--proto-format"],"en":"Generates compiled resources in Protobuf format"},
+    {"names":["--no-static-lib-packages"],"en":"Merge all library resources under the app's package"},
+    {"names":["--non-final-ids"],"en":"Generates R.java without the final modifier. This is implied when --static-lib is specified"},
+    {"names":["--no-proguard-location-reference"],"en":"Keep proguard rules files from having a reference to the source file"},
+    {"names":["--stable-ids"],"value":{"kind":"file","name":"arg"},"en":"File containing a list of name to ID mapping"},
+    {"names":["--emit-ids"],"value":{"kind":"file","name":"arg"},"en":"Emit a file at the given path with a list of name to ID mappings, suitable for use with --stable-ids"},
+    {"names":["--private-symbols"],"value":{"kind":"text","name":"arg"},"en":"Package name to use when generating R.java for private symbols"},
+    {"names":["--custom-package"],"value":{"kind":"text","name":"arg"},"en":"Custom Java package under which to generate R.java"},
+    {"names":["--extra-packages"],"value":{"kind":"text","name":"arg"},"en":"Generate the same R.java but with different package names"},
+    {"names":["--add-javadoc-annotation"],"value":{"kind":"text","name":"arg"},"en":"Adds a JavaDoc annotation to all generated Java classes"},
+    {"names":["--output-text-symbols"],"value":{"kind":"file","name":"arg"},"en":"Generates a text file containing the resource symbols of the R class in the specified folder"},
+    {"names":["--allow-reserved-package-id"],"en":"Allows the use of a reserved package ID. This should on be used for packages with a pre-O min-sdk"},
+    {"names":["--auto-add-overlay"],"en":"Allows the addition of new resources in overlays without <add-resource> tags"},
+    {"names":["--override-styles-instead-of-overlaying"],"en":"Causes styles defined in -R resources to replace previous definitions instead of merging into them"},
+    {"names":["--rename-manifest-package"],"value":{"kind":"text","name":"arg"},"en":"Renames the package in AndroidManifest.xml"},
+    {"names":["--rename-resources-package"],"value":{"kind":"text","name":"arg"},"en":"Renames the package in resources table"},
+    {"names":["--rename-instrumentation-target-package"],"value":{"kind":"text","name":"arg"},"en":"Changes the name of the target package for instrumentation"},
+    {"names":["--rename-overlay-target-package"],"value":{"kind":"text","name":"arg"},"en":"Changes the name of the target package for overlay"},
+    {"names":["--rename-overlay-category"],"value":{"kind":"text","name":"arg"},"en":"Changes the category for the overlay"},
+    {"names":["-0"],"value":{"kind":"file","name":"arg"},"en":"File suffix not to compress"},
+    {"names":["--no-compress"],"en":"Do not compress any resources"},
+    {"names":["--keep-raw-values"],"en":"Preserve raw attribute values in xml files"},
+    {"names":["--no-compress-regex"],"value":{"kind":"regex","name":"arg"},"en":"Do not compress extensions matching the regular expression"},
+    {"names":["--warn-manifest-validation"],"en":"Treat manifest validation errors as warnings"},
+    {"names":["--split"],"value":{"kind":"text","name":"arg"},"en":"Split resources matching a set of configs out to a Split APK. Syntax: path/to/output.apk:<config>[,<config>[...]]"},
+    {"names":["--exclude-configs"],"value":{"kind":"text","name":"arg"},"en":"Excludes values of resources whose configs contain the specified qualifiers"},
+    {"names":["--debug-mode"],"en":"Inserts android:debuggable=\"true\" in to the application node of the manifest, making the application debuggable even on production devices"},
+    {"names":["--strict-visibility"],"en":"Do not allow overlays with different visibility levels"},
+    {"names":["--exclude-sources"],"en":"Do not serialize source file information when generating resources in Protobuf format"},
+    {"names":["--trace-folder"],"value":{"kind":"dir","name":"arg"},"en":"Generate systrace json trace fragment to specified folder"},
+    {"names":["--merge-only"],"en":"Only merge the resources, without verifying resource references"},
+    {"names":["-v"],"en":"Enables verbose logging"}
+  ]},
+  {"name":"dump",
+   "commands":[
+    {"name":"apc","en":"Print the contents of the AAPT2 Container (APC) generated fom compilation",
+     "flags":[
+      {"names":["--no-values"],"en":"Suppresses output of values when displaying resource tables"},
+      {"names":["-v"],"en":"Enables verbose logging"},
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"badging","en":"Print information extracted from the manifest of the APK",
+     "flags":[
+      {"names":["--include-meta-data"],"en":"Include meta-data information"},
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"configurations","en":"Print every configuration used by a resource in the APK",
+     "flags":[
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"packagename","en":"Print the package name of the APK",
+     "flags":[
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"permissions","en":"Print the permissions extracted from the manifest of the APK",
+     "flags":[
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"strings","en":"Print the contents of the resource table string pool in the APK",
+     "flags":[
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"styleparents","en":"Print the parents of a style in an APK",
+     "flags":[
+      {"names":["--style"],"value":{"kind":"text","name":"arg"},"en":"The name of the style to print"},
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"resources","en":"Print the contents of the resource table from the APK",
+     "flags":[
+      {"names":["--no-values"],"en":"Suppresses output of values when displaying resource tables"},
+      {"names":["-v"],"en":"Enables verbose logging"},
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"chunks","en":"Print the chunk information of the compiled resources.arsc in the APK",
+     "flags":[
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"xmlstrings","en":"Print the string pool of a compiled xml in an APK",
+     "flags":[
+      {"names":["--file"],"value":{"kind":"file","name":"arg"},"en":"A compiled xml file to print"},
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"xmltree","en":"Print the tree of a compiled xml in an APK",
+     "flags":[
+      {"names":["--file"],"value":{"kind":"file","name":"arg"},"en":"A compiled xml file to print"},
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]},
+    {"name":"overlayable","en":"Print the <overlayable> resources of an APK",
+     "flags":[
+      {"names":["-h"],"en":"Displays this help menu"}
+    ]}
+  ]},
+  {"name":"diff","en":"Prints the differences in resources of two apks"},
+  {"name":"optimize","en":"Preforms resource optimizations on an apk",
+   "flags":[
+    {"names":["-o"],"value":{"kind":"text","name":"arg"},"en":"Path to the output APK"},
+    {"names":["-d"],"value":{"kind":"outdir","name":"arg"},"en":"Path to the output directory (for splits)"},
+    {"names":["-x"],"value":{"kind":"file","name":"arg"},"en":"Path to XML configuration file"},
+    {"names":["-p"],"en":"Print the multi APK artifacts and exit"},
+    {"names":["--target-densities"],"value":{"kind":"text","name":"arg","list":","},"en":"Comma separated list of the screen densities that the APK will be optimized for"},
+    {"names":["--resources-config-path"],"value":{"kind":"file","name":"arg"},"en":"Path to the resources.cfg file containing the list of resources and directives to each resource"},
+    {"names":["-c"],"value":{"kind":"text","name":"arg","list":","},"en":"Comma separated list of configurations to include. The default is all configurations"},
+    {"names":["--split"],"value":{"kind":"text","name":"arg"},"en":"Split resources matching a set of configs out to a Split APK. Syntax: path/to/output.apk;<config>[,<config>[...]]"},
+    {"names":["--keep-artifacts"],"value":{"kind":"text","name":"arg","list":","},"en":"Comma separated list of artifacts to keep. If none are specified, all artifacts will be kept"},
+    {"names":["--enable-sparse-encoding"],"en":"Enables encoding sparse entries using a binary search tree"},
+    {"names":["--collapse-resource-names"],"en":"Collapses resource names to a single value in the key string pool"},
+    {"names":["--shorten-resource-paths"],"en":"Shortens the paths of resources inside the APK"},
+    {"names":["--resource-path-shortening-map"],"value":{"kind":"text","name":"arg"},"en":"Path to output the map of old resource paths to shortened paths"},
+    {"names":["-v"],"en":"Enables verbose logging"}
+  ]},
+  {"name":"convert","en":"Converts an apk between binary and proto formats",
+   "flags":[
+    {"names":["-o"],"value":{"kind":"text","name":"arg"},"en":"Output path","es":"APK de salida"},
+    {"names":["--output-format"],"value":{"kind":"format","name":"arg","default":"'binary'"},"en":"Format of the output. Accepted values are 'proto' and 'binary'. When not set"},
+    {"names":["--enable-sparse-encoding"],"en":"Enables encoding sparse entries using a binary search tree"},
+    {"names":["--keep-raw-values"],"en":"Preserve raw attribute values in xml files when using the 'binary' output format"},
+    {"names":["-v"],"en":"Enables verbose logging"}
+  ]},
+  {"name":"daemon","en":"Runs aapt in daemon mode. Each subsequent line is a single parameter to the",
+   "flags":[
+    {"names":["--trace_folder"],"value":{"kind":"dir","name":"arg"},"en":"Generate systrace json trace fragment to specified folder"}
+  ]}
+],
+"source":{"version":"14~beta1","from":["help"],"package":"aapt","date":"2026-12-26","license":"Apache-2.0"},
+"status":"generated"
+}

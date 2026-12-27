@@ -1,0 +1,29 @@
+{
+"schema":1,
+"name":"xfreerdp3",
+"aliases":[],
+"category":"network",
+"en":"RDP client",
+"es":"Cliente RDP",
+"home":"https://www.freerdp.com",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-authentication"],"group":"Syntax","en":"Disable Authentication (experimental)"},
+  {"names":["-compression"],"group":"Syntax","en":"Disable compression","es":"Sin compresión"},
+  {"names":["-decorations"],"group":"Syntax","en":"Disable Window decorations"},
+  {"names":["-grab-keyboard"],"group":"Syntax","en":"Disable Grab keyboard focus, forward all keys to remote"},
+  {"names":["-encryption"],"group":"Syntax","en":"Disable Encryption (experimental)"},
+  {"names":["-fonts"],"group":"Syntax","en":"Disable smooth fonts (ClearType)"},
+  {"names":["-grab-mouse"],"group":"Syntax","en":"Disable Grab mouse focus, forward all events to remote"},
+  {"names":["-heartbeat"],"group":"Syntax","en":"Disable Support heartbeat PDUs"},
+  {"names":["-mouse-motion"],"group":"Syntax","en":"Disable Send mouse motion events"},
+  {"names":["-nego"],"group":"-|/]multitransport[: [tcp-only|udp|udp-p","en":"Disable protocol security negotiation"},
+  {"names":["-suppress-output"],"group":"+|/]smart-sizing[: <width>x<height>|on|o","en":"Disable suppress output when minimized"},
+  {"names":["-themes"],"group":"+|/]smart-sizing[: <width>x<height>|on|o","en":"Disable themes"},
+  {"names":["-toggle-fullscreen"],"group":"+|/]smart-sizing[: <width>x<height>|on|o","en":"Disable Alt+Ctrl+Enter to toggle fullscreen"},
+  {"names":["-wallpaper"],"group":"+|/]smart-sizing[: <width>x<height>|on|o","en":"Disable wallpaper"}
+],
+"source":{"version":"3.34.1+dfsg","from":["help"],"package":"freerdp-x11","date":"2026-12-26","license":"Apache-2.0"},
+"status":"generated"
+}

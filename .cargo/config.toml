@@ -1,0 +1,8 @@
+# One static file for Arch, Debian, Kali and Exegol, without asking for the
+# musl target: glibc's own static library is enough, nosh never resolves names
+# (NSS is the only part of glibc that does not like to be static).
+[build]
+target = "x86_64-unknown-linux-gnu"
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-feature=+crt-static", "-C", "relocation-model=static"]

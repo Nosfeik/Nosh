@@ -1,0 +1,86 @@
+{
+"schema":1,
+"name":"impacket-tstool",
+"aliases":["tstool.py"],
+"category":"ad",
+"en":"Terminal Services sessions and processes",
+"es":"Sesiones y procesos de Terminal Services",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"connection","en":"IP Address of the domain controller"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"group":"connection","en":"IP Address of the target machine"},
+  {"names":["-port"],"value":{"kind":"enum","optional":true,"default":"445","choices":[{"v":"139"},{"v":"445"}]},"group":"connection","en":"Destination port to connect to SMB Server"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"}
+],
+"commands":[
+  {"name":"qwinsta","en":"Display information about Remote Desktop Services sessions",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-v"],"en":"Turn VERBOSE output ON"}
+  ]},
+  {"name":"tasklist","en":"Display a list of currently running processes on the system",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-v"],"en":"Turn VERBOSE output ON"}
+  ]},
+  {"name":"taskkill","en":"Terminate tasks by process id (PID) or image name",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-pid"],"value":{"kind":"int","name":"PID"},"en":"Specifies process id (PID)"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"en":"Specifies process name (ImageName). Internally it willexecute tasklist to retrieve PID by ImageName"}
+  ]},
+  {"name":"tscon","en":"Attaches a user session to a remote desktop session",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-source"],"value":{"kind":"int","name":"SessionID"},"required":true,"en":"Source SessionId"},
+    {"names":["-dest"],"value":{"kind":"int","name":"SessionID"},"required":true,"en":"Destination SessionId"},
+    {"names":["-password"],"value":{"kind":"password","name":"password"},"en":"Destination Session's password"}
+  ]},
+  {"name":"tsdiscon","en":"Disconnects a Remote Desktop Services session",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-session"],"value":{"kind":"int","name":"SessionID"},"required":true,"en":"SessionId to disconnect"}
+  ]},
+  {"name":"logoff","en":"Sign out a Remote Desktop Services session",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-session"],"value":{"kind":"int","name":"SessionID"},"required":true,"en":"SessionId to sign out"}
+  ]},
+  {"name":"shutdown","en":"Remote shutdown, affects ALL sessions and logged-in users!",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-logoff"],"group":"Shutdown Flags [Multiple Choice]","en":"Forces sessions to logoff"},
+    {"names":["-shutdown"],"group":"Shutdown Flags [Multiple Choice]","en":"Shuts down the system"},
+    {"names":["-reboot"],"group":"Shutdown Flags [Multiple Choice]","en":"Reboots after shutdown"},
+    {"names":["-poweroff"],"group":"Shutdown Flags [Multiple Choice]","en":"Powers off after shutdown"}
+  ]},
+  {"name":"msg","en":"Send a message to Remote Desktop Services session (MSGBOX)",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-session"],"value":{"kind":"int","name":"SessionID"},"required":true,"en":"Receiver SessionId"},
+    {"names":["-title"],"value":{"kind":"text"},"en":"Title of the MessageBox [Optional]"},
+    {"names":["-message"],"value":{"kind":"text"},"required":true,"en":"Contents of the MessageBox"}
+  ]},
+  {"name":"shadow","en":"Shadow a Remote Desktop Services session",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-session"],"value":{"kind":"int","name":"SessionID"},"required":true,"en":"SessionId to shadow"},
+    {"names":["-control"],"en":"Request control of the session"},
+    {"names":["-prompt"],"en":"Request user permission"},
+    {"names":["-file"],"value":{"kind":"outfile","name":"file","default":"invite.msrcIncident"},"en":"Save invitation to file"}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

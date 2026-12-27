@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"sshpass",
+"aliases":[],
+"category":"network",
+"en":"Gives ssh the password without asking",
+"es":"Da la contraseña a ssh sin preguntar",
+"home":"https://sourceforge.net/projects/sshpass/",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-f"],"value":{"kind":"file","name":"filename"},"en":"Take password to use from file"},
+  {"names":["-d"],"value":{"kind":"file","name":"number"},"en":"Use number as file descriptor for getting password"},
+  {"names":["-p"],"value":{"kind":"password","name":"password"},"en":"Provide password as argument (security unwise)"},
+  {"names":["-e"],"value":{"kind":"text","name":"env_var","optional":true},"en":"Password is passed as env-var \"env_var\" if given, \"SSHPASS\" otherwise"},
+  {"names":["-P"],"value":{"kind":"text","name":"prompt"},"en":"Which string should sshpass search for to detect a password prompt"},
+  {"names":["-v"],"en":"Be verbose about what you're doing"},
+  {"names":["-h"],"en":"Show help (this screen)"},
+  {"names":["-V"],"en":"Print version information"}
+],
+"source":{"version":"1.10","from":["help"],"package":"sshpass","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

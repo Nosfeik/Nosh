@@ -1,0 +1,22 @@
+{
+"schema":1,
+"name":"impacket-mssqlinstance",
+"aliases":["mssqlinstance.py"],
+"category":"ad",
+"en":"SQL Server instances of a host",
+"es":"Instancias de SQL Server de un host",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-timeout"],"value":{"kind":"duration","name":"timeout","default":"5"},"en":"Timeout to wait for an answer"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"}
+],
+"args":[
+  {"name":"host","kind":"host","en":"Target host"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

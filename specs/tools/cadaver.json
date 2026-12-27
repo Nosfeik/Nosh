@@ -1,0 +1,20 @@
+{
+"schema":1,
+"name":"cadaver",
+"aliases":[],
+"category":"web",
+"en":"WebDAV client",
+"es":"Cliente de WebDAV",
+"home":"https://notroj.github.io/cadaver/",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-t","--tolerant"],"en":"Allow cd/open into non-WebDAV enabled collection"},
+  {"names":["-r","--rcfile"],"value":{"kind":"file","name":"FILE"},"en":"Read script from FILE instead of ~/.cadaverrc"},
+  {"names":["-p","--proxy"],"value":{"kind":"proxy"},"en":"Use proxy host PROXY and optional proxy port PORT"},
+  {"names":["-V","--version"],"en":"Display version information"},
+  {"names":["-h","--help"],"en":"Display this help message"}
+],
+"source":{"version":"0.28+dfsg","from":["help"],"package":"cadaver","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

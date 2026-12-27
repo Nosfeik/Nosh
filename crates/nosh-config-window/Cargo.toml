@@ -1,0 +1,13 @@
+[package]
+name = "nosh-config-window"
+description = "Calls the window of `nosh config`, which is another binary"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nosh-config.workspace = true

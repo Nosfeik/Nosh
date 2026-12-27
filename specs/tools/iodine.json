@@ -1,0 +1,33 @@
+{
+"schema":1,
+"name":"iodine",
+"aliases":[],
+"category":"tunnel",
+"en":"DNS tunnel",
+"es":"Túnel sobre DNS",
+"home":"https://code.kryo.se/iodine/",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-4"],"group":"Options to try if connection doesn't wor","en":"To connect only to IPv4"},
+  {"names":["-6"],"group":"Options to try if connection doesn't wor","en":"To connect only to IPv6"},
+  {"names":["-T"],"group":"Options to try if connection doesn't wor","en":"Force dns type: NULL, PRIVATE, TXT, SRV, MX, CNAME, A"},
+  {"names":["-O"],"group":"Options to try if connection doesn't wor","en":"Force downstream encoding for -T other than NULL: Base32, Base64, Base64u, Base128, or (only for TXT:) Raw"},
+  {"names":["-I"],"group":"Options to try if connection doesn't wor","en":"Max interval between requests to prevent DNS timeouts"},
+  {"names":["-L"],"group":"Options to try if connection doesn't wor","en":"1: use lazy mode for low-latency. 0: don't (implies -I1)"},
+  {"names":["-m"],"group":"Options to try if connection doesn't wor","en":"Max size of downstream fragments"},
+  {"names":["-M"],"group":"Options to try if connection doesn't wor","en":"Max size of upstream hostnames (~100-255"},
+  {"names":["-r"],"group":"Options to try if connection doesn't wor","en":"To skip raw UDP mode attempt"},
+  {"names":["-P"],"group":"Options to try if connection doesn't wor","en":"Password used for authentication (max 32 chars will be used)"},
+  {"names":["-v"],"group":"Other options","en":"To print version info and exit"},
+  {"names":["-h"],"group":"Other options","en":"To print this help and exit"},
+  {"names":["-f"],"group":"Other options","en":"To keep running in foreground"},
+  {"names":["-u"],"group":"Other options","en":"Name to drop privileges and run as user 'name'"},
+  {"names":["-t"],"group":"Other options","en":"Dir to chroot to directory dir"},
+  {"names":["-d"],"group":"Other options","en":"Device to set tunnel device name"},
+  {"names":["-z"],"group":"Other options","en":"Context, to apply specified SELinux context after initialization"},
+  {"names":["-F"],"group":"Other options","en":"Pidfile to write pid to a file"}
+],
+"source":{"version":"0.9.1+dfsg","from":["help"],"package":"iodine","date":"2026-12-26","license":"ISC"},
+"status":"generated"
+}

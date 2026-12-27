@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"onesixtyone",
+"aliases":[],
+"category":"network",
+"en":"SNMP community brute force",
+"es":"Fuerza bruta de comunidades SNMP",
+"home":"https://github.com/trailofbits/onesixtyone",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-c"],"value":{"kind":"file","name":"communityfile"},"en":"File with community names to try"},
+  {"names":["-i"],"value":{"kind":"targetlist","name":"inputfile"},"en":"File with target hosts"},
+  {"names":["-o"],"value":{"kind":"file","name":"outputfile"},"en":"Output log"},
+  {"names":["-p"],"en":"Specify an alternate destination SNMP port"},
+  {"names":["-d"],"en":"Debug mode, use twice for more information"},
+  {"names":["-s"],"en":"Short mode, only print IP addresses"},
+  {"names":["-w"],"value":{"kind":"int","name":"n","default":"10"},"en":"Wait n milliseconds (1/1000 of a second) between sending packets"},
+  {"names":["-q"],"en":"Quiet mode, do not print log to stdout, use with -o"}
+],
+"source":{"version":"0.3.4","from":["help"],"package":"onesixtyone","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

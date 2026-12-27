@@ -1,0 +1,29 @@
+{
+"schema":1,
+"name":"pixiewps",
+"aliases":[],
+"category":"wifi",
+"en":"Offline WPS pixie dust attack",
+"es":"Ataque pixie dust a WPS, sin conexión",
+"home":"https://github.com/wiire-a/pixiewps",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-e","--pke"],"group":"Description of arguments","en":"Enrollee's DH public key, found in M1"},
+  {"names":["-r","--pkr"],"group":"Description of arguments","en":"Registrar's DH public key, found in M2"},
+  {"names":["-s","--e-hash1"],"group":"Description of arguments","en":"Enrollee hash-1, found in M3. It's the hash of the first half of the PIN"},
+  {"names":["-z","--e-hash2"],"group":"Description of arguments","en":"Enrollee hash-2, found in M3. It's the hash of the second half of the PIN"},
+  {"names":["-a","--authkey"],"group":"Description of arguments","en":"Authentication session key"},
+  {"names":["-n","--e-nonce"],"group":"Description of arguments","en":"Enrollee's nonce, found in M1"},
+  {"names":["-m","--r-nonce"],"group":"Description of arguments","en":"Registrar's nonce, found in M2. Used with other parameters to compute the session keys"},
+  {"names":["-b","--e-bssid"],"group":"Description of arguments","en":"Enrollee's BSSID. Used with other parameters to compute the session keys"},
+  {"names":["-S","--dh-small"],"value":{"kind":"text"},"group":"Description of arguments","en":"Small Diffie-Hellman keys. The same option must be specified in Reaver too"},
+  {"names":["--mode"],"group":"Description of arguments","en":"N[,... N]"},
+  {"names":["--start"],"value":{"kind":"text","name":"mm/","optional":true},"group":"Description of arguments","en":"Yyyy"},
+  {"names":["--end"],"group":"Description of arguments","en":"[mm/]yyyy"},
+  {"names":["-7","--m7-enc"],"group":"Description of arguments","en":"Encrypted settings, found in M7"},
+  {"names":["-5","--m5-enc"],"group":"Description of arguments","en":"Encrypted settings, found in M5"}
+],
+"source":{"version":"1.4.2","from":["help"],"package":"pixiewps","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

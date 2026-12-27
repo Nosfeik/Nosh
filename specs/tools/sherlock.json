@@ -1,0 +1,41 @@
+{
+"schema":1,
+"name":"sherlock",
+"aliases":[],
+"category":"osint",
+"en":"Find a user name across social networks",
+"es":"Busca un usuario en redes sociales",
+"home":"https://github.com/sherlock-project/sherlock",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["--version"],"en":"Display version information and dependencies"},
+  {"names":["--verbose","-v","-d","--debug"],"en":"Display extra debugging information and metrics"},
+  {"names":["--folderoutput","-fo"],"value":{"kind":"dir","name":"folderoutput"},"en":"If using multiple usernames, the output of the results will be saved to this folder"},
+  {"names":["--output","-o"],"value":{"kind":"outfile","name":"output"},"en":"If using single username, the output of the result will be saved to this file"},
+  {"names":["--tor","-t"],"en":"Make requests over Tor; increases runtime; requires Tor to be installed and in system path"},
+  {"names":["--unique-tor","-u"],"en":"Make requests over Tor with new Tor circuit after each request; increases runtime; requires Tor to be installed and in system path"},
+  {"names":["--csv"],"en":"Create Comma-Separated Values (CSV) File"},
+  {"names":["--xlsx"],"en":"Create the standard file for the modern Microsoft Excel spreadsheet (xlsx)"},
+  {"names":["--site"],"value":{"kind":"text","name":"SITE_NAME"},"repeat":true,"en":"Limit analysis to just the listed sites. Add multiple options to specify more than one site"},
+  {"names":["--proxy","-p"],"value":{"kind":"proxy","name":"PROXY_URL"},"en":"Make requests over a proxy. e.g. socks5://127.0.0.1:1080"},
+  {"names":["--dump-response"],"en":"Dump the HTTP response to stdout for targeted debugging"},
+  {"names":["--json","-j"],"value":{"kind":"file","name":"JSON_FILE"},"en":"Load data from a JSON file or an online, valid, JSON file. Upstream PR numbers also accepted"},
+  {"names":["--timeout"],"value":{"kind":"duration","name":"TIMEOUT","default":"60"},"en":"Time (in seconds) to wait for response to requests"},
+  {"names":["--print-all"],"en":"Output sites where the username was not found"},
+  {"names":["--print-found"],"en":"Output sites where the username was found (also if exported as file)"},
+  {"names":["--no-color"],"en":"Don't color terminal output"},
+  {"names":["--browse","-b"],"en":"Browse to all results on default browser"},
+  {"names":["--local","-l"],"en":"Use the local data.json file"},
+  {"names":["--remote"],"en":"Fetch data.json from GitHub instead of the local file"},
+  {"names":["--nsfw"],"en":"Include checking of NSFW sites from default list"},
+  {"names":["--no-txt"],"en":"Disable creation of a txt file"},
+  {"names":["--ignore-exclusions"],"en":"Ignore upstream exclusions (may return more false positives)"}
+],
+"args":[
+  {"name":"USERNAMES","kind":"user","repeat":true,"en":"One or more usernames to check with social networks"}
+],
+"source":{"version":"0.16.0","from":["parser"],"package":"sherlock","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

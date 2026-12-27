@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"netdiscover",
+"aliases":[],
+"category":"network",
+"en":"Hosts of the local network by ARP",
+"es":"Hosts de la red local por ARP",
+"home":"https://github.com/netdiscover-scanner/netdiscover",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-i"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Device: your network device"},
+  {"names":["-r"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Range: scan a given range instead of auto scan. 192.168.6.0/24,/16,/8"},
+  {"names":["-l"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"File: scan the list of ranges contained into the given file"},
+  {"names":["-p"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Passive mode: do not send anything, only sniff"},
+  {"names":["-m"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"File: scan a list of known MACs and host names"},
+  {"names":["-F"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Filter: customize pcap filter expression"},
+  {"names":["-s"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Time: time to sleep between each ARP request (milliseconds)"},
+  {"names":["-c"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Count: number of times to send each ARP request (for nets with packet loss)"},
+  {"names":["-n"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Node: last source IP octet used for scanning (from 2 to 253)"},
+  {"names":["-d"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Ignore home config files for autoscan and fast mode"},
+  {"names":["-R"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Assume user is root or has the required capabilities without running any checks"},
+  {"names":["-f"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Enable fastmode scan, saves a lot of time, recommended for auto"},
+  {"names":["-P"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Print results in a format suitable for parsing by another program and stop after active scan"},
+  {"names":["-L"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Similar to -P but continue listening after the active scan is completed"},
+  {"names":["-N"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Do not print header. Only valid when -P or -L is enabled"},
+  {"names":["-S"],"group":"Netdiscover 0.21 [Active/passive ARP rec","en":"Enable sleep time suppression between each request (hardcore mode)"}
+],
+"source":{"version":"0.21","from":["help"],"package":"netdiscover","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

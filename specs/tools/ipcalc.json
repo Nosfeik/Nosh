@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"ipcalc",
+"aliases":[],
+"category":"network",
+"en":"IP network calculator",
+"es":"Calcula redes IP",
+"home":"https://jodies.de/ipcalc",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-n","--nocolor"],"en":"Don't display ANSI color codes"},
+  {"names":["-c","--color","--class"],"en":"Just print bit-count-mask of given address"},
+  {"names":["-b","--nobinary"],"en":"Suppress the bitwise output"},
+  {"names":["-h","--html"],"en":"Display results as HTML (not finished in this version)"},
+  {"names":["-v","--version"],"en":"Print Version"},
+  {"names":["-s","--split"],"en":"n1 n2 n3 Split into networks of size n1, n2, n3"},
+  {"names":["-r","--range"],"en":"Deaggregate address range"},
+  {"names":["--help"],"en":"Longer help text"}
+],
+"source":{"version":"0.51","from":["help"],"package":"ipcalc","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

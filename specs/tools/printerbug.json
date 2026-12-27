@@ -1,0 +1,30 @@
+{
+"schema":1,
+"name":"printerbug",
+"aliases":[],
+"category":"ad",
+"en":"Coercion through the spooler (MS-RPRN)",
+"es":"Coerción por el spooler (MS-RPRN)",
+"home":"https://github.com/dirkjanm/krbrelayx",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["--verbose"],"en":"Switch verbosity to DEBUG"},
+  {"names":["-target-file"],"value":{"kind":"file","name":"file"},"group":"connection","en":"Use the targets in the specified file instead of the one on the command line (you must still specify something as target name)"},
+  {"names":["-port"],"value":{"kind":"enum","optional":true,"default":"445","choices":[{"v":"139"},{"v":"445"}]},"group":"connection","en":"Destination port to connect to SMB Server"},
+  {"names":["-timeout"],"value":{"kind":"duration","name":"timeout","default":"1"},"group":"connection","en":"Specify a timeout for the TCP ping check"},
+  {"names":["-no-ping"],"group":"connection","en":"Specify if a TCP ping should be done before connectionNOT recommended since SMB timeouts default to 300 secs and the TCP ping assures connectivity to the"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful when proxying through ntlmrelayx)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication","en":"IP Address of the domain controller"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"group":"authentication","en":"IP Address of the target machine"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"},
+  {"name":"attackerhost","kind":"text","en":"Hostname to connect to"}
+],
+"source":{"version":"0.0~git20261023.dd22943","from":["parser"],"package":"krbrelayx","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

@@ -1,0 +1,30 @@
+{
+"schema": 1,
+"fields": {
+"eq": "--flag=value works",
+"space": "--flag value works",
+"short_glued": "-fvalue works",
+"short_eq": "-f=value works and the = is not part of the value",
+"cluster": "-abc is -a -b -c",
+"either_dash": "one or two dashes, the same flag",
+"abbrev": "a unique prefix of a long flag is that flag",
+"bool_eq": "a switch accepts =true and =false",
+"interleave": "flags may come after the positionals",
+"end": "-- ends the flags",
+"scan_types": "nmap only: the letters after -s add up (-sCV is -sC -sV), and so do -P and the digits of -v and -d"
+},
+"syntax": {
+"getopt":       {"eq": true, "space": true, "short_glued": true, "short_eq": false, "cluster": true, "either_dash": false, "abbrev": true, "bool_eq": false, "interleave": true, "end": true},
+"argparse":     {"eq": true, "space": true, "short_glued": true, "short_eq": true, "cluster": true, "either_dash": false, "abbrev": true, "bool_eq": false, "interleave": true, "end": true},
+"optparse":     {"eq": true, "space": true, "short_glued": true, "short_eq": false, "cluster": true, "either_dash": false, "abbrev": true, "bool_eq": false, "interleave": true, "end": true},
+"optionparser": {"eq": true, "space": true, "short_glued": true, "short_eq": false, "cluster": true, "either_dash": false, "abbrev": true, "bool_eq": false, "interleave": true, "end": true},
+"click":        {"eq": true, "space": true, "short_glued": true, "short_eq": false, "cluster": true, "either_dash": false, "abbrev": false, "bool_eq": false, "interleave": true, "end": true},
+"cobra":        {"eq": true, "space": true, "short_glued": true, "short_eq": true, "cluster": true, "either_dash": false, "abbrev": false, "bool_eq": true, "interleave": true, "end": true},
+"clap":         {"eq": true, "space": true, "short_glued": true, "short_eq": true, "cluster": true, "either_dash": false, "abbrev": false, "bool_eq": false, "interleave": true, "end": true},
+"goflag":       {"eq": true, "space": true, "short_glued": false, "short_eq": true, "cluster": false, "either_dash": true, "abbrev": false, "bool_eq": true, "interleave": false, "end": true},
+"single":       {"eq": true, "space": true, "short_glued": false, "short_eq": false, "cluster": false, "either_dash": false, "abbrev": false, "bool_eq": false, "interleave": true, "end": true},
+"nmap":         {"eq": true, "space": true, "short_glued": true, "short_eq": false, "cluster": false, "either_dash": false, "abbrev": true, "bool_eq": false, "interleave": true, "end": true, "scan_types": true},
+"john":         {"eq": true, "space": false, "short_glued": false, "short_eq": true, "cluster": false, "either_dash": true, "abbrev": true, "bool_eq": false, "interleave": true, "end": false},
+"slash":        {"eq": false, "space": true, "short_glued": false, "short_eq": false, "cluster": false, "either_dash": false, "abbrev": false, "bool_eq": false, "interleave": true, "end": false}
+}
+}

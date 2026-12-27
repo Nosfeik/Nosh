@@ -1,0 +1,42 @@
+{
+"schema":1,
+"name":"impacket-wmipersist",
+"aliases":["wmipersist.py"],
+"category":"ad",
+"en":"Persistence over WMI",
+"es":"Persistencia por WMI",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-com-version"],"value":{"kind":"text","name":"MAJOR_VERSION:MINOR_VERSION"},"en":"DCOM version, format is MAJOR_VERSION:MINOR_VERSION e.g. 5.7"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication","en":"IP Address of the domain controller"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[domain/][username[:password]@]<address>"}
+],
+"commands":[
+  {"name":"install","en":"Installs the wmi event consumer/filter",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Event name"},
+    {"names":["-vbs"],"value":{"kind":"text","name":"vbs"},"required":true,"en":"VBS filename containing the script you want to run"},
+    {"names":["-filter"],"value":{"kind":"filter","name":"filter"},"en":"The WQL filter string that will trigger the script"},
+    {"names":["-timer"],"value":{"kind":"duration","name":"timer"},"en":"The amount of milliseconds after the script will be triggered"}
+  ]},
+  {"name":"remove","en":"Removes the wmi event consumer/filter",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-name"],"value":{"kind":"text","name":"name"},"required":true,"en":"Event name"}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

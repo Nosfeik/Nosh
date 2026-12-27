@@ -1,0 +1,114 @@
+{
+"schema":1,
+"name":"gobuster",
+"aliases":[],
+"category":"web",
+"tags":["dirs","dns","vhost","buckets"],
+"en":"Brute force directories, DNS, vhosts and buckets",
+"es":"Fuerza bruta de directorios, DNS, vhosts y buckets",
+"home":"https://github.com/OJ/gobuster",
+"syntax":"goflag",
+"complete":true,
+"sets":{
+  "wordlist":[
+    {"names":["--timeout","--to"],"value":{"kind":"duration"},"en":"Timeout per request","es":"Tiempo máximo por petición"},
+    {"names":["-w","--wordlist"],"value":{"kind":"wordlist","purpose":"dirs"},"required":true,"en":"Path to the wordlist; - is stdin","es":"Wordlist; - es stdin"},
+    {"names":["-d","--delay"],"value":{"kind":"duration"},"en":"Time each thread waits between requests","es":"Espera de cada hilo entre peticiones"},
+    {"names":["-t","--threads"],"value":{"kind":"int","default":"10"},"en":"Number of threads","es":"Hilos"},
+    {"names":["--wordlist-offset","--wo"],"value":{"kind":"int","default":"0"},"en":"Resume from a given position in the wordlist","es":"Retoma la wordlist en esa posición"},
+    {"names":["-o","--output"],"value":{"kind":"outfile"},"en":"Output file","es":"Archivo de salida"},
+    {"names":["-q","--quiet"],"en":"Don't print the banner and other noise","es":"Sin banner ni adornos"},
+    {"names":["--no-progress","--np"],"en":"Don't display progress","es":"Sin avance"},
+    {"names":["--no-error","--ne"],"en":"Don't display errors","es":"No muestra los errores"},
+    {"names":["-p","--pattern"],"value":{"kind":"file"},"en":"File containing replacement patterns","es":"Archivo con patrones de reemplazo"},
+    {"names":["--discover-pattern","--pd"],"value":{"kind":"file"},"en":"File containing replacement patterns applied to successful guesses","es":"Patrones que se aplican a lo que encuentra"},
+    {"names":["--no-color","--nc"],"en":"Disable color output","es":"Sin color"},
+    {"names":["--debug"],"en":"Enable debug output","es":"Salida de depuración"}
+  ],
+  "http":[
+    {"names":["-a","--useragent"],"value":{"kind":"user_agent","default":"gobuster/3.8.2"},"en":"Set the User-Agent","es":"User-Agent"},
+    {"names":["--random-agent","--rua"],"en":"Use a random User-Agent string","es":"User-Agent al azar"},
+    {"names":["--proxy"],"value":{"kind":"proxy"},"en":"HTTP or SOCKS5 proxy","es":"Proxy HTTP o SOCKS5"},
+    {"names":["-k","--no-tls-validation"],"en":"Skip TLS certificate verification","es":"No valida el certificado"},
+    {"names":["--retry"],"en":"Should retry on request timeout","es":"Reintenta si se agota el tiempo"},
+    {"names":["--retry-attempts","--ra"],"value":{"kind":"int","default":"3"},"en":"Times to retry on request timeout","es":"Cuántas veces reintenta"},
+    {"names":["--client-cert-pem","--ccp"],"value":{"kind":"cert"},"en":"Client certificate in PEM","es":"Certificado de cliente en PEM"},
+    {"names":["--client-cert-pem-key","--ccpk"],"value":{"kind":"keyfile"},"en":"Private key of the client certificate, in PEM","es":"Llave del certificado de cliente, en PEM"},
+    {"names":["--client-cert-p12","--ccp12"],"value":{"kind":"cert"},"en":"Client certificate in p12","es":"Certificado de cliente en p12"},
+    {"names":["--client-cert-p12-password","--ccp12p"],"value":{"kind":"password"},"en":"The password to the p12 file","es":"Contraseña del p12"},
+    {"names":["--tls-renegotiation"],"en":"Enable TLS renegotiation","es":"Permite renegociar TLS"},
+    {"names":["--interface","--iface"],"value":{"kind":"interface"},"excludes":["--local-ip"],"en":"Specify network interface to use. Can't be used with local-ip","es":"Interfaz de red"},
+    {"names":["--local-ip"],"value":{"kind":"lhost"},"excludes":["--interface"],"en":"Specify local ip of network interface to use. Can't be used with interface","es":"IP local que usa"}
+  ],
+  "web":[
+    {"names":["-u","--url"],"value":{"kind":"url"},"required":true,"en":"The target URL","es":"URL objetivo"},
+    {"names":["-c","--cookies"],"value":{"kind":"cookie"},"en":"Cookies to use for the requests","es":"Cookies de las peticiones"},
+    {"names":["-U","--username"],"value":{"kind":"user"},"en":"Username for Basic Auth","es":"Usuario de Basic Auth"},
+    {"names":["-P","--password"],"value":{"kind":"password"},"en":"Password for Basic Auth","es":"Contraseña de Basic Auth"},
+    {"names":["-r","--follow-redirect"],"en":"Follow redirects","es":"Sigue las redirecciones"},
+    {"names":["-H","--headers"],"value":{"kind":"header"},"repeat":true,"en":"HTTP header to add","es":"Header que se agrega"},
+    {"names":["--no-canonicalize-headers","--nch"],"en":"Do not canonicalize HTTP header names","es":"Manda los nombres de header tal cual"},
+    {"names":["-m","--method"],"value":{"kind":"method","default":"GET"},"en":"HTTP method","es":"Método HTTP"},
+    {"names":["--exclude-length","--xl"],"value":{"kind":"ranges","list":","},"en":"Exclude these content lengths","es":"Descarta estos tamaños"}
+  ],
+  "nube":[
+    {"names":["-m","--max-files"],"value":{"kind":"int","default":"5"},"en":"Max files to list when listing buckets","es":"Archivos que lista por bucket"},
+    {"names":["-s","--show-files"],"en":"Show files from found buckets","es":"Muestra los archivos de los buckets"}
+  ]
+},
+"flags":[
+  {"names":["-h","--help"],"global":true,"group":"Global options","en":"Show the help","es":"Muestra la ayuda"},
+  {"names":["-v","--version"],"group":"Global options","en":"Show the version","es":"Muestra la versión"}
+],
+"commands":[
+  {"name":"dir","en":"Directories and files","es":"Directorios y archivos","use":["wordlist","http","web"],
+   "flags":[
+    {"names":["-s","--status-codes"],"value":{"kind":"status","list":","},"excludes":["-b"],"en":"Status codes that count as found","es":"Códigos que cuentan como hallazgo"},
+    {"names":["-b","--status-codes-blacklist"],"value":{"kind":"status","list":",","default":"404"},"en":"Status codes to discard","es":"Códigos que se descartan"},
+    {"names":["-x","--extensions"],"value":{"kind":"extensions","list":","},"en":"File extensions","es":"Extensiones"},
+    {"names":["-X","--extensions-file"],"value":{"kind":"file"},"en":"Read file extension(s) to search from the file","es":"Extensiones, de un archivo"},
+    {"names":["-e","--expanded"],"en":"Expanded mode, print full URLs","es":"Muestra la URL completa"},
+    {"names":["-n","--no-status"],"en":"Don't print status codes","es":"No muestra los códigos"},
+    {"names":["--hide-length","--hl"],"en":"Hide the length of the body in the output","es":"No muestra el tamaño"},
+    {"names":["-f","--add-slash"],"en":"Append / to each request","es":"Agrega / al final"},
+    {"names":["--discover-backup","--db"],"en":"Look for backups of each file found","es":"Busca respaldos de cada archivo que encuentra"},
+    {"names":["--force"],"en":"Continue even if the prechecks fail","es":"Sigue aunque fallen las pruebas iniciales"}
+  ]},
+  {"name":"vhost","en":"Virtual hosts","es":"Virtual hosts","use":["wordlist","http","web"],
+   "flags":[
+    {"names":["--append-domain","--ad"],"en":"Append main domain from URL to words from wordlist","es":"Agrega el dominio de la URL a cada palabra"},
+    {"names":["--exclude-status","--xs"],"value":{"kind":"status","list":","},"en":"Exclude these status codes","es":"Descarta estos códigos"},
+    {"names":["--domain","--do"],"value":{"kind":"domain"},"en":"Domain to append when the URL is an IP","es":"Dominio que agrega si la URL es una IP"},
+    {"names":["--force"],"en":"Force execution even when result is not guaranteed","es":"Sigue aunque el resultado no sea seguro"},
+    {"names":["--exclude-hostname-length","--xh"],"en":"Adjust the excluded length to the length of the host name","es":"Ajusta el tamaño que descarta según el largo del nombre"}
+  ]},
+  {"name":"dns","en":"Subdomains over DNS","es":"Subdominios por DNS","use":["wordlist"],
+   "flags":[
+    {"names":["--domain","--do"],"value":{"kind":"domain"},"required":true,"en":"The target domain","es":"Dominio"},
+    {"names":["-c","--check-cname"],"en":"Also check CNAME records","es":"Revisa también los CNAME"},
+    {"names":["--wildcard","--wc"],"en":"Force continued operation when wildcard found","es":"Sigue aunque haya wildcard"},
+    {"names":["--no-fqdn","--nf"],"en":"Do not add a trailing dot to the domain","es":"Sin el punto final en el dominio"},
+    {"names":["--resolver"],"value":{"kind":"resolver"},"en":"Custom DNS server","es":"Servidor DNS"},
+    {"names":["--protocol"],"value":{"kind":"enum","choices":[{"v":"udp"},{"v":"tcp"}]},"en":"Protocol of the custom resolver","es":"Protocolo del DNS"}
+  ]},
+  {"name":"fuzz","en":"Replace FUZZ in the URL, headers or body","es":"Reemplaza FUZZ en la URL, los headers o el cuerpo","use":["wordlist","http","web"],
+   "flags":[
+    {"names":["-b","--exclude-statuscodes"],"value":{"kind":"status","list":","},"en":"Exclude these status codes","es":"Descarta estos códigos"},
+    {"names":["-B","--body"],"value":{"kind":"body"},"en":"Request body","es":"Cuerpo de la petición"}
+  ]},
+  {"name":"tftp","en":"Files over TFTP","es":"Archivos por TFTP","use":["wordlist"],
+   "flags":[
+    {"names":["-s","--server"],"value":{"kind":"host"},"required":true,"en":"The target TFTP server","es":"Servidor TFTP"}
+  ]},
+  {"name":"s3","en":"AWS buckets","es":"Buckets de AWS","use":["wordlist","http","nube"]},
+  {"name":"gcs","en":"Google Cloud buckets","es":"Buckets de Google Cloud","use":["wordlist","http","nube"]}
+],
+"templates":[
+  {"id":"gobuster-dir","tags":["web","dirs"],"es":"Directorios y extensiones","en":"Directories and extensions","cmd":"gobuster dir -u {url} -w {wordlist:dirs} -x {extensions=php,txt,html} -k -o {outfile=gobuster.txt}"},
+  {"id":"gobuster-vhost","tags":["web","vhost"],"es":"Virtual hosts","en":"Virtual hosts","cmd":"gobuster vhost -u {url} -w {wordlist:vhosts} --append-domain -k"},
+  {"id":"gobuster-dns","tags":["web","dns","subdomains"],"es":"Subdominios con un DNS propio","en":"Subdomains with a custom DNS","cmd":"gobuster dns --domain {domain} -w {wordlist:subdomains} --resolver {resolver}"},
+  {"id":"gobuster-s3","tags":["cloud","aws","buckets"],"es":"Buckets de S3","en":"S3 buckets","cmd":"gobuster s3 -w {wordlist#buckets} -s"}
+],
+"source":{"version":"3.8.2","from":["help"],"package":"gobuster","date":"2026-12-26","license":"Apache-2.0"},
+"status":"reviewed"
+}

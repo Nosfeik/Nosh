@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"impacket-getPac",
+"aliases":["getPac.py"],
+"category":"ad",
+"en":"A user's PAC",
+"es":"PAC de un usuario",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-targetUser"],"value":{"kind":"text","name":"targetUser"},"required":true,"en":"The target user to retrieve the PAC of"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"}
+],
+"args":[
+  {"name":"credentials","kind":"text","en":"Domain/username[:password]. Valid domain credentials to use for grabbing targetUser's PAC"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

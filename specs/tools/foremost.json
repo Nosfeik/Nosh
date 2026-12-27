@@ -1,0 +1,26 @@
+{
+"schema":1,
+"name":"foremost",
+"aliases":[],
+"category":"forensics",
+"en":"Recover files by their headers",
+"es":"Recupera archivos por su cabecera",
+"home":"https://foremost.sourceforge.net",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-V"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Display copyright information and exit"},
+  {"names":["-t"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Specify file type. (-t jpeg,pdf ...)"},
+  {"names":["-d"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Turn on indirect block detection (for UNIX file-systems)"},
+  {"names":["-i"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Specify input file"},
+  {"names":["-a"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Write all headers, perform no error detection (corrupted files)"},
+  {"names":["-w"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Only write the audit file, do not write any detected files to the disk"},
+  {"names":["-o"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Set output directory"},
+  {"names":["-c"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Set configuration file to use"},
+  {"names":["-q"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Enables quick mode. Search are performed on 512 byte boundaries"},
+  {"names":["-Q"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Enables quiet mode. Suppress output messages"},
+  {"names":["-v"],"group":"-b <size>] [-c <file>] [-o <dir>] [-i <f","en":"Verbose mode. Logs all messages to screen"}
+],
+"source":{"version":"1.5.7-12","from":["help"],"package":"foremost","date":"2026-12-26","license":"Public domain"},
+"status":"generated"
+}

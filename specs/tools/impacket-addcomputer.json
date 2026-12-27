@@ -1,0 +1,36 @@
+{
+"schema":1,
+"name":"impacket-addcomputer",
+"aliases":["addcomputer.py"],
+"category":"ad",
+"en":"Add or change a machine account",
+"es":"Crea o cambia una cuenta de máquina",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-domain-netbios"],"value":{"kind":"text","name":"NETBIOSNAME"},"en":"Domain NetBIOS name. Required if the DC has multiple domains"},
+  {"names":["-computer-name"],"value":{"kind":"computer"},"en":"Name of computer to add.If omitted, a random DESKTOP-[A-Z0-9]{8} will be used"},
+  {"names":["-computer-pass"],"value":{"kind":"password","name":"password"},"en":"Password to set to computerIf omitted, a random [A-Za-z0-9]{32} will be used"},
+  {"names":["-no-add"],"en":"Don't add a computer, only set password on existing one"},
+  {"names":["-delete"],"en":"Delete an existing computer"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-method"],"value":{"kind":"enum","default":"SAMR","choices":[{"v":"SAMR"},{"v":"LDAPS"}]},"en":"Method of adding the computer.SAMR works over SMB.LDAPS has some certificate requirementsand isn't always available"},
+  {"names":["-port"],"value":{"kind":"enum","choices":[{"v":"139"},{"v":"445"},{"v":"636"}]},"en":"Destination port to connect to. SAMR defaults to 445, LDAPS to 636"},
+  {"names":["-baseDN"],"value":{"kind":"dn"},"group":"LDAP","en":"Set baseDN for LDAP.If ommited, the domain part (FQDN) specified in the account parameter will be used"},
+  {"names":["-computer-group"],"value":{"kind":"text"},"group":"LDAP","en":"Group to which the account will be added.If omitted, CN=Computers will be used"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-host"],"value":{"kind":"dc","name":"hostname"},"group":"authentication","en":"Hostname of the domain controller to use"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip"},"group":"authentication","en":"IP of the domain controller to use"}
+],
+"args":[
+  {"name":"[domain/]username[:password]","kind":"text","en":"Account used to authenticate to DC"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

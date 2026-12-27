@@ -1,0 +1,110 @@
+{
+"schema":1,
+"name":"objection",
+"aliases":[],
+"category":"mobile",
+"tags":["android","ios","frida","hooking","bypass","sslpinning"],
+"en":"Runtime mobile exploration, powered by Frida",
+"es":"Exploración de apps móviles en runtime, sobre Frida",
+"home":"https://github.com/sensepost/objection",
+"syntax":"click",
+"complete":true,
+"note":"Version 1.x uses -g/--gadget and `explore`; 2.x uses -n/--name and `start`. Both are here.",
+"flags":[
+  {"names":["-N","--network"],"group":"Conexión","en":"Connect using a network connection instead of USB","es":"Conecta por red en vez de USB"},
+  {"names":["-L","--local"],"group":"Conexión","en":"Connect using a local connection (for iOS Simulator)","es":"Conexión local (simulador de iOS)"},
+  {"names":["-h","--host"],"value":{"kind":"lhost","name":"host","or":["host"],"default":"127.0.0.1"},"group":"Conexión","en":"Host where Frida listens","es":"Host donde escucha Frida"},
+  {"names":["-P","--port"],"value":{"kind":"port","name":"port","default":"27042"},"group":"Conexión","en":"Frida port","es":"Puerto de Frida"},
+  {"names":["-ah","--api-host"],"value":{"kind":"lhost","name":"api-host","default":"127.0.0.1"},"en":"Host the API listens on","es":"Host donde escucha la API"},
+  {"names":["-ap","--api-port"],"value":{"kind":"lport","name":"api-port","default":"8888"},"en":"API port","es":"Puerto de la API"},
+  {"names":["-n","--name"],"value":{"kind":"package","name":"name","or":["process"]},"en":"Name or bundle identifier to attach to","es":"App a la que se engancha: nombre o identificador"},
+  {"names":["-g","--gadget"],"value":{"kind":"package","name":"gadget","or":["process"]},"deprecated":true,"en":"App to attach to (version 1.x)","es":"App a la que se engancha (versión 1.x)"},
+  {"names":["-S","--serial"],"value":{"kind":"device","name":"serial"},"group":"Conexión","en":"A device serial to connect to","es":"Serial del dispositivo"},
+  {"names":["-d","--debug"],"en":"Enable debug mode with verbose output","es":"Modo debug, con salida detallada"},
+  {"names":["-s","--spawn"],"en":"Spawn the target","es":"Hace spawn de la app"},
+  {"names":["-p","--no-pause"],"en":"Resume the target immediately","es":"Reanuda la app de inmediato"},
+  {"names":["-f","--foremost"],"en":"Use the current foremost application","es":"Usa la app que está al frente"},
+  {"names":["--debugger"],"en":"Enable the Chrome debug port","es":"Enciende el puerto de depuración de Chrome"},
+  {"names":["--uid"],"value":{"kind":"int","name":"uid"},"group":"Conexión","en":"Specify the uid to run as (Android only)","es":"UID con el que corre (solo Android)"}
+],
+"commands":[
+  {"name":"api","en":"Start the objection API server in headless mode","es":"Levanta la API sin consola"},
+  {"name":"start","en":"Start a new session","es":"Abre una sesión",
+   "flags":[
+    {"names":["-P","--plugin-folder"],"value":{"kind":"dir","name":"plugin-folder"},"en":"The folder to load plugins from","es":"Carpeta de plugins"},
+    {"names":["-q","--quiet"],"en":"No banner or notices","es":"Sin banner ni avisos"},
+    {"names":["-s","--startup-command"],"value":{"kind":"text","name":"startup-command"},"repeat":true,"en":"Command to run at startup","es":"Comando que corre al iniciar"},
+    {"names":["-c","--file-commands"],"value":{"kind":"file","name":"file-commands"},"en":"File with objection commands, one per line","es":"Archivo con comandos de objection, uno por línea"},
+    {"names":["-S","--startup-script"],"value":{"kind":"script","name":"startup-script"},"en":"Script to run at startup","es":"Script que se carga al iniciar"},
+    {"names":["-a","--enable-api"],"en":"Start the objection API server","es":"Levanta también la API"}
+  ]},
+  {"name":"explore","en":"Start a session (version 1.x)","es":"Abre una sesión (versión 1.x)",
+   "flags":[
+    {"names":["-P","--plugin-folder"],"value":{"kind":"dir","name":"plugin-folder"},"en":"The folder to load plugins from","es":"Carpeta de plugins"},
+    {"names":["-q","--quiet"],"en":"No banner or notices","es":"Sin banner ni avisos"},
+    {"names":["-s","--startup-command"],"value":{"kind":"text","name":"startup-command"},"repeat":true,"en":"Command to run at startup","es":"Comando que corre al iniciar"},
+    {"names":["-c","--file-commands"],"value":{"kind":"file","name":"file-commands"},"en":"File with objection commands, one per line","es":"Archivo con comandos de objection, uno por línea"},
+    {"names":["-S","--startup-script"],"value":{"kind":"script","name":"startup-script"},"en":"Script to run at startup","es":"Script que se carga al iniciar"},
+    {"names":["-a","--enable-api"],"en":"Start the objection API server","es":"Levanta también la API"}
+  ]},
+  {"name":"run","en":"Run a single objection command","es":"Corre un solo comando de objection",
+   "flags":[
+    {"names":["-d","--hook-debug"],"en":"Print compiled hooks as they are run to the screen and logfile","es":"Imprime los hooks compilados conforme corren"}
+  ],
+   "args":[
+    {"name":"command","kind":"command_line","en":"objection command","es":"Comando de objection"}
+  ]},
+  {"name":"version","en":"Prints the current version and exits","es":"Muestra la versión y sale"},
+  {"name":"patchipa","en":"Patch an IPA with the FridaGadget dylib","es":"Mete el FridaGadget en un IPA",
+   "flags":[
+    {"names":["-s","--source"],"value":{"kind":"file","name":"source"},"required":true,"en":"The source IPA to patch","es":"IPA que se modifica"},
+    {"names":["-V","--gadget-version"],"value":{"kind":"text","name":"gadget-version"},"en":"The gadget version to use. If not specified, the latest version will be used","es":"Versión del gadget; sin ella, la última"},
+    {"names":["-c","--codesign-signature"],"value":{"kind":"id","name":"codesign-signature"},"required":true,"en":"Codesigning identity to use","es":"Identidad de firma: `security find-identity -p codesigning -v`"},
+    {"names":["-P","--provision-file"],"value":{"kind":"file","name":"provision-file"},"en":"The .mobileprovision file to use in the patched .ipa","es":"Archivo .mobileprovision del IPA modificado"},
+    {"names":["-b","--binary-name"],"value":{"kind":"text","name":"binary-name"},"en":"Name of the Mach-O binary in the IPA (used to patch with Frida)","es":"Nombre del binario Mach-O dentro del IPA"},
+    {"names":["-k","--skip-cleanup"],"en":"Do not clean temporary files once finished","es":"No borra los temporales al terminar"},
+    {"names":["-p","--pause"],"en":"Pause the patcher before rebuilding the IPA","es":"Se detiene antes de volver a armar el paquete"},
+    {"names":["-z","--unzip-unicode"],"en":"Unzip IPA containing Unicode characters","es":"Descomprime IPA con caracteres Unicode"},
+    {"names":["-C","--gadget-config"],"value":{"kind":"config","name":"gadget-config"},"en":"Gadget configuration file","es":"Configuración del gadget"},
+    {"names":["-l","--script-source"],"value":{"kind":"script","name":"script-source"},"en":"Script for the \"path\" config type","es":"Script para el tipo de configuración \"path\""},
+    {"names":["-B","--bundle-id"],"value":{"kind":"package","name":"bundle-id"},"en":"The bundleid to set when codesigning the IPA","es":"Bundle ID con que se firma el IPA"}
+  ]},
+  {"name":"patchapk","en":"Patch an APK with the frida-gadget.so","es":"Mete el frida-gadget.so en un APK",
+   "flags":[
+    {"names":["-s","--source"],"value":{"kind":"apk","name":"source"},"required":true,"en":"The source APK to patch","es":"APK que se modifica"},
+    {"names":["-a","--architecture"],"value":{"kind":"enum","choices":[{"v":"armeabi-v7a"},{"v":"arm64-v8a"},{"v":"x86"},{"v":"x86_64"}]},"en":"Architecture of the device","es":"Arquitectura del dispositivo"},
+    {"names":["-V","--gadget-version"],"value":{"kind":"text","name":"gadget-version"},"en":"The gadget version to use. If not specified, the latest version will be used","es":"Versión del gadget; sin ella, la última"},
+    {"names":["-p","--pause"],"en":"Pause the patcher before rebuilding the APK","es":"Se detiene antes de volver a armar el paquete"},
+    {"names":["-k","--skip-cleanup"],"en":"Do not clean temporary files once finished","es":"No borra los temporales al terminar"},
+    {"names":["-d","--enable-debug"],"en":"Set the android:debuggable flag to true in the application manifest","es":"Pone android:debuggable en true en el manifest"},
+    {"names":["-N","--network-security-config"],"en":"Add a network_security_config that trusts user CAs","es":"Agrega un network_security_config que confía en las CA del usuario"},
+    {"names":["-D","--skip-resources"],"en":"Skip resource decoding as part of the apktool processing","es":"No decodifica los recursos con apktool"},
+    {"names":["-C","--skip-signing"],"en":"Skip signing the apk file","es":"No firma el APK"},
+    {"names":["-t","--target-class"],"value":{"kind":"component","name":"target-class"},"en":"The target class to patch","es":"Clase que se modifica"},
+    {"names":["-2","--use-aapt2"],"en":"Use the aapt2 binary instead of aapt as part of the apktool processing","es":"Usa aapt2 en lugar de aapt"},
+    {"names":["-c","--gadget-config"],"value":{"kind":"config","name":"gadget-config"},"en":"Gadget configuration file","es":"Configuración del gadget"},
+    {"names":["-l","--script-source"],"value":{"kind":"script","name":"script-source"},"en":"Script for the \"path\" config type","es":"Script para el tipo de configuración \"path\""},
+    {"names":["-n","--ignore-nativelibs"],"en":"Do not change the extractNativeLibs flag in the AndroidManifest.xml","es":"No toca extractNativeLibs en el manifest"},
+    {"names":["-m","--manifest"],"value":{"kind":"file","name":"manifest"},"en":"A decoded AndroidManifest.xml file to read","es":"AndroidManifest.xml ya decodificado"},
+    {"names":["--only-main-classes"],"en":"Only patch classes that are in the main dex file","es":"Solo modifica las clases del dex principal"},
+    {"names":["-j","--fix-concurrency-to"],"value":{"kind":"int","name":"fix-concurrency-to"},"en":"Threads for repackaging; 1 if it runs out of memory","es":"Hilos para volver a armar; 1 si se acaba la memoria"}
+  ]},
+  {"name":"signapk","en":"Zipalign and sign an APK with the objection key","es":"Alinea y firma un APK con el certificado de objection",
+   "flags":[
+    {"names":["-k","--skip-cleanup"],"en":"Do not clean temporary files once finished","es":"No borra los temporales al terminar"}
+  ],
+   "args":[
+    {"name":"sources","kind":"apk","repeat":true,"en":"APK files to sign","es":"APK que se firman"}
+  ]}
+],
+"templates":[
+  {"id":"objection-explorar","tags":["android","ios","session"],"es":"Sesión de objection con la app","en":"objection session with the app","cmd":"objection -n {package} start"},
+  {"id":"objection-explorar-1x","tags":["android","ios","session"],"es":"Sesión de objection, versión 1.x","en":"objection session, version 1.x","cmd":"objection -g {package} explore"},
+  {"id":"objection-sslpinning","tags":["android","ios","bypass","sslpinning"],"es":"Arranca la app y quita el SSL pinning","en":"Start the app and disable SSL pinning","cmd":"objection -n {package} -s start --startup-command 'android sslpinning disable'"},
+  {"id":"objection-root","tags":["android","bypass","root"],"es":"Arranca la app y quita la detección de root","en":"Start the app and disable root detection","cmd":"objection -n {package} -s start --startup-command 'android root disable'"},
+  {"id":"objection-patchapk","tags":["android","gadget","patching","noroot"],"es":"Mete el gadget en un APK, sin root","en":"Inject the gadget into an APK, no root","cmd":"objection patchapk -s {apk}"},
+  {"id":"objection-patchapk-red","tags":["android","gadget","patching","proxy"],"es":"Gadget, y que confíe en las CA del usuario","en":"Gadget, and trust user CAs","cmd":"objection patchapk -s {apk} -N -d"}
+],
+"source":{"from":["source"],"date":"2026-12-26","license":"GPL-3.0"},
+"status":"reviewed"
+}

@@ -1,0 +1,14 @@
+# For scripts/install and scripts/uninstall: which home, from their last
+# argument, and what is of nosh in it.
+line='[[ -r ~/.local/share/nosh/zsh/nosh.plugin.zsh ]] && source ~/.local/share/nosh/zsh/nosh.plugin.zsh'
+if [ $# != 1 ] || [ -z "$1" ] || [ ! -d "$1" ]; then
+  sed -n '3p' "$0" >&2
+  exit 2
+fi
+home=$(cd "$1" && pwd -P)
+mine=$(getent passwd "$(id -u)" | cut -d: -f6)
+if [ -z "$real" ] && [ "$home" = "$(cd "$mine" && pwd -P)" ]; then
+  echo "$0: $home is a real home (--real)" >&2
+  exit 1
+fi
+to=$home/.local/share/nosh

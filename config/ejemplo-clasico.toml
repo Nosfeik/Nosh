@@ -1,0 +1,3 @@
+# Un renglón, con el logo de tu distribución y todo en azul.
+mark = "logo"
+accent = "blue"

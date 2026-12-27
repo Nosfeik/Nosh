@@ -1,0 +1,30 @@
+{
+"schema":1,
+"name":"zipalign",
+"aliases":[],
+"category":"mobile",
+"tags":["android","apk"],
+"en":"Align an APK",
+"es":"Alinea un APK",
+"home":"https://developer.android.com/tools/zipalign",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-c"],"en":"Only check the alignment","es":"Solo revisa la alineación"},
+  {"names":["-f"],"en":"Overwrite the output file","es":"Sobrescribe el archivo de salida"},
+  {"names":["-p"],"en":"Page-align shared libraries too","es":"Alinea también las bibliotecas a página de memoria"},
+  {"names":["-P"],"value":{"kind":"enum","choices":[{"v":"4"},{"v":"16"},{"v":"64"}]},"en":"Page size for shared libraries, in KiB","es":"Tamaño de página de las bibliotecas, en KiB"},
+  {"names":["-v"],"en":"Verbose output","es":"Salida detallada"},
+  {"names":["-z"],"en":"Recompress with Zopfli","es":"Recomprime con Zopfli"}
+],
+"args":[
+  {"name":"align","kind":"enum","choices":[{"v":"4","en":"4 bytes, the usual","es":"4 bytes, lo normal"}],"en":"Alignment in bytes","es":"Bytes de alineación"},
+  {"name":"input","kind":"apk","en":"Input APK","es":"APK de entrada"},
+  {"name":"output","kind":"outfile","optional":true,"en":"Output APK","es":"APK de salida"}
+],
+"templates":[
+  {"id":"zipalign-alinear","tags":["android","apk"],"es":"Alinea un APK antes de firmarlo","en":"Align an APK before signing it","cmd":"zipalign -p -f 4 {apk} {outfile=alineada.apk}"}
+],
+"source":{"version":"10.0.0+r36","from":["help","docs"],"package":"zipalign","date":"2026-12-26","license":"Apache-2.0"},
+"status":"reviewed"
+}

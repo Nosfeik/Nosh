@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"smtp-user-enum",
+"aliases":[],
+"category":"network",
+"en":"User enumeration over SMTP",
+"es":"Enumera usuarios por SMTP",
+"home":"https://pentestmonkey.net/tools/user-enumeration/smtp-user-enum",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-m"],"value":{"kind":"int","name":"n","default":"5"},"en":"Maximum number of processes"},
+  {"names":["-M"],"value":{"kind":"text","name":"mode","default":"VRFY"},"en":"Method to use for username guessing EXPN, VRFY or RCPT"},
+  {"names":["-u"],"value":{"kind":"user","name":"user"},"en":"Check if user exists on remote system"},
+  {"names":["-f"],"value":{"kind":"text","name":"addr","default":"user@example.com"},"en":"MAIL FROM email address. Used only in \"RCPT TO\" mode"},
+  {"names":["-D"],"value":{"kind":"text","name":"dom"},"en":"Domain to append to supplied user list to make email addresses Use this option when you want to guess valid email addresses instead of just usernames e.g"},
+  {"names":["-U"],"value":{"kind":"file","name":"file"},"en":"File of usernames to check via smtp service"},
+  {"names":["-t"],"value":{"kind":"host","name":"host"},"en":"Server host running smtp service"},
+  {"names":["-T"],"value":{"kind":"file","name":"file"},"en":"File of hostnames running the smtp service"},
+  {"names":["-p"],"value":{"kind":"port","name":"port","default":"25"},"en":"TCP port on which smtp service runs"},
+  {"names":["-d"],"en":"Debugging output"},
+  {"names":["-w"],"value":{"kind":"duration","name":"n","default":"5"},"en":"Wait a maximum of n seconds for reply"},
+  {"names":["-v"],"en":"Verbose"},
+  {"names":["-h"],"en":"This help message"}
+],
+"source":{"version":"1.2","from":["help"],"package":"smtp-user-enum","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

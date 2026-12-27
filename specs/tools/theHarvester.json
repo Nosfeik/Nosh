@@ -1,0 +1,32 @@
+{
+"schema":1,
+"name":"theHarvester",
+"aliases":["theharvester"],
+"category":"osint",
+"en":"Emails, subdomains and addresses of a domain",
+"es":"Correos, subdominios e IP de un dominio",
+"home":"https://github.com/laramies/theHarvester",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-d","--domain"],"value":{"kind":"domain","name":"domain"},"required":true,"en":"Company name or domain to search"},
+  {"names":["-l","--limit"],"value":{"kind":"int","name":"limit","default":"500"},"en":"Limit the number of search results"},
+  {"names":["-S","--start"],"value":{"kind":"int","name":"start","default":"0"},"en":"Start with result number X"},
+  {"names":["-p","--proxies"],"en":"Use proxies for requests, enter proxies in proxies.yaml"},
+  {"names":["-s","--shodan"],"en":"Use Shodan to query discovered hosts"},
+  {"names":["--screenshot"],"value":{"kind":"outdir","name":"screenshot"},"en":"Take screenshots of resolved domains specify output directory: --screenshot output_directory"},
+  {"names":["-e","--dns-server"],"value":{"kind":"resolver","name":"dns_server"},"en":"DNS server to use for lookup"},
+  {"names":["-t","--take-over"],"en":"Check for takeovers"},
+  {"names":["-r","--dns-resolve"],"value":{"kind":"text","name":"dns_resolve","optional":true},"en":"Perform DNS resolution on subdomains with a resolver list or passed in resolvers, default False"},
+  {"names":["-n","--dns-lookup"],"en":"Enable DNS server lookup, default False"},
+  {"names":["-c","--dns-brute"],"en":"Perform a DNS brute force on the domain"},
+  {"names":["-f","--filename"],"value":{"kind":"file","name":"filename"},"en":"Save the results to an XML and JSON file"},
+  {"names":["-w","--wordlist"],"value":{"kind":"wordlist","name":"wordlist"},"en":"Specify a wordlist for API endpoint scanning"},
+  {"names":["-a","--api-scan"],"en":"Scan for API endpoints"},
+  {"names":["-q","--quiet"],"en":"Suppress missing API key warnings and reading the api-keys file"},
+  {"names":["-b","--source"],"value":{"kind":"text","name":"source"},"en":"Baidu, bevigil, bitbucket, brave, bufferoverun, builtwith, censys, certspotter, chaos, commoncrawl, criminalip, crtsh, dehashed, dnsdumpster, duckduckgo, dymo"}
+],
+"source":{"version":"4.11.1","from":["parser"],"package":"theharvester","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

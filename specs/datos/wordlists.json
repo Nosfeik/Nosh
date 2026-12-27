@@ -1,0 +1,298 @@
+{
+"schema": 1,
+"table": "wordlists",
+"en": "Wordlists by purpose. `dirs` of a root are tried in order; the first that exists is the root. `was`: the name in older SecLists. `packed`: has to be unpacked first",
+"es": "Wordlists por propósito. Los `dirs` de una raíz se prueban en orden y vale el primero que exista. `was`: su nombre en SecLists viejos. `packed`: hay que descomprimirla antes",
+"source": "file index of Kali rolling (2026-12-26), Exegol package_wordlists.sh, AUR and BlackArch PKGBUILDs",
+"roots": [
+{"id":"seclists","es":"SecLists","dirs":["/usr/share/seclists","/opt/lists/seclists","/usr/share/wordlists/seclists","/usr/share/wordlists/SecLists","~/SecLists","~/seclists","~/wordlists/SecLists","/opt/SecLists"],"where":{"kali":"/usr/share/seclists","exegol":"/opt/lists/seclists","arch":"/usr/share/seclists"}},
+{"id":"lists","es":"Listas sueltas","dirs":["/usr/share/wordlists","/opt/lists","~/wordlists"],"where":{"kali":"/usr/share/wordlists","exegol":"/opt/lists","arch":"/usr/share/wordlists"}},
+{"id":"dirb","es":"dirb","dirs":["/usr/share/dirb/wordlists","/usr/share/wordlists/dirb"],"where":{"kali":"/usr/share/dirb/wordlists"}},
+{"id":"dirbuster","es":"DirBuster","dirs":["/usr/share/dirbuster/wordlists","/usr/share/wordlists/dirbuster"],"where":{"kali":"/usr/share/dirbuster/wordlists"}},
+{"id":"wfuzz","es":"wfuzz","dirs":["/usr/share/wfuzz/wordlist","/usr/share/wordlists/wfuzz"],"where":{"kali":"/usr/share/wfuzz/wordlist"}},
+{"id":"msf","es":"Metasploit","dirs":["/usr/share/metasploit-framework/data/wordlists","/opt/tools/metasploit-framework/data/wordlists","/opt/metasploit/data/wordlists","/opt/metasploit-framework/embedded/framework/data/wordlists"],"where":{"kali":"/usr/share/metasploit-framework/data/wordlists"}},
+{"id":"john","es":"John the Ripper","dirs":["/usr/share/john","/opt/tools/john/run"],"where":{"kali":"/usr/share/john","arch":"/usr/share/john"}},
+{"id":"hashcat-rules","es":"Reglas de hashcat","dirs":["/usr/share/hashcat/rules","/usr/share/doc/hashcat/rules","/opt/rules","/usr/local/share/doc/hashcat/rules"],"where":{"kali":"/usr/share/hashcat/rules","exegol":"/opt/rules","arch":"/usr/share/doc/hashcat/rules"}},
+{"id":"hashcat-masks","es":"Máscaras de hashcat","dirs":["/usr/share/hashcat/masks","/usr/share/doc/hashcat/masks"],"where":{"kali":"/usr/share/hashcat/masks","arch":"/usr/share/doc/hashcat/masks"}},
+{"id":"dict","es":"Diccionarios del sistema","dirs":["/usr/share/dict"],"where":{"arch":"/usr/share/dict"}}
+],
+"purposes": [
+{"purpose":"dirs","es":"Directorios","en":"Directories","lists":[
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-directories.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-small-directories.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-large-directories.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-directories-lowercase.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/DirBuster-2007_directory-list-2.3-medium.txt","was":"Discovery/Web-Content/directory-list-2.3-medium.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/DirBuster-2007_directory-list-2.3-small.txt","was":"Discovery/Web-Content/directory-list-2.3-small.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/DirBuster-2007_directory-list-lowercase-2.3-medium.txt","was":"Discovery/Web-Content/directory-list-lowercase-2.3-medium.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/common.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/big.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/common_directories.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/combined_directories.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/quickhits.txt"},
+  {"root":"dirb","path":"common.txt"},
+  {"root":"dirb","path":"big.txt"},
+  {"root":"dirb","path":"small.txt"},
+  {"root":"dirb","path":"spanish.txt"},
+  {"root":"dirbuster","path":"directory-list-2.3-medium.txt"},
+  {"root":"dirbuster","path":"directory-list-lowercase-2.3-medium.txt"},
+  {"root":"dirbuster","path":"directory-list-2.3-small.txt"},
+  {"root":"lists","path":"onelistforallmicro.txt"},
+  {"root":"lists","path":"onelistforallshort.txt"}
+]},
+{"purpose":"files","es":"Archivos","en":"Files","lists":[
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-files.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-small-files.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-large-files.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-files-lowercase.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/quickhits.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/common.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/Common-DB-Backups.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/UnixDotfiles.fuzz.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/versioning_metafiles.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/Logins.fuzz.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/default-web-root-directory-linux.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/default-web-root-directory-windows.txt"}
+]},
+{"purpose":"words","es":"Palabras (sirven para rutas y archivos)","en":"Words, for paths and files","lists":[
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-words.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-small-words.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-large-words.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-words-lowercase.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/combined_words.txt"}
+]},
+{"purpose":"extensions","es":"Extensiones","en":"Extensions","lists":[
+  {"root":"seclists","path":"Discovery/Web-Content/web-extensions.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/web-extensions-big.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-small-extensions.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-extensions.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-large-extensions.txt"},
+  {"root":"seclists","path":"Fuzzing/extensions-most-common.fuzz.txt"},
+  {"root":"seclists","path":"Fuzzing/extensions-compressed.fuzz.txt"},
+  {"root":"dirb","path":"extensions_common.txt"}
+]},
+{"purpose":"subdomains","es":"Subdominios","en":"Subdomains","lists":[
+  {"root":"seclists","path":"Discovery/DNS/subdomains-top1million-5000.txt"},
+  {"root":"seclists","path":"Discovery/DNS/subdomains-top1million-20000.txt"},
+  {"root":"seclists","path":"Discovery/DNS/subdomains-top1million-110000.txt"},
+  {"root":"seclists","path":"Discovery/DNS/bitquark-subdomains-top100000.txt"},
+  {"root":"seclists","path":"Discovery/DNS/dns-Jhaddix.txt"},
+  {"root":"seclists","path":"Discovery/DNS/n0kovo_subdomains.txt"},
+  {"root":"seclists","path":"Discovery/DNS/combined_subdomains.txt"},
+  {"root":"seclists","path":"Discovery/DNS/namelist.txt"},
+  {"root":"seclists","path":"Discovery/DNS/shubs-subdomains.txt"},
+  {"root":"seclists","path":"Discovery/DNS/deepmagic.com-prefixes-top500.txt"},
+  {"root":"seclists","path":"Discovery/DNS/fierce-hostlist.txt"},
+  {"root":"seclists","path":"Discovery/DNS/subdomains-spanish.txt"},
+  {"root":"seclists","path":"Discovery/DNS/services-names.txt"},
+  {"root":"seclists","path":"Discovery/DNS/bug-bounty-program-subdomains-trickest-inventory.txt"}
+]},
+{"purpose":"vhosts","es":"Virtual hosts","en":"Virtual hosts","lists":[
+  {"root":"seclists","path":"Discovery/DNS/subdomains-top1million-5000.txt"},
+  {"root":"seclists","path":"Discovery/DNS/subdomains-top1million-20000.txt"},
+  {"root":"seclists","path":"Discovery/DNS/namelist.txt"},
+  {"root":"seclists","path":"Discovery/DNS/services-names.txt"},
+  {"root":"seclists","path":"Discovery/DNS/bitquark-subdomains-top100000.txt"}
+]},
+{"purpose":"params","es":"Parámetros","en":"Parameters","lists":[
+  {"root":"seclists","path":"Discovery/Web-Content/burp-parameter-names.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/url-params_from-top-55-most-popular-apps.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/raft-medium-words-lowercase.txt"}
+]},
+{"purpose":"api","es":"APIs","en":"APIs","lists":[
+  {"root":"seclists","path":"Discovery/Web-Content/api/api-endpoints.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/api/api-endpoints-res.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/api/api-seen-in-wild.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/api/objects.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/api/actions.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/common-api-endpoints-mazen160.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/graphql.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/oauth-oidc-scopes.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/mcp-server.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/api/salesforce-aura-objects.txt"}
+]},
+{"purpose":"cms","es":"CMS y frameworks","en":"CMS and frameworks","lists":[
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/wordpress.fuzz.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/wp-plugins.fuzz.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/wp-themes.fuzz.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/Drupal.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/joomla-plugins.fuzz.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/joomla-themes.fuzz.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/Sharepoint.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/Django.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/Adobe-AEM_2021.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/cms-configuration-files.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/trickest-cms-wordlist/laravel.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/trickest-cms-wordlist/magento.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/CMS/trickest-cms-wordlist/tomcat.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/SAP-NetWeaver.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/coldfusion.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/ntlm-directories.txt"}
+]},
+{"purpose":"passwords","es":"Contraseñas","en":"Passwords","lists":[
+  {"root":"lists","path":"rockyou.txt"},
+  {"root":"seclists","packed":true,"path":"Passwords/Leaked-Databases/rockyou.txt.tar.gz"},
+  {"root":"lists","packed":true,"path":"rockyou.txt.gz"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/10k-most-common.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/xato-net-10-million-passwords-1000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/xato-net-10-million-passwords-10000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/xato-net-10-million-passwords-100000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/2025-199_most_used_passwords.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/top-passwords-shortlist.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/darkweb2017_top-1000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/darkweb2017_top-10000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/probable-v2_top-12000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/Pwdb_top-100000.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/500-worst-passwords.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/top-20-common-SSH-passwords.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/Language-Specific/Spanish_1000-common-usernames-and-passwords.txt"},
+  {"root":"seclists","path":"Passwords/Common-Credentials/Language-Specific/Spanish_Pwdb_common-password-list-top-150.txt"},
+  {"root":"seclists","path":"Passwords/corporate_passwords.txt"},
+  {"root":"seclists","path":"Passwords/seasons.txt"},
+  {"root":"seclists","path":"Passwords/months.txt"},
+  {"root":"seclists","path":"Passwords/darkc0de.txt"},
+  {"root":"john","path":"password.lst"},
+  {"root":"msf","path":"unix_passwords.txt"}
+]},
+{"purpose":"wifi","es":"Contraseñas de WiFi","en":"WiFi passwords","lists":[
+  {"root":"seclists","path":"Passwords/WiFi-WPA/probable-v2-wpa-top4800.txt"},
+  {"root":"seclists","path":"Passwords/WiFi-WPA/probable-v2-wpa-top447.txt"},
+  {"root":"seclists","path":"Passwords/WiFi-WPA/probable-v2-wpa-top62.txt"},
+  {"root":"lists","path":"rockyou.txt"}
+]},
+{"purpose":"defaults","es":"Credenciales por defecto","en":"Default credentials","lists":[
+  {"root":"seclists","path":"Usernames/cirt-default-usernames.txt"},
+  {"root":"msf","path":"http_default_userpass.txt"},
+  {"root":"msf","path":"tomcat_mgr_default_userpass.txt"},
+  {"root":"msf","path":"postgres_default_userpass.txt"},
+  {"root":"msf","path":"routers_userpass.txt"},
+  {"root":"msf","path":"db2_default_userpass.txt"},
+  {"root":"msf","path":"ipmi_users.txt"},
+  {"root":"msf","path":"ipmi_passwords.txt"},
+  {"root":"msf","path":"vnc_passwords.txt"}
+]},
+{"purpose":"users","es":"Usuarios","en":"Users","lists":[
+  {"root":"seclists","path":"Usernames/top-usernames-shortlist.txt"},
+  {"root":"seclists","path":"Usernames/xato-net-10-million-usernames.txt"},
+  {"root":"seclists","path":"Usernames/xato-net-10-million-usernames-dup.txt"},
+  {"root":"seclists","path":"Usernames/Names/names.txt"},
+  {"root":"seclists","path":"Usernames/Names/familynames-usa-top1000.txt"},
+  {"root":"seclists","path":"Usernames/cirt-default-usernames.txt"},
+  {"root":"seclists","path":"Usernames/sap-default-usernames.txt"},
+  {"root":"msf","path":"unix_users.txt"},
+  {"root":"msf","path":"http_default_users.txt"},
+  {"root":"msf","path":"namelist.txt"}
+]},
+{"purpose":"jwt","es":"Secretos de JWT","en":"JWT secrets","lists":[
+  {"root":"seclists","path":"Passwords/scraped-JWT-secrets.txt"},
+  {"root":"msf","path":"flask_secret_keys.txt"}
+]},
+{"purpose":"lfi","es":"LFI y rutas de archivos","en":"LFI and file paths","lists":[
+  {"root":"seclists","path":"Fuzzing/LFI/LFI-Jhaddix.txt"},
+  {"root":"seclists","path":"Fuzzing/LFI/LFI-LFISuite-pathtotest.txt"},
+  {"root":"seclists","path":"Fuzzing/LFI/LFI-LFISuite-pathtotest-huge.txt"},
+  {"root":"seclists","path":"Fuzzing/LFI/LFI-linux-and-windows_by-1N3@CrowdShield.txt"},
+  {"root":"seclists","path":"Fuzzing/LFI/Linux/LFI-gracefulsecurity-linux.txt"},
+  {"root":"seclists","path":"Fuzzing/LFI/Linux/LFI-etc-files-of-all-linux-packages.txt"},
+  {"root":"seclists","path":"Fuzzing/LFI/Windows/Windows-LFI-Payloads_by-adeadfed.txt"},
+  {"root":"seclists","path":"Fuzzing/LFI/Windows/Windows-Paths.txt"},
+  {"root":"msf","path":"sensitive_files.txt"},
+  {"root":"msf","path":"sensitive_files_win.txt"}
+]},
+{"purpose":"xss","es":"XSS","en":"XSS","lists":[
+  {"root":"seclists","path":"Fuzzing/XSS/robot-friendly/XSS-Jhaddix.txt"},
+  {"root":"seclists","path":"Fuzzing/XSS/robot-friendly/XSS-Cheat-Sheet-PortSwigger.txt"},
+  {"root":"seclists","path":"Fuzzing/XSS/robot-friendly/XSS-payloadbox.txt"},
+  {"root":"seclists","path":"Fuzzing/XSS/robot-friendly/XSS-BruteLogic.txt"},
+  {"root":"seclists","path":"Fuzzing/XSS/robot-friendly/XSS-Bypass-Strings-BruteLogic.txt"},
+  {"root":"seclists","path":"Fuzzing/XSS/robot-friendly/XSS-RSNAKE.txt"},
+  {"root":"seclists","path":"Fuzzing/XSS/Polyglots/XSS-Polyglots.txt"}
+]},
+{"purpose":"sqli","es":"SQL injection","en":"SQL injection","lists":[
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/Generic-SQLi.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/quick-SQLi.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/Generic-BlindSQLi.fuzzdb.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/sqli.auth.bypass.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/MySQL.fuzzdb.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/MSSQL.fuzzdb.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/Oracle.fuzzdb.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/NoSQL.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/SQLi-Polyglots.txt"},
+  {"root":"seclists","path":"Fuzzing/Databases/SQLi/MySQL-SQLi-Login-Bypass.fuzzdb.txt"},
+  {"root":"seclists","path":"Fuzzing/login_bypass.txt"}
+]},
+{"purpose":"injection","es":"Otras inyecciones","en":"Other injections","lists":[
+  {"root":"seclists","path":"Fuzzing/command-injection-commix.txt"},
+  {"root":"seclists","path":"Fuzzing/template-engines-expression.txt"},
+  {"root":"seclists","path":"Fuzzing/template-engines-special-vars.txt"},
+  {"root":"seclists","path":"Fuzzing/XXE-Fuzzing.txt"},
+  {"root":"seclists","path":"Fuzzing/XML-FUZZ.txt"},
+  {"root":"seclists","path":"Fuzzing/SSI-Injection-Jhaddix.txt"},
+  {"root":"seclists","path":"Fuzzing/LDAP.Fuzzing.txt"},
+  {"root":"seclists","path":"Fuzzing/FormatString-Jhaddix.txt"},
+  {"root":"seclists","path":"Fuzzing/UnixAttacks.fuzzdb.txt"},
+  {"root":"seclists","path":"Fuzzing/Windows-Attacks.fuzzdb.txt"}
+]},
+{"purpose":"fuzz","es":"Fuzzing","en":"Fuzzing","lists":[
+  {"root":"seclists","path":"Fuzzing/special-chars.txt"},
+  {"root":"seclists","path":"Fuzzing/Metacharacters.fuzzdb.txt"},
+  {"root":"seclists","path":"Fuzzing/big-list-of-naughty-strings.txt"},
+  {"root":"seclists","path":"Fuzzing/fuzz-Bo0oM.txt"},
+  {"root":"seclists","path":"Fuzzing/JSON.Fuzzing.txt"},
+  {"root":"seclists","path":"Fuzzing/Unicode.txt"},
+  {"root":"seclists","path":"Fuzzing/alphanum-case-extra.txt"},
+  {"root":"seclists","path":"Fuzzing/http-request-methods.txt"}
+]},
+{"purpose":"numbers","es":"Números y PIN","en":"Numbers and PINs","lists":[
+  {"root":"seclists","path":"Fuzzing/3-digits-000-999.txt"},
+  {"root":"seclists","path":"Fuzzing/4-digits-0000-9999.txt"},
+  {"root":"seclists","path":"Fuzzing/5-digits-00000-99999.txt"},
+  {"root":"seclists","path":"Fuzzing/6-digits-000000-999999.txt"}
+]},
+{"purpose":"snmp","es":"Comunidades SNMP","en":"SNMP communities","lists":[
+  {"root":"seclists","path":"Discovery/SNMP/common-snmp-community-strings.txt"},
+  {"root":"seclists","path":"Discovery/SNMP/common-snmp-community-strings-onesixtyone.txt"},
+  {"root":"seclists","path":"Discovery/SNMP/snmp.txt"},
+  {"root":"seclists","path":"Discovery/SNMP/snmp-onesixtyone.txt"},
+  {"root":"msf","path":"snmp_default_pass.txt"}
+]},
+{"purpose":"useragents","es":"User-Agents","en":"User-Agents","lists":[
+  {"root":"seclists","path":"Fuzzing/User-Agents/"}
+]},
+{"purpose":"ldap","es":"Atributos y clases LDAP","en":"LDAP attributes and classes","lists":[
+  {"root":"seclists","path":"Fuzzing/LDAP-active-directory-attributes.txt"},
+  {"root":"seclists","path":"Fuzzing/LDAP-active-directory-classes.txt"},
+  {"root":"seclists","path":"Discovery/Web-Content/ActiveDirectory-small.txt"}
+]},
+{"purpose":"ports","es":"Puertos","en":"Ports","lists":[
+  {"root":"seclists","path":"Discovery/Infrastructure/nmap-ports-top1000.txt"},
+  {"root":"seclists","path":"Discovery/Infrastructure/common-http-ports.txt"},
+  {"root":"seclists","path":"Discovery/Infrastructure/Ports-1-To-65535.txt"}
+]},
+{"purpose":"rules","es":"Reglas de cracking","en":"Cracking rules","lists":[
+  {"root":"hashcat-rules","path":"best66.rule","was":"best64.rule"},
+  {"root":"hashcat-rules","path":"rockyou-30000.rule"},
+  {"root":"hashcat-rules","path":"d3ad0ne.rule"},
+  {"root":"hashcat-rules","path":"dive.rule"},
+  {"root":"hashcat-rules","path":"T0XlC.rule"},
+  {"root":"hashcat-rules","path":"leetspeak.rule"},
+  {"root":"hashcat-rules","path":"combinator.rule"},
+  {"root":"hashcat-rules","path":"toggles1.rule"},
+  {"root":"hashcat-rules","path":"top10_2025.rule"},
+  {"root":"hashcat-rules","path":"InsidePro-PasswordsPro.rule"},
+  {"root":"hashcat-rules","path":"generated2.rule"},
+  {"root":"hashcat-rules","path":"OneRuleToRuleThemAll.rule"},
+  {"root":"hashcat-rules","path":"OneRuleToRuleThemStill.rule"}
+]},
+{"purpose":"masks","es":"Máscaras","en":"Masks","lists":[
+  {"root":"hashcat-masks","path":"rockyou-1-60.hcmask"},
+  {"root":"hashcat-masks","path":"rockyou-2-1800.hcmask"},
+  {"root":"hashcat-masks","path":"rockyou-3-3600.hcmask"},
+  {"root":"hashcat-masks","path":"rockyou-4-43200.hcmask"},
+  {"root":"hashcat-masks","path":"8char-1l-1u-1d-1s-compliant.hcmask"},
+  {"root":"hashcat-masks","path":"hashcat-default.hcmask"}
+]}
+]
+}

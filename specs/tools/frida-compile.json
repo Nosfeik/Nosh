@@ -1,0 +1,36 @@
+{
+"schema":1,
+"name":"frida-compile",
+"aliases":[],
+"category":"mobile",
+"tags":["android","ios","frida","development"],
+"en":"Compile a TypeScript or JavaScript agent",
+"es":"Compila un agente de TypeScript o JavaScript",
+"home":"https://frida.re",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-O","--options-file"],"value":{"kind":"file","name":"FILE"},"en":"Text file containing additional command line options","es":"Archivo de texto con más opciones de línea de comandos"},
+  {"names":["--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["-o","--output"],"value":{"kind":"outfile","name":"output"},"en":"Write output to <file>","es":"Archivo de salida"},
+  {"names":["-w","--watch"],"en":"Watch for changes and recompile","es":"Vigila los cambios y recompila"},
+  {"names":["-L","--library"],"en":"Emit a library into the directory given by -o","es":"Genera una biblioteca en el directorio de -o"},
+  {"names":["-S","--no-source-maps"],"en":"Omit source-maps","es":"Sin source maps"},
+  {"names":["-c","--compress"],"en":"Minify code","es":"Minifica el código"},
+  {"names":["-v","--verbose"],"en":"Be verbose","es":"Salida detallada"},
+  {"names":["-F","--output-format"],"value":{"kind":"enum","choices":[{"v":"unescaped"},{"v":"hex-bytes"},{"v":"c-string"}]},"en":"Desired output format","es":"Formato de salida"},
+  {"names":["-B","--bundle-format"],"value":{"kind":"enum","choices":[{"v":"esm"},{"v":"iife"}]},"en":"Desired bundle format","es":"Formato del bundle"},
+  {"names":["-T","--type-check"],"value":{"kind":"enum","choices":[{"v":"full"},{"v":"none"}]},"en":"Desired type-checking mode","es":"Revisión de tipos"},
+  {"names":["-P","--platform"],"value":{"kind":"enum","choices":[{"v":"gum"},{"v":"browser"},{"v":"neutral"}]},"en":"JavaScript runtime platform","es":"Plataforma donde va a correr"},
+  {"names":["-E","--external"],"value":{"kind":"text","name":"MODULE"},"repeat":true,"en":"Mark MODULE as external","es":"Deja ese módulo como externo"}
+],
+"args":[
+  {"name":"module","kind":"script","en":"TypeScript or JavaScript module","es":"Módulo de TypeScript o JavaScript"}
+],
+"templates":[
+  {"id":"frida-compile-watch","tags":["development","agent"],"es":"Compila el agente y recompila al guardar","en":"Compile the agent and rebuild on save","cmd":"frida-compile {script=index.ts} -o {outfile=_agent.js} -w"}
+],
+"source":{"from":["source"],"date":"2026-12-26","license":"LGPL-2.1 WITH WxWindows-exception-3.1"},
+"status":"reviewed"
+}

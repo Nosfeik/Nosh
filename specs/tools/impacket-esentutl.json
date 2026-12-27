@@ -1,0 +1,38 @@
+{
+"schema":1,
+"name":"impacket-esentutl",
+"aliases":["esentutl.py"],
+"category":"ad",
+"en":"Read ESE databases such as ntds.dit",
+"es":"Lee bases ESE como ntds.dit",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-page"],"value":{"kind":"text","name":"page"},"en":"Page to open"}
+],
+"args":[
+  {"name":"databaseFile","kind":"file","en":"ESE to open"}
+],
+"commands":[
+  {"name":"dump","en":"Dumps an specific page",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-page"],"value":{"kind":"text","name":"page"},"required":true,"en":"Page to dump"}
+  ]},
+  {"name":"info","en":"Dumps the catalog info for the DB",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+  ]},
+  {"name":"export","en":"Dumps the catalog info for the DB",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-table"],"value":{"kind":"text","name":"table"},"required":true,"en":"Table to dump"}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

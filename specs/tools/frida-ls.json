@@ -1,0 +1,34 @@
+{
+"schema":1,
+"name":"frida-ls",
+"aliases":[],
+"category":"mobile",
+"tags":["android","ios","frida","files"],
+"en":"List files on the device",
+"es":"Lista archivos del dispositivo",
+"home":"https://frida.re",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-O","--options-file"],"value":{"kind":"file","name":"FILE"},"en":"Text file containing additional command line options","es":"Archivo de texto con más opciones de línea de comandos"},
+  {"names":["--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["-D","--device"],"value":{"kind":"device","name":"ID"},"en":"Connect to device with the given ID","es":"Conecta al dispositivo con ese ID"},
+  {"names":["-U","--usb"],"en":"Connect to USB device","es":"Conecta al dispositivo USB"},
+  {"names":["-R","--remote"],"en":"Connect to remote frida-server","es":"Conecta a un frida-server remoto"},
+  {"names":["-H","--host"],"value":{"kind":"hostport","name":"host"},"en":"Connect to remote frida-server on HOST","es":"Conecta al frida-server de HOST"},
+  {"names":["--certificate"],"value":{"kind":"cert","name":"certificate"},"en":"Speak TLS with HOST, expecting CERTIFICATE","es":"Usa TLS con HOST y espera ese certificado"},
+  {"names":["--origin"],"value":{"kind":"url","name":"origin"},"en":"Connect to remote server with “Origin” header set to ORIGIN","es":"Conecta con ese header Origin"},
+  {"names":["--token"],"value":{"kind":"token","name":"token"},"en":"Authenticate with HOST using TOKEN","es":"Se autentica en HOST con ese token"},
+  {"names":["--keepalive-interval"],"value":{"kind":"duration","name":"INTERVAL","default":"-1 to auto-select based on transport"},"en":"Set keepalive interval in seconds, or 0 to disable","es":"Segundos entre keepalive; 0 lo apaga"},
+  {"names":["--device-option"],"value":{"kind":"keyvalue"},"repeat":true,"en":"Override a backend-specific option","es":"Cambia una opción propia del backend"},
+  {"names":["--p2p"],"en":"Establish a peer-to-peer connection with target","es":"Conexión peer-to-peer con el objetivo"},
+  {"names":["--stun-server"],"value":{"kind":"host","name":"ADDRESS"},"en":"Set STUN server ADDRESS to use with --p2p","es":"Servidor STUN para --p2p"},
+  {"names":["--relay"],"value":{"kind":"text"},"repeat":true,"en":"Add relay to use with --p2p","es":"Agrega un relay para --p2p"}
+],
+"args":[
+  {"name":"files","kind":"remote_path","repeat":true,"en":"Paths on the device","es":"Rutas en el dispositivo"}
+],
+"source":{"from":["source"],"date":"2026-12-26","license":"LGPL-2.1 WITH WxWindows-exception-3.1"},
+"status":"reviewed"
+}

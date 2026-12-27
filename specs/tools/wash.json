@@ -1,0 +1,30 @@
+{
+"schema":1,
+"name":"wash",
+"aliases":[],
+"category":"wifi",
+"en":"Find networks with WPS",
+"es":"Encuentra redes con WPS",
+"home":"https://github.com/t6x/reaver-wps-fork-t6x",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-i","--interface"],"value":{"kind":"interface","name":"iface"},"group":"Required Arguments","en":"Interface to capture packets on"},
+  {"names":["-f","--file"],"value":{"kind":"text","name":"FILE1 FILE2 FILE3 ...","optional":true},"group":"Required Arguments","en":"Read packets from capture files"},
+  {"names":["-c","--channel"],"value":{"kind":"channel","name":"num"},"en":"Channel to listen on [auto]"},
+  {"names":["-n","--probes"],"value":{"kind":"int","name":"num"},"en":"Maximum number of probes to send to each AP in scan mode [15]"},
+  {"names":["-O","--output-file"],"value":{"kind":"outfile","name":"filename"},"en":"Write packets of interest into pcap file"},
+  {"names":["-F","--ignore-fcs"],"en":"Ignore frame checksum errors"},
+  {"names":["-2","--2ghz"],"en":"Use 2.4GHz 802.11 channels"},
+  {"names":["-5","--5ghz"],"en":"Use 5GHz 802.11 channels"},
+  {"names":["-s","--scan"],"en":"Use scan mode"},
+  {"names":["-u","--survey"],"en":"Use survey mode"},
+  {"names":["-a","--all"],"en":"Show all APs, even those without WPS"},
+  {"names":["-j","--json"],"en":"Print extended WPS info as json"},
+  {"names":["-U","--utf8"],"en":"Show UTF8 ESSID (does not sanitize ESSID, dangerous)"},
+  {"names":["-p","--progress"],"en":"Show percentage of crack progress"},
+  {"names":["-h","--help"],"en":"Show help"}
+],
+"source":{"version":"1.6.6-2","from":["help"],"package":"reaver","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

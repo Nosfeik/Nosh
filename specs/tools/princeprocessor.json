@@ -1,0 +1,30 @@
+{
+"schema":1,
+"name":"princeprocessor",
+"aliases":[],
+"category":"cracking",
+"en":"PRINCE candidates from a wordlist",
+"es":"Candidatos PRINCE desde una wordlist",
+"home":"https://github.com/hashcat/princeprocessor",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-V","--version"],"en":"Print version"},
+  {"names":["-h","--help"],"en":"Print help"},
+  {"names":["--keyspace"],"en":"Calculate number of combinations"},
+  {"names":["--pw-min"],"value":{"kind":"int","name":"NUM"},"en":"Print candidate if length is greater than NUM"},
+  {"names":["--pw-max"],"value":{"kind":"int","name":"NUM"},"en":"Print candidate if length is smaller than NUM"},
+  {"names":["--elem-cnt-min"],"value":{"kind":"int","name":"NUM"},"en":"Minimum number of elements per chain"},
+  {"names":["--elem-cnt-max"],"value":{"kind":"int","name":"NUM"},"en":"Maximum number of elements per chain"},
+  {"names":["--wl-dist-len"],"en":"Calculate output length distribution from wordlist"},
+  {"names":["--wl-max"],"value":{"kind":"wordlist","name":"NUM"},"en":"Load only NUM words from input wordlist or use 0 to disable"},
+  {"names":["-c","--dupe-check-disable"],"en":"Disable dupes check for faster initial load"},
+  {"names":["--save-pos-disable"],"en":"Save the position for later resume with -s"},
+  {"names":["-s","--skip"],"value":{"kind":"int","name":"NUM"},"en":"Skip NUM passwords from start (for distributed)"},
+  {"names":["-l","--limit"],"value":{"kind":"int","name":"NUM"},"en":"Limit output to NUM passwords (for distributed)"},
+  {"names":["-o","--output-file"],"value":{"kind":"outfile","name":"FILE"},"en":"Output-file"},
+  {"names":["--case-permute"],"en":"For each word in the wordlist that begins with a letter generate a word with the opposite case of the first letter"}
+],
+"source":{"version":"0.22","from":["help"],"package":"princeprocessor","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

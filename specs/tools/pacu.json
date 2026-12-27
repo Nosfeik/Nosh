@@ -1,0 +1,32 @@
+{
+"schema":1,
+"name":"pacu",
+"aliases":[],
+"category":"cloud",
+"en":"AWS exploitation framework",
+"es":"Framework de explotación de AWS",
+"home":"https://github.com/RhinoSecurityLabs/pacu",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["--session"],"value":{"kind":"text","name":"session"},"en":"<session name>"},
+  {"names":["--activate-session"],"en":"Activate session, use session arg to set session name"},
+  {"names":["--new-session"],"value":{"kind":"text","name":"new_session"},"en":"<session name>"},
+  {"names":["--set-keys"],"value":{"kind":"text","name":"set_keys"},"en":"Alias, access id, secret key, token"},
+  {"names":["--import-keys"],"value":{"kind":"text","name":"import_keys"},"en":"AWS profile name to import keys from"},
+  {"names":["--module-name"],"value":{"kind":"text","name":"module_name"},"en":"<module name>"},
+  {"names":["--data"],"value":{"kind":"body","name":"data"},"en":"<service name/all>"},
+  {"names":["--module-args"],"value":{"kind":"text","name":"module_args"},"en":"<--module-args='--regions us-east-1,us-east-1'>"},
+  {"names":["--list-modules"],"en":"List arguments"},
+  {"names":["--pacu-help"],"en":"List the Pacu help window"},
+  {"names":["--module-info"],"en":"Get information on a specific module, use --module-name"},
+  {"names":["--exec"],"en":"Exec module"},
+  {"names":["--set-regions"],"value":{"kind":"text","name":"set_regions","nargs":"+"},"en":"<region1 region2 ...> or <all> for all"},
+  {"names":["--whoami"],"en":"Display information on current IAM user"},
+  {"names":["--version"],"en":"Display Pacu version"},
+  {"names":["-q","--quiet"],"en":"Do not print the banner on startup"}
+],
+"source":{"version":"1.7.0","from":["parser"],"package":"pacu","date":"2026-12-26","license":"BSD-3-Clause"},
+"status":"generated"
+}

@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"crlfuzz",
+"aliases":[],
+"category":"web",
+"tags":["crlf","headers"],
+"en":"CRLF injection scanner",
+"es":"Escáner de CRLF injection",
+"home":"https://github.com/dwisiswant0/crlfuzz",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-u","--url"],"value":{"kind":"url","name":"URL"},"en":"URL","es":"URL"},
+  {"names":["-l","--list"],"value":{"kind":"targetlist","name":"FILE"},"en":"File with URLs","es":"Archivo de URL"},
+  {"names":["-X","--method"],"value":{"kind":"method","name":"METHOD","default":"GET"},"en":"HTTP method","es":"Método HTTP"},
+  {"names":["-o","--output"],"value":{"kind":"outfile","name":"FILE"},"en":"Output file","es":"Archivo de salida"},
+  {"names":["-d","--data"],"value":{"kind":"body","name":"DATA"},"en":"Request body","es":"Cuerpo de la petición"},
+  {"names":["-H","--header"],"value":{"kind":"header","name":"HEADER"},"repeat":true,"en":"Header to add","es":"Header que se agrega"},
+  {"names":["-x","--proxy"],"value":{"kind":"proxy","name":"URL"},"en":"Proxy","es":"Proxy"},
+  {"names":["-c","--concurrent"],"value":{"kind":"int","name":"i","default":"20"},"en":"Concurrency","es":"Peticiones a la vez"},
+  {"names":["-s","--silent"],"en":"Only the vulnerable ones","es":"Solo los vulnerables"},
+  {"names":["-v","--verbose"],"en":"Verbose output","es":"Salida detallada"},
+  {"names":["-V","--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["-h","--help"],"en":"Show the help","es":"Muestra la ayuda"}
+],
+"templates":[
+  {"id":"crlfuzz-url","tags":["web","crlf"],"es":"CRLF injection en una URL","en":"CRLF injection in a URL","cmd":"crlfuzz -u {url} -s"}
+],
+"source":{"version":"1.4.1","from":["help"],"package":"crlfuzz","date":"2026-12-26","license":"MIT"},
+"status":"reviewed"
+}

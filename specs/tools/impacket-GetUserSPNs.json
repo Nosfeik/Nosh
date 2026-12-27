@@ -1,0 +1,38 @@
+{
+"schema":1,
+"name":"impacket-GetUserSPNs",
+"aliases":["GetUserSPNs.py"],
+"category":"ad",
+"en":"Kerberoasting",
+"es":"Kerberoasting",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-target-domain"],"value":{"kind":"domain","name":"target_domain"},"en":"Domain to query/request if different than the domain of the user. Allows for Kerberoasting across trusts"},
+  {"names":["-no-preauth"],"value":{"kind":"text","name":"no_preauth"},"en":"Account that does not require preauth, to obtain Service Ticket through the AS"},
+  {"names":["-stealth"],"en":"Removes the (servicePrincipalName=*) filter from the LDAP query for added stealth"},
+  {"names":["-machine-only"],"en":"Queries for machine accounts only, by adjusting `objectCategory=person` to `objectCategory=computer`. Active Directory may limit results to 1,000 objects by"},
+  {"names":["-usersfile"],"value":{"kind":"userlist","name":"usersfile"},"en":"File with user per line to test"},
+  {"names":["-request"],"en":"Requests TGS for users and output them in JtR/hashcat format"},
+  {"names":["-request-user"],"value":{"kind":"user","name":"username"},"excludes":["-request-machine"],"en":"Requests TGS for the SPN associated to the user specified (just the username, no domain needed)"},
+  {"names":["-request-machine"],"value":{"kind":"text","name":"machinename"},"excludes":["-request-user"],"en":"Requests TGS for the SPN associated to the machine specified. Example: `workstation01$`"},
+  {"names":["-save"],"en":"Saves TGS requested to disk. Format is <username>.ccache. Auto selects -request"},
+  {"names":["-outputfile"],"value":{"kind":"outfile","name":"outputfile"},"en":"Output filename to write ciphers in JtR/hashcat format. Auto selects -request"},
+  {"names":["-no-rc4"],"en":"Does not force RC4-HMAC for the TGT"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"connection","en":"IP Address of the domain controller"},
+  {"names":["-dc-host"],"value":{"kind":"dc","name":"hostname"},"group":"connection","en":"Hostname of the domain controller to use"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"Domain[/username[:password]]"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

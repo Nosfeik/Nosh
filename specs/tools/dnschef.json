@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"dnschef",
+"aliases":[],
+"category":"network",
+"en":"DNS proxy that lies on demand",
+"es":"Proxy DNS que miente a pedido",
+"home":"https://github.com/iphelix/dnschef",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["--fakeip"],"value":{"kind":"text","name":"192.0.2.1"},"group":"Fake DNS records:","en":"IP address to use for matching DNS queries"},
+  {"names":["--fakeipv6"],"value":{"kind":"text","name":"2001:db8::1"},"group":"Fake DNS records:","en":"IPv6 address to use for matching DNS queries"},
+  {"names":["--fakemail"],"value":{"kind":"text","name":"mail.fake.com"},"group":"Fake DNS records:","en":"MX name to use for matching DNS queries"},
+  {"names":["--fakealias"],"value":{"kind":"text","name":"www.fake.com"},"group":"Fake DNS records:","en":"CNAME name to use for matching DNS queries"},
+  {"names":["--fakens"],"value":{"kind":"text","name":"ns.fake.com"},"group":"Fake DNS records:","en":"NS name to use for matching DNS queries"},
+  {"names":["--file"],"value":{"kind":"targetlist","name":"file"},"group":"Fake DNS records:","en":"Specify a file containing a list of DOMAIN=IP pairs (one pair per line) used for DNS responses"},
+  {"names":["--fakedomains"],"value":{"kind":"targetlist","list":","},"excludes":["--truedomains"],"en":"A comma separated list of domain names which will be resolved to FAKE values specified in the the above parameters"},
+  {"names":["--truedomains"],"value":{"kind":"targetlist","list":","},"excludes":["--fakedomains"],"en":"A comma separated list of domain names which will be resolved to their TRUE values"},
+  {"names":["--logfile"],"value":{"kind":"outfile","name":"FILE"},"group":"Optional runtime parameters.","en":"Specify a log file to record all activity"},
+  {"names":["--nameservers"],"value":{"kind":"text","list":",","default":"8.8.8.8"},"group":"Optional runtime parameters.","en":"A comma separated list of alternative DNS servers to use with proxied requests"},
+  {"names":["-i","--interface"],"value":{"kind":"interface","name":"127.0.0.1 or ::1","default":"127.0.0.1"},"group":"Optional runtime parameters.","en":"Define an interface to use for the DNS listener"},
+  {"names":["-t","--tcp"],"group":"Optional runtime parameters.","en":"Use TCP DNS proxy instead of the default UDP"},
+  {"names":["-6","--ipv6"],"group":"Optional runtime parameters.","en":"Run in IPv6 mode"},
+  {"names":["-p","--port"],"value":{"kind":"port","name":"53","default":"53"},"group":"Optional runtime parameters.","en":"Port number to listen for DNS requests"},
+  {"names":["-q","--quiet"],"group":"Optional runtime parameters.","en":"Don't show headers"}
+],
+"source":{"version":"0.4+git20190327","from":["parser"],"package":"dnschef","date":"2026-12-26","license":"BSD-3-Clause"},
+"status":"generated"
+}

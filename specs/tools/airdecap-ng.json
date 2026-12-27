@@ -1,0 +1,24 @@
+{
+"schema":1,
+"name":"airdecap-ng",
+"aliases":[],
+"category":"wifi",
+"en":"Decrypt WiFi captures",
+"es":"Descifra capturas WiFi",
+"home":"https://www.aircrack-ng.org",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-l"],"group":"Common options","en":"Don't remove the 802.11 header"},
+  {"names":["-b"],"value":{"kind":"text","name":"bssid"},"group":"Common options","en":"Access point MAC address filter"},
+  {"names":["-e"],"value":{"kind":"text","name":"essid"},"group":"Common options","en":"Target network SSID"},
+  {"names":["-o"],"value":{"kind":"outfile","name":"fname","default":"<src>-dec"},"group":"Common options","en":"Output file for decrypted packets"},
+  {"names":["-w"],"value":{"kind":"text","name":"key"},"group":"WEP specific option","en":"Target network WEP key in hex"},
+  {"names":["-c"],"value":{"kind":"outfile","name":"fname","default":"<src>-bad"},"group":"WEP specific option","en":"Output file for corrupted WEP packets"},
+  {"names":["-p"],"value":{"kind":"password","name":"pass"},"group":"WPA specific options","en":"Target network WPA passphrase"},
+  {"names":["-k"],"value":{"kind":"text","name":"pmk"},"group":"WPA specific options","en":"WPA Pairwise Master Key in hex"},
+  {"names":["--help"],"group":"WPA specific options","en":"Displays this usage screen"}
+],
+"source":{"version":"1.7+git20230807.4bf83f1a","from":["help"],"package":"aircrack-ng","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

@@ -1,0 +1,28 @@
+#!/bin/sh
+# The tests in a real zsh, and optionally the bench or the
+# latency of Tab, inside a Kali container:
+# scripts/in-kali [IMAGE] [bench|tab|day]. The repository is mounted
+# read-only. ONLY=pick:: runs only the tests with that in their name.
+set -e
+cd "$(dirname "$(dirname "$(readlink -f "$0")")")"
+image=${1:-kalilinux/kali-rolling}
+scripts/cargo build -q --release -p nosh -p nosh-lab
+tests=$(scripts/cargo test -q -p nosh-lab --test all --no-run --message-format=json 2>/dev/null |
+  sed -n 's/.*"executable":"\([^"]*\/all-[^"]*\)".*/\1/p' | tail -1)
+what='"$TESTS" $ONLY'
+[ "$2" = bench ] && what='"$LAB" bench'
+[ "$2" = tab ] && what='"$LAB" tab'
+[ "$2" = day ] && what='"$LAB" bench-day'
+name=nosh-kali-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1' EXIT
+docker run -d --name "$name" -v "$PWD:/nosh:ro" \
+  -e NOSH_REPO=/nosh -e NOSH_LAB_DIR=/tmp/lab \
+  -e NOSH_LAB_BIN=/nosh/target/x86_64-unknown-linux-gnu/release/nosh \
+  -e LAB=/nosh/target/x86_64-unknown-linux-gnu/release/nosh-lab \
+  -e TESTS="/nosh${tests#"$PWD"}" -e ONLY="$ONLY" \
+  "$image" sleep 3600 >/dev/null
+docker exec "$name" sh -c "command -v zsh git >/dev/null || { apt-get update -qq && apt-get install -y -qq zsh git zsh-autosuggestions zsh-syntax-highlighting >/dev/null; } 2>/dev/null"
+# The network was only for apt. The lab does not start a shell where there is one
+# it cannot leave.
+docker network disconnect bridge "$name"
+docker exec "$name" sh -c "$what"

@@ -1,0 +1,36 @@
+{
+"schema":1,
+"name":"impacket-dcomexec",
+"aliases":["dcomexec.py"],
+"category":"ad",
+"en":"Shell over DCOM",
+"es":"Shell por DCOM",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-share"],"value":{"kind":"share","name":"share","default":"ADMIN$"},"en":"Share where the output will be grabbed from"},
+  {"names":["-nooutput"],"en":"Whether or not to print the output (no SMB connection created)"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-codec"],"value":{"kind":"text","name":"codec","default":"utf-8"},"en":"Sets encoding used (codec) from the target's output"},
+  {"names":["-object"],"value":{"kind":"enum","optional":true,"default":"ShellWindows","choices":[{"v":"ShellWindows"},{"v":"ShellBrowserWindow"},{"v":"MMC20"}]},"en":"DCOM object to be used to execute the shell command"},
+  {"names":["-com-version"],"value":{"kind":"text","name":"MAJOR_VERSION:MINOR_VERSION"},"en":"DCOM version, format is MAJOR_VERSION:MINOR_VERSION e.g. 5.7"},
+  {"names":["-shell-type"],"value":{"kind":"enum","default":"cmd","choices":[{"v":"cmd"},{"v":"powershell"}]},"en":"Choose a command processor for the semi-interactive shell"},
+  {"names":["-silentcommand"],"en":"Does not execute cmd.exe to run given command (no output, cannot run dir/cd/etc.)"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication","en":"IP Address of the domain controller"},
+  {"names":["-A"],"value":{"kind":"file","name":"authfile"},"group":"authentication","en":"Smbclient/mount.cifs-style authentication file. See smbclient man page's -A option"},
+  {"names":["-keytab"],"value":{"kind":"file","name":"keytab"},"group":"authentication","en":"Read keys for SPN from keytab file"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"},
+  {"name":"command","kind":"command","optional":true,"repeat":true,"en":"Command to execute at the target. If empty it will launch a semi-interactive shell"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

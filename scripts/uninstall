@@ -1,0 +1,66 @@
+#!/bin/sh
+# Takes nosh out of a home:
+#   scripts/uninstall [--real] [--engagements] FOLDER
+#
+# The program, its settings, its caches, its daemon, and its line in
+# .zshrc.local. The engagements are not of nosh but of whoever made them: if
+# there are any they stay, and it says where, unless --engagements is given.
+# A terminal that is open keeps what it had loaded until it is closed.
+set -e
+real= engagements=
+while :; do
+  case $1 in
+    --real) real=1 ;;
+    --engagements) engagements=1 ;;
+    *) break ;;
+  esac
+  shift
+done
+. "$(dirname "$(readlink -f "$0")")/home"
+
+# Its daemon, and what makes its index, are the ones that run from this very file.
+for process in /proc/[0-9]*; do
+  case $(readlink "$process/exe" 2>/dev/null) in
+    "$to/bin/nosh" | "$to/bin/nosh (deleted)")
+      kill "${process#/proc/}" 2>/dev/null || true
+      # Gone before what it writes is taken away: it would write it again.
+      tries=0
+      while [ -e "$process/exe" ] && [ $tries -lt 20 ]; do
+        sleep 0.05
+        tries=$((tries + 1))
+      done
+      ;;
+  esac
+done
+
+case $(readlink "$home/.local/bin/nosh" 2>/dev/null) in
+  ../share/nosh/bin/nosh) rm -f "$home/.local/bin/nosh" ;;
+esac
+rm -rf "$to/bin" "$to/zsh" "$home/.cache/nosh" "$home/.local/state/nosh" "$home/.config/nosh"
+if [ -n "$real" ]; then
+  # Where the session says that these go, if it does.
+  for folder in "$XDG_CACHE_HOME" "$XDG_STATE_HOME" "$XDG_CONFIG_HOME"; do
+    [ -z "$folder" ] || rm -rf "$folder/nosh"
+  done
+  # Its folder of the session, which is of the user and not of a home.
+  [ -z "$XDG_RUNTIME_DIR" ] || rm -rf "$XDG_RUNTIME_DIR/nosh"
+  [ ! -O "/tmp/nosh-$(id -u)" ] || rm -rf "/tmp/nosh-$(id -u)"
+fi
+if [ -n "$engagements" ]; then
+  rm -rf "$to/engagements"
+elif [ -d "$to/engagements" ] && [ -n "$(ls -A "$to/engagements")" ]; then
+  echo "$to/engagements"
+fi
+# The folders that were made for it, if nothing else is there.
+for folder in "$to" "$home/.local/share" "$home/.local/state" "$home/.local/bin" "$home/.local"; do
+  rmdir "$folder" 2>/dev/null || true
+done
+
+local=$home/.zshrc.local
+if [ -f "$local" ] && grep -qxF "$line" "$local"; then
+  # Written over it, so that a link stays a link.
+  rest=$(mktemp)
+  grep -vxF "$line" "$local" >"$rest" || true
+  cat "$rest" >"$local"
+  rm -f "$rest"
+fi

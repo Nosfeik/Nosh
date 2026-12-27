@@ -1,0 +1,17 @@
+{
+"schema":1,
+"name":"chisel",
+"aliases":[],
+"category":"tunnel",
+"en":"TCP/UDP tunnel over HTTP",
+"es":"Túnel TCP/UDP sobre HTTP",
+"home":"https://github.com/jpillora/chisel",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["--version","-v"],"en":"Display version"},
+  {"names":["--help","-h"],"en":"Display help"}
+],
+"source":{"version":"1.13.0","from":["help"],"package":"chisel","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

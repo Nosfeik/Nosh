@@ -1,0 +1,591 @@
+{
+"schema":1,
+"name":"ldeep",
+"aliases":[],
+"category":"ad",
+"en":"AD enumeration over LDAP",
+"es":"Enumera AD por LDAP",
+"home":"https://github.com/franc-pentest/ldeep",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-o","--outfile"],"value":{"kind":"outfile","name":"outfile"},"en":"Store the results in a file"},
+  {"names":["--security_desc"],"en":"Enable the retrieval of security descriptors in ldeep results"}
+],
+"commands":[
+  {"name":"ldap","en":"LDAP mode",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-d","--domain"],"value":{"kind":"domain","name":"domain"},"required":true,"en":"The domain as NetBIOS or FQDN"},
+    {"names":["-s","--ldapserver"],"value":{"kind":"text","name":"ldapserver"},"required":true,"en":"The LDAP path (ex : ldap://corp.contoso.com:389)"},
+    {"names":["-b","--base"],"value":{"kind":"text","name":"base"},"en":"LDAP base for query (by default, this value is pulled from remote Ldap)"},
+    {"names":["-f","--forest-base"],"value":{"kind":"text","name":"forest_base"},"en":"LDAP forest base for query (by default, this value is pulled from remote Ldap)"},
+    {"names":["-t","--type"],"value":{"kind":"enum","default":"ntlm","choices":[{"v":"ntlm"},{"v":"simple"}]},"en":"Authentication type: ntlm or simple. Simple bind will always be in cleartext with ldap (not ldaps)"},
+    {"names":["--throttle"],"value":{"kind":"float","name":"throttle","default":"0"},"en":"Add a throttle between queries to sneak under detection thresholds (in seconds between queries: argument to the sleep function)"},
+    {"names":["--page_size"],"value":{"kind":"int","name":"page_size","default":"1000"},"en":"Configure the page size used by the engine to query the LDAP server"},
+    {"names":["-n","--no-encryption"],"en":"Encrypt the communication or not"},
+    {"names":["-u","--username"],"value":{"kind":"user","name":"username"},"group":"NTLM authentication","en":"The username"},
+    {"names":["-p","--password"],"value":{"kind":"password","name":"password"},"group":"NTLM authentication","en":"The password used for the authentication"},
+    {"names":["-H","--ntlm"],"value":{"kind":"nthash","name":"ntlm"},"group":"NTLM authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+    {"names":["-k","--kerberos"],"group":"Kerberos authentication","en":"For Kerberos authentication, ticket file should be pointed by $KRB5NAME env variable"},
+    {"names":["--pfx-file"],"value":{"kind":"file","name":"pfx_file"},"group":"Certificate authentication","en":"PFX file"},
+    {"names":["--pfx-pass"],"value":{"kind":"text","name":"pfx_pass"},"group":"Certificate authentication","en":"PFX password"},
+    {"names":["--cert-pem"],"value":{"kind":"cert","name":"cert_pem"},"group":"Certificate authentication","en":"User certificate"},
+    {"names":["--key-pem"],"value":{"kind":"text","name":"key_pem"},"group":"Certificate authentication","en":"User private key"},
+    {"names":["-a","--anonymous"],"group":"Anonymous authentication","en":"Perform anonymous binds"}
+  ],
+   "commands":[
+    {"name":"auth_policies","en":"List the authentication policies configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"bitlockerkeys","en":"Extract the bitlocker recovery keys",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"computers","en":"List the computer hostnames and resolve them if --resolve is specify",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-r","--resolve"],"en":"A resolution on all computer names will be performed"},
+      {"names":["-d","--dns"],"value":{"kind":"text","name":"dns"},"en":"An optional DNS server to use for the resolution"},
+      {"names":["--dc"],"en":"List only domain controllers"}
+    ]},
+    {"name":"conf","en":"Dump the configuration partition of the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ]},
+    {"name":"delegations","en":"List accounts configured for any kind of delegation",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"filter","kind":"enum","optional":true,"choices":[{"v":"all"},{"v":"unconstrained"},{"v":"constrained"},{"v":"rbcd"}]}
+    ]},
+    {"name":"dns_records","en":"List the DNS records configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"domain_policy","en":"Return the domain policy",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"fsmo","en":"List FSMO roles",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"fsp","en":"List the Foreign Security Principals",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"fsp","kind":"text","optional":true,"en":"Target foreign security principal"}
+    ]},
+    {"name":"gmsa","en":"List the gmsa accounts and retrieve secrets(NT + kerberos keys) if possible",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-t","--target"],"value":{"kind":"target","name":"target"},"en":"Retrieve only the information regarding the specified target account"}
+    ]},
+    {"name":"gpo","en":"Return the list of Group policy objects",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"gpo","kind":"text","optional":true,"en":"Target gpo"}
+    ]},
+    {"name":"groups","en":"List the groups",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"machines","en":"List the machine accounts",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"machine","kind":"computer","optional":true,"en":"Target machine"}
+    ]},
+    {"name":"ou","en":"Return the list of organizational units with linked GPO",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"ou","kind":"text","optional":true,"en":"Target ou"}
+    ]},
+    {"name":"pkis","en":"List pkis",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"pso","en":"List the Password Settings Objects",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ]},
+    {"name":"sccm","en":"List servers related to SCCM infrastructure (Primary/Secondary Sites and Distribution Points)",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"schema","en":"Dump the schema partition of the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ]},
+    {"name":"server_info","en":"List server info",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"shadow_principals","en":"List the shadow principals and the groups associated with",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"silos","en":"List the silos configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"smsa","en":"List the smsa accounts and the machines they are associated with",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"subnets","en":"List sites and associated subnets",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"trusts","en":"List the domain's trust relationships",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"users","en":"List users according to a filter",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"filter","kind":"enum","optional":true,"choices":[{"v":"all"},{"v":"spn"},{"v":"enabled"},{"v":"disabled"},{"v":"locked"},{"v":"nopasswordexpire"},{"v":"passwordexpired"},{"v":"passwordnotrequired"},{"v":"nokrbpreauth"},{"v":"reversible"}]}
+    ]},
+    {"name":"zones","en":"List the DNS zones configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"from_guid","en":"Return the object associated with the given `guid`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"guid","kind":"text","en":"GUID to search for"}
+    ]},
+    {"name":"from_sid","en":"Return the object associated with the given `sid`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"sid","kind":"sid","en":"SID to search for"}
+    ]},
+    {"name":"laps","en":"Return the LAPS passwords. If a target is specified, only retrieve the LAPS password for this one",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-c","--computer"],"value":{"kind":"computer","name":"computer"},"en":"Target computer where LAPS is set"}
+    ]},
+    {"name":"memberships","en":"List the groups to which `object` belongs",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-d","--dn"],"en":"Show the DNs of the groups to which `object` belongs instead of their sAMAccountNames"},
+      {"names":["-r","--recursive"],"en":"List recursively the groups"}
+    ],
+     "args":[
+      {"name":"account","kind":"text","en":"Object to list memberships (sAMAccountName)"}
+    ]},
+    {"name":"membersof","en":"List the members of `group`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-d","--dn"],"en":"Show the DNs of the members of `group` instead of their sAMAccountNames"},
+      {"names":["-r","--recursive"],"en":"List recursively the members of `group`"}
+    ],
+     "args":[
+      {"name":"group","kind":"group","en":"Group to list members (sAMAccountName)"}
+    ]},
+    {"name":"object","en":"Return the records containing `object` in a CN",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"object","kind":"text","en":"Pattern to look for in CNs"}
+    ]},
+    {"name":"sddl","en":"Returns the SDDL of an object given it's CN",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"object","kind":"text","en":"CN of object"}
+    ]},
+    {"name":"silo","en":"Get information about a specific `silo`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"silo","kind":"text","en":"Silo to query"},
+      {"name":"information","kind":"enum","optional":true,"choices":[{"v":"all"},{"v":"members"},{"v":"auth_policies"}],"en":"Information to query"}
+    ]},
+    {"name":"zone","en":"Return the records of a DNS zone",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"dns_zone","kind":"text","en":"DNS zone to retrieve records"}
+    ]},
+    {"name":"all","en":"Collect and store computers, domain_policy, zones, gpo, groups, ou, users, trusts, pso information",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"output","kind":"outfile","en":"File prefix for the files that will be created during the execution"}
+    ]},
+    {"name":"enum_users","en":"Anonymously enumerate enabled users with LDAP pings",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-d","--delay"],"value":{"kind":"duration","name":"delay","default":"0"},"en":"Delay in milliseconds between each try"}
+    ],
+     "args":[
+      {"name":"file","kind":"file","en":"File containing a list of usernames to try"}
+    ]},
+    {"name":"search","en":"Query the LDAP with `filter` and retrieve ALL or `attributes` if specified",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"filter","kind":"filter","en":"LDAP filter to search for"},
+      {"name":"attributes","kind":"text","optional":true,"list":",","en":"Comma separated list of attributes to display, ALL for every possible attribute"}
+    ]},
+    {"name":"whoami","en":"Return user identity",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ]},
+    {"name":"add_to_group","en":"Add `user` to `group`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"user","kind":"user","en":"Target user (dn or SID format)"},
+      {"name":"group","kind":"group","en":"Target group (dn format). Ex: \"CN=Domain Admins,CN=Users,DC=CORP,DC=LOCAL\""}
+    ]},
+    {"name":"change_uac","en":"Change user account control",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"user","kind":"user","en":"Target user (dn format). Ex: \"CN=bob,CN=Users,DC=CORP,DC=LOCAL\""},
+      {"name":"uac","kind":"text","en":"UAC integer value. Ex: 512 for NORMAL_ACCOUNT"}
+    ]},
+    {"name":"create_computer","en":"Create a computer account",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"computer_name","kind":"text","en":"Name of computer to add (no '$' needed)"},
+      {"name":"computer_pass","kind":"text","en":"Password set to computer account"}
+    ]},
+    {"name":"create_user","en":"Create a user account",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"user_name","kind":"text","en":"Name of user to add"},
+      {"name":"user_pass","kind":"text","en":"Password set to user account"}
+    ]},
+    {"name":"modify_password","en":"Change `user`'s password",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-c","--currpassword"],"value":{"kind":"text","name":"currpassword"},"en":"Current password (might be optional according to privileges)"}
+    ],
+     "args":[
+      {"name":"user","kind":"user","en":"Target user"},
+      {"name":"newpassword","kind":"text","en":"New password"}
+    ]},
+    {"name":"remove_from_fsp","en":"Remove `SID` from FSP",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"sid","kind":"sid","en":"Target SID. Ex: S-1-5-21-2808000538-3973481384-2586621659-1116\""}
+    ]},
+    {"name":"remove_from_group","en":"Remove `user` from `group`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"user","kind":"user","en":"Target user (dn format). Ex: \"CN=bob,CN=Users,DC=CORP,DC=LOCAL\""},
+      {"name":"group","kind":"group","en":"Target group (dn format). Ex: \"CN=Domain Admins,CN=Users,DC=CORP,DC=LOCAL\""}
+    ]},
+    {"name":"unlock","en":"Unlock `user`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"user","kind":"user","en":"User to unlock"}
+    ]}
+  ]},
+  {"name":"cache","en":"Cache mode",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-d","--dir"],"value":{"kind":"dir","name":"dir","default":"."},"en":"Use saved JSON files in specified directory as cache"},
+    {"names":["-p","--prefix"],"value":{"kind":"text","name":"prefix"},"required":true,"en":"Prefix of ldeep saved files"}
+  ],
+   "commands":[
+    {"name":"auth_policies","en":"List the authentication policies configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"bitlockerkeys","en":"Extract the bitlocker recovery keys",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"computers","en":"List the computer hostnames and resolve them if --resolve is specify",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-r","--resolve"],"en":"A resolution on all computer names will be performed"},
+      {"names":["-d","--dns"],"value":{"kind":"text","name":"dns"},"en":"An optional DNS server to use for the resolution"},
+      {"names":["--dc"],"en":"List only domain controllers"}
+    ]},
+    {"name":"conf","en":"Dump the configuration partition of the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ]},
+    {"name":"delegations","en":"List accounts configured for any kind of delegation",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"filter","kind":"enum","optional":true,"choices":[{"v":"all"},{"v":"unconstrained"},{"v":"constrained"},{"v":"rbcd"}]}
+    ]},
+    {"name":"dns_records","en":"List the DNS records configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"domain_policy","en":"Return the domain policy",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"fsmo","en":"List FSMO roles",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"fsp","en":"List the Foreign Security Principals",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"fsp","kind":"text","optional":true,"en":"Target foreign security principal"}
+    ]},
+    {"name":"gmsa","en":"List the gmsa accounts and retrieve secrets(NT + kerberos keys) if possible",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-t","--target"],"value":{"kind":"target","name":"target"},"en":"Retrieve only the information regarding the specified target account"}
+    ]},
+    {"name":"gpo","en":"Return the list of Group policy objects",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"gpo","kind":"text","optional":true,"en":"Target gpo"}
+    ]},
+    {"name":"groups","en":"List the groups",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"machines","en":"List the machine accounts",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"machine","kind":"computer","optional":true,"en":"Target machine"}
+    ]},
+    {"name":"ou","en":"Return the list of organizational units with linked GPO",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"ou","kind":"text","optional":true,"en":"Target ou"}
+    ]},
+    {"name":"pkis","en":"List pkis",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"pso","en":"List the Password Settings Objects",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ]},
+    {"name":"sccm","en":"List servers related to SCCM infrastructure (Primary/Secondary Sites and Distribution Points)",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"schema","en":"Dump the schema partition of the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ]},
+    {"name":"server_info","en":"List server info",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"shadow_principals","en":"List the shadow principals and the groups associated with",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"silos","en":"List the silos configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"smsa","en":"List the smsa accounts and the machines they are associated with",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"subnets","en":"List sites and associated subnets",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"trusts","en":"List the domain's trust relationships",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"users","en":"List users according to a filter",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"filter","kind":"enum","optional":true,"choices":[{"v":"all"},{"v":"spn"},{"v":"enabled"},{"v":"disabled"},{"v":"locked"},{"v":"nopasswordexpire"},{"v":"passwordexpired"},{"v":"passwordnotrequired"},{"v":"nokrbpreauth"},{"v":"reversible"}]}
+    ]},
+    {"name":"zones","en":"List the DNS zones configured in the Active Directory",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ]},
+    {"name":"from_guid","en":"Return the object associated with the given `guid`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"guid","kind":"text","en":"GUID to search for"}
+    ]},
+    {"name":"from_sid","en":"Return the object associated with the given `sid`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"sid","kind":"sid","en":"SID to search for"}
+    ]},
+    {"name":"laps","en":"Return the LAPS passwords. If a target is specified, only retrieve the LAPS password for this one",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-c","--computer"],"value":{"kind":"computer","name":"computer"},"en":"Target computer where LAPS is set"}
+    ]},
+    {"name":"memberships","en":"List the groups to which `object` belongs",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-d","--dn"],"en":"Show the DNs of the groups to which `object` belongs instead of their sAMAccountNames"},
+      {"names":["-r","--recursive"],"en":"List recursively the groups"}
+    ],
+     "args":[
+      {"name":"account","kind":"text","en":"Object to list memberships (sAMAccountName)"}
+    ]},
+    {"name":"membersof","en":"List the members of `group`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"},
+      {"names":["-d","--dn"],"en":"Show the DNs of the members of `group` instead of their sAMAccountNames"},
+      {"names":["-r","--recursive"],"en":"List recursively the members of `group`"}
+    ],
+     "args":[
+      {"name":"group","kind":"group","en":"Group to list members (sAMAccountName)"}
+    ]},
+    {"name":"object","en":"Return the records containing `object` in a CN",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+      {"names":["-v","--verbose"],"en":"Results will contain full information"}
+    ],
+     "args":[
+      {"name":"object","kind":"text","en":"Pattern to look for in CNs"}
+    ]},
+    {"name":"sddl","en":"Returns the SDDL of an object given it's CN",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"object","kind":"text","en":"CN of object"}
+    ]},
+    {"name":"silo","en":"Get information about a specific `silo`",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"silo","kind":"text","en":"Silo to query"},
+      {"name":"information","kind":"enum","optional":true,"choices":[{"v":"all"},{"v":"members"},{"v":"auth_policies"}],"en":"Information to query"}
+    ]},
+    {"name":"zone","en":"Return the records of a DNS zone",
+     "flags":[
+      {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"}
+    ],
+     "args":[
+      {"name":"dns_zone","kind":"text","en":"DNS zone to retrieve records"}
+    ]}
+  ]},
+  {"name":"protections","en":"Protections mode",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-d","--domain"],"value":{"kind":"domain","name":"domain"},"required":true,"en":"The domain as NetBIOS or FQDN"},
+    {"names":["-s","--ldapserver"],"value":{"kind":"text","name":"ldapserver"},"required":true,"en":"The LDAP server (IP or FQDN for Kerberos)"},
+    {"names":["-u","--username"],"value":{"kind":"user","name":"username"},"en":"The username"},
+    {"names":["-p","--password"],"value":{"kind":"password","name":"password"},"en":"The password used for the authentication"},
+    {"names":["-H","--ntlm"],"value":{"kind":"nthash","name":"ntlm"},"en":"NTLM hashes, format is LMHASH:NTHASH"},
+    {"names":["-k","--kerberos"],"en":"For Kerberos authentication, ticket file should be pointed by $KRB5NAME env variable"}
+  ]}
+],
+"source":{"version":"2.0.4","from":["parser"],"package":"ldeep","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

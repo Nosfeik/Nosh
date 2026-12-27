@@ -1,0 +1,22 @@
+{
+"schema":1,
+"name":"airolib-ng",
+"aliases":[],
+"category":"wifi",
+"en":"Database of precomputed PMKs",
+"es":"Base de PMK precalculadas",
+"home":"https://www.aircrack-ng.org",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["--stats"],"group":"Operations","en":"Output information about the database"},
+  {"names":["--sql"],"value":{"kind":"text","name":"sql"},"group":"Operations","en":"Execute specified SQL statement"},
+  {"names":["--clean"],"value":{"kind":"text","name":"all","optional":true},"group":"Operations","en":"Clean the database from old junk. 'all' will also reduce filesize if possible and run an integrity check"},
+  {"names":["--batch"],"group":"Operations","en":"Start batch-processing all combinations of ESSIDs and passwords"},
+  {"names":["--verify"],"value":{"kind":"text","name":"all","optional":true},"group":"Operations","en":"Verify a set of randomly chosen PMKs. If 'all' is given, all invalid PMK will be deleted"},
+  {"names":["--import"],"value":{"kind":"enum","optional":true,"choices":[{"v":"essid"},{"v":"passwd"}]},"group":"Operations","en":"<file> : Import a text file as a list of ESSIDs or passwords"},
+  {"names":["--export"],"group":"Operations","en":"Cowpatty <essid> <file> : Export to a cowpatty file"}
+],
+"source":{"version":"1.7+git20230807.4bf83f1a","from":["help"],"package":"aircrack-ng","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

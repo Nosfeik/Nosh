@@ -1,0 +1,52 @@
+{
+"schema":1,
+"name":"gitleaks",
+"aliases":[],
+"category":"recon",
+"en":"Find secrets in repositories",
+"es":"Busca secretos en repos",
+"home":"https://github.com/gitleaks/gitleaks",
+"syntax":"cobra",
+"complete":true,
+"flags":[
+  {"names":["-b","--baseline-path"],"value":{"kind":"text"},"global":true,"en":"Path to baseline with issues that can be ignored"},
+  {"names":["-c","--config"],"value":{"kind":"config"},"global":true,"en":"Config file path order of precedence: 1. --config/-c 2. env var GITLEAKS_CONFIG 3. env var GITLEAKS_CONFIG_TOML with the file content 4"},
+  {"names":["--enable-rule"],"value":{"kind":"text","name":"strings"},"repeat":true,"global":true,"en":"Only enable specific rules by id"},
+  {"names":["--exit-code"],"value":{"kind":"int","default":"1"},"global":true,"en":"Exit code when leaks have been encountered"},
+  {"names":["-i","--gitleaks-ignore-path"],"value":{"kind":"dir","default":"."},"global":true,"en":"Path to .gitleaksignore file or folder containing one"},
+  {"names":["-h","--help"],"en":"Help for gitleaks"},
+  {"names":["--ignore-gitleaks-allow"],"global":true,"en":"Ignore gitleaks:allow comments"},
+  {"names":["-l","--log-level"],"value":{"kind":"text","default":"info"},"global":true,"en":"Log level (trace, debug, info, warn, error, fatal)"},
+  {"names":["--max-decode-depth"],"value":{"kind":"int"},"global":true,"en":"Allow recursive decoding up to this depth (default \"0\", no decoding is done)"},
+  {"names":["--max-target-megabytes"],"value":{"kind":"int"},"global":true,"en":"Files larger than this will be skipped"},
+  {"names":["--no-banner"],"global":true,"en":"Suppress banner"},
+  {"names":["--no-color"],"global":true,"en":"Turn off color for verbose output"},
+  {"names":["--redact"],"value":{"kind":"text","default":"100%"},"global":true,"en":"Redact secrets from logs and stdout"},
+  {"names":["-f","--report-format"],"value":{"kind":"text"},"global":true,"en":"Output format (json, csv, junit, sarif, template)"},
+  {"names":["-r","--report-path"],"value":{"kind":"file"},"global":true,"en":"Report file"},
+  {"names":["--report-template"],"value":{"kind":"file"},"global":true,"en":"Template file used to generate the report (implies --report-format=template)"},
+  {"names":["-v","--verbose"],"global":true,"en":"Show verbose output from scan"},
+  {"names":["--version"],"en":"Version for gitleaks"}
+],
+"commands":[
+  {"name":"dir","en":"Scan directories or files for secrets",
+   "flags":[
+    {"names":["--follow-symlinks"],"en":"Scan files that are symlinks to other files"},
+    {"names":["-h","--help"],"en":"Help for dir"}
+  ]},
+  {"name":"git","en":"Scan git repositories for secrets",
+   "flags":[
+    {"names":["-h","--help"],"en":"Help for git"},
+    {"names":["--log-opts"],"value":{"kind":"text"},"en":"Git log options"},
+    {"names":["--platform"],"value":{"kind":"text"},"en":"The target platform used to generate links (github, gitlab)"},
+    {"names":["--pre-commit"],"en":"Scan using git diff"},
+    {"names":["--staged"],"en":"Scan staged commits (good for pre-commit)"}
+  ]},
+  {"name":"stdin","en":"Detect secrets from stdin",
+   "flags":[
+    {"names":["-h","--help"],"en":"Help for stdin"}
+  ]}
+],
+"source":{"version":"8.26.0-1","from":["help"],"package":"gitleaks","date":"2026-12-26","license":"MIT"},
+"status":"generated"
+}

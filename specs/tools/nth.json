@@ -1,0 +1,25 @@
+{
+"schema":1,
+"name":"nth",
+"aliases":[],
+"category":"cracking",
+"en":"Identify the type of a hash",
+"es":"Identifica el tipo de un hash",
+"home":"https://github.com/HashPals/Name-That-Hash",
+"syntax":"click",
+"complete":true,
+"flags":[
+  {"names":["-t","--text"],"value":{"kind":"text","name":"text","default":"Sentinel.UNSET"},"en":"Check one hash, use single quotes ' as inverted commas \" messes up on Linux"},
+  {"names":["-f","--file"],"value":{"kind":"file","name":"file","default":"Sentinel.UNSET"},"en":"Checks every hash in a newline separated file"},
+  {"names":["-g","--greppable"],"en":"Are you going to grep this output? Prints in JSON format"},
+  {"names":["-b64","--base64"],"en":"Decodes hashes in Base64 before identification"},
+  {"names":["-a","--accessible"],"en":"Turn on accessible mode, does not print ASCII art"},
+  {"names":["-e","--extreme"],"en":"Searches for hashes within a string"},
+  {"names":["--no-banner"],"en":"Removes banner from startup"},
+  {"names":["--no-john"],"en":"Don't print John The Ripper Information"},
+  {"names":["--no-hashcat"],"en":"Don't print Hashcat Information"},
+  {"names":["-v","--verbose"],"en":"Turn on debugging logs. -vvv for maximum logs"}
+],
+"source":{"version":"1.11.0","from":["parser"],"package":"name-that-hash","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

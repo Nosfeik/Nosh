@@ -1,0 +1,25 @@
+{
+"schema":1,
+"name":"httprobe",
+"aliases":[],
+"category":"recon",
+"tags":["http","probe"],
+"en":"Which domains answer over HTTP",
+"es":"Qué dominios responden por HTTP",
+"home":"https://github.com/tomnomnom/httprobe",
+"syntax":"goflag",
+"complete":true,
+"flags":[
+  {"names":["-c"],"value":{"kind":"int","default":"20"},"en":"Concurrency","es":"Conexiones a la vez"},
+  {"names":["-method"],"value":{"kind":"method","default":"GET"},"en":"HTTP method","es":"Método HTTP"},
+  {"names":["-p"],"value":{"kind":"text"},"repeat":true,"en":"Extra probe: https:8443","es":"Sondeo extra: https:8443"},
+  {"names":["-prefer-https"],"en":"Only try plain HTTP if HTTPS fails","es":"Prueba HTTP solo si falla HTTPS"},
+  {"names":["-s"],"en":"Skip the default probes (http:80 and https:443)","es":"Sin los sondeos de siempre, 80 y 443"},
+  {"names":["-t"],"value":{"kind":"int","default":"10000"},"en":"Timeout, in milliseconds","es":"Tiempo máximo, en milisegundos"}
+],
+"templates":[
+  {"id":"httprobe-lista","tags":["recon","http","pipeline"],"es":"Qué hosts responden por web","en":"Which hosts answer over the web","cmd":"cat {targetlist=subs.txt} | httprobe -p http:8080 -p https:8443"}
+],
+"source":{"version":"0.2","from":["help"],"package":"httprobe","date":"2026-12-26","license":"MIT"},
+"status":"reviewed"
+}

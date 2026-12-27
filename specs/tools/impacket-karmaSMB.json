@@ -1,0 +1,23 @@
+{
+"schema":1,
+"name":"impacket-karmaSMB",
+"aliases":["karmaSMB.py"],
+"category":"ad",
+"en":"SMB server that always serves the same files",
+"es":"Servidor SMB que da siempre los mismos archivos",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-config"],"value":{"kind":"config","name":"pathname"},"en":"Config file name to map extensions to files to deliver"},
+  {"names":["-smb2support"],"en":"SMB2 Support (experimental!)"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"}
+],
+"args":[
+  {"name":"pathname","kind":"text","en":"Pathname's contents to deliver to SMB clients"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

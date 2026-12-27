@@ -1,0 +1,33 @@
+{
+"schema":1,
+"name":"impacket-changepasswd",
+"aliases":["changepasswd.py"],
+"category":"ad",
+"en":"Change or reset a password",
+"es":"Cambia o restablece una contraseña",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-newpass"],"value":{"kind":"text","name":"newpass"},"excludes":["-newhashes"],"group":"New credentials for target","en":"New password"},
+  {"names":["-newhashes"],"value":{"kind":"text","name":"LMHASH:NTHASH"},"excludes":["-newpass"],"group":"New credentials for target","en":"New NTLM hashes, format is NTHASH or LMHASH:NTHASH"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"Authentication (target user whose passwo","en":"NTLM hashes, format is NTHASH or LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"Authentication (target user whose passwo","en":"Don't ask for password (useful for Kerberos, -k)"},
+  {"names":["-altuser"],"value":{"kind":"text","name":"altuser"},"group":"Authentication (optional, privileged use","en":"Alternative username"},
+  {"names":["-altpass"],"value":{"kind":"text","name":"altpass"},"excludes":["-althash"],"group":"Authentication (optional, privileged use","en":"Alternative password"},
+  {"names":["-althash","-althashes"],"value":{"kind":"text","name":"althash"},"excludes":["-altpass"],"group":"Authentication (optional, privileged use","en":"Alternative NT hash, format is NTHASH or LMHASH:NTHASH"},
+  {"names":["-protocol","-p"],"value":{"kind":"enum","default":"smb-samr","choices":[{"v":"smb-samr"},{"v":"rpc-samr"},{"v":"kpasswd"},{"v":"ldap"}]},"group":"Method of operations","en":"Protocol to use for password change/reset"},
+  {"names":["-reset","-admin"],"group":"Method of operations","en":"Try to reset the password with privileges (may bypass some password policies)"},
+  {"names":["-k"],"group":"Kerberos authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"Kerberos authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"Kerberos authentication","en":"IP Address of the domain controller, for Kerberos"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<hostname or address>"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

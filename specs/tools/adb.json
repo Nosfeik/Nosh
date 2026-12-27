@@ -1,0 +1,470 @@
+{
+"schema":1,
+"name":"adb",
+"aliases":[],
+"category":"mobile",
+"tags":["android","device"],
+"en":"Android Debug Bridge: shell, files, apps and ports of the device",
+"es":"Android Debug Bridge: shell, archivos, apps y puertos del dispositivo",
+"home":"https://developer.android.com/tools/adb",
+"syntax":"getopt",
+"complete":true,
+"note":"The commands under `shell` (pm, am, settings...) come from Android's documentation, not from adb's help.",
+"flags":[
+  {"names":["-a"],"en":"Listen on all network interfaces, not just localhost","es":"Escucha en todas las interfaces, no solo en localhost"},
+  {"names":["-d"],"excludes":["-e","-s","-t"],"en":"Use the USB device","es":"Usa el dispositivo USB"},
+  {"names":["-e"],"excludes":["-d","-s","-t"],"en":"Use the TCP/IP device or emulator","es":"Usa el dispositivo TCP/IP o el emulador"},
+  {"names":["-s"],"value":{"kind":"device"},"excludes":["-d","-e","-t"],"en":"Use the device with the given serial","es":"Usa el dispositivo con ese serial"},
+  {"names":["-t"],"value":{"kind":"id"},"excludes":["-d","-e","-s"],"en":"Use the device with the given transport id","es":"Usa el dispositivo con ese transport id"},
+  {"names":["-H"],"value":{"kind":"host","default":"localhost"},"en":"adb server host","es":"Host del servidor adb"},
+  {"names":["-P"],"value":{"kind":"port","default":"5037"},"en":"adb server port","es":"Puerto del servidor adb"},
+  {"names":["-L"],"value":{"kind":"text","default":"tcp:localhost:5037"},"en":"Socket the server listens on","es":"Socket donde escucha el servidor"},
+  {"names":["--one-device"],"value":{"kind":"device"},"en":"Only with start-server: a single USB device","es":"Solo con start-server: un único dispositivo USB"},
+  {"names":["--exit-on-write-error"],"en":"Exit if stdout is closed","es":"Sale si stdout está cerrado"}
+],
+"commands":[
+  {"name":"devices","en":"List connected devices","es":"Lista los dispositivos conectados",
+   "flags":[
+    {"names":["-l"],"en":"Long output: product, model and transport id","es":"Salida larga: producto, modelo y transport id"}
+  ]},
+  {"name":"help","en":"Show the help","es":"Muestra la ayuda"},
+  {"name":"version","en":"Show the version","es":"Muestra la versión"},
+  {"name":"connect","en":"Connect to a device over TCP/IP","es":"Conecta a un dispositivo por TCP/IP",
+   "args":[
+    {"name":"host","kind":"hostport","en":"HOST[:PORT], 5555 by default","es":"HOST[:PUERTO], 5555 de fábrica"}
+  ]},
+  {"name":"disconnect","en":"Disconnect one or all TCP/IP devices","es":"Desconecta uno o todos los dispositivos TCP/IP",
+   "args":[
+    {"name":"host","kind":"hostport","optional":true,"en":"HOST[:PORT]","es":"HOST[:PUERTO]"}
+  ]},
+  {"name":"pair","en":"Pair with a device over TCP/IP","es":"Empareja un dispositivo por TCP/IP",
+   "args":[
+    {"name":"host","kind":"hostport","en":"HOST[:PORT]","es":"HOST[:PUERTO]"},
+    {"name":"code","kind":"text","optional":true,"en":"Pairing code","es":"Código de emparejamiento"}
+  ]},
+  {"name":"forward","en":"Forward a local port to the device","es":"Redirige un puerto local al dispositivo",
+   "flags":[
+    {"names":["--list"],"en":"List forward connections","es":"Lista las redirecciones"},
+    {"names":["--no-rebind"],"en":"Fail if it already exists","es":"Falla si ya existe"},
+    {"names":["--remove"],"value":{"kind":"text"},"en":"Remove that forward connection","es":"Quita esa redirección"},
+    {"names":["--remove-all"],"en":"Remove all of them","es":"Quita todas"}
+  ],
+   "args":[
+    {"name":"local","kind":"text","optional":true,"en":"Local side: tcp:27042","es":"Lado local: tcp:27042"},
+    {"name":"remote","kind":"text","optional":true,"en":"Device side: tcp:PORT, localabstract:NAME, jdwp:PID","es":"Lado del dispositivo: tcp:PUERTO, localabstract:NOMBRE, jdwp:PID"}
+  ]},
+  {"name":"reverse","en":"Reverse a device port to this host","es":"Redirige un puerto del dispositivo a la laptop",
+   "flags":[
+    {"names":["--list"],"en":"List reverse connections","es":"Lista las redirecciones"},
+    {"names":["--no-rebind"],"en":"Fail if it already exists","es":"Falla si ya existe"},
+    {"names":["--remove"],"value":{"kind":"text"},"en":"Remove that reverse connection","es":"Quita esa redirección"},
+    {"names":["--remove-all"],"en":"Remove all of them","es":"Quita todas"}
+  ],
+   "args":[
+    {"name":"remote","kind":"text","optional":true,"en":"Device side: tcp:8080","es":"Lado del dispositivo: tcp:8080"},
+    {"name":"local","kind":"text","optional":true,"en":"Local side: tcp:8080","es":"Lado local: tcp:8080"}
+  ]},
+  {"name":"mdns","en":"mDNS discovery","es":"Descubrimiento por mDNS",
+   "commands":[
+    {"name":"check","en":"Check if mDNS discovery is available","es":"Revisa si hay descubrimiento mDNS"},
+    {"name":"services","en":"List all discovered services","es":"Lista los servicios encontrados"}
+  ]},
+  {"name":"push","en":"Copy local files to the device","es":"Sube archivos al dispositivo",
+   "flags":[
+    {"names":["--sync"],"en":"Only files with a different timestamp","es":"Solo lo que cambió de fecha"},
+    {"names":["-n"],"en":"Dry run, nothing is stored","es":"Prueba sin escribir nada"},
+    {"names":["-q"],"en":"No progress messages","es":"Sin avance"},
+    {"names":["-Z"],"en":"Disable compression","es":"Sin compresión"},
+    {"names":["-z"],"value":{"kind":"enum","choices":[{"v":"any"},{"v":"none"},{"v":"brotli"},{"v":"lz4"},{"v":"zstd"}]},"en":"Compression algorithm","es":"Algoritmo de compresión"}
+  ],
+   "args":[
+    {"name":"local","kind":"file","repeat":true,"en":"Local files","es":"Archivos locales"},
+    {"name":"remote","kind":"remote_path","en":"Path on the device","es":"Ruta en el dispositivo"}
+  ]},
+  {"name":"pull","en":"Copy files from the device","es":"Baja archivos del dispositivo",
+   "flags":[
+    {"names":["-a"],"en":"Preserve timestamp and mode","es":"Conserva fecha y permisos"},
+    {"names":["-q"],"en":"No progress messages","es":"Sin avance"},
+    {"names":["-Z"],"en":"Disable compression","es":"Sin compresión"},
+    {"names":["-z"],"value":{"kind":"enum","choices":[{"v":"any"},{"v":"none"},{"v":"brotli"},{"v":"lz4"},{"v":"zstd"}]},"en":"Compression algorithm","es":"Algoritmo de compresión"}
+  ],
+   "args":[
+    {"name":"remote","kind":"remote_path","repeat":true,"en":"Paths on the device","es":"Rutas en el dispositivo"},
+    {"name":"local","kind":"outfile","optional":true,"en":"Local destination","es":"Destino local"}
+  ]},
+  {"name":"sync","en":"Sync a local build","es":"Sincroniza un build local",
+   "flags":[
+    {"names":["-l"],"en":"List without copying","es":"Lista sin copiar"},
+    {"names":["-n"],"en":"Dry run, nothing is stored","es":"Prueba sin escribir nada"},
+    {"names":["-q"],"en":"No progress messages","es":"Sin avance"},
+    {"names":["-Z"],"en":"Disable compression","es":"Sin compresión"},
+    {"names":["-z"],"value":{"kind":"enum","choices":[{"v":"any"},{"v":"none"},{"v":"brotli"},{"v":"lz4"},{"v":"zstd"}]},"en":"Compression algorithm","es":"Algoritmo de compresión"}
+  ],
+   "args":[
+    {"name":"partition","kind":"enum","optional":true,"choices":[{"v":"all"},{"v":"data"},{"v":"odm"},{"v":"oem"},{"v":"product"},{"v":"system"},{"v":"system_ext"},{"v":"vendor"}],"en":"Partition","es":"Partición"}
+  ]},
+  {"name":"shell","en":"Run a command on the device, or open a shell","es":"Corre un comando en el dispositivo, o abre una shell",
+   "flags":[
+    {"names":["-e"],"value":{"kind":"text"},"en":"Escape character, or none","es":"Carácter de escape, o none"},
+    {"names":["-n"],"en":"Do not read stdin","es":"No lee stdin"},
+    {"names":["-T"],"en":"Disable pty allocation","es":"Sin pty"},
+    {"names":["-t"],"repeat":true,"en":"Allocate a pty; -tt forces it","es":"Con pty; -tt la fuerza"},
+    {"names":["-x"],"en":"Disable remote exit codes","es":"Sin códigos de salida remotos"}
+  ],
+   "args":[
+    {"name":"command","kind":"command_line","optional":true,"en":"Command on the device","es":"Comando del dispositivo"}
+  ],
+   "commands":[
+    {"name":"pm","en":"Package manager","es":"Gestor de paquetes",
+     "commands":[
+      {"name":"list","en":"List packages, permissions and more","es":"Lista paquetes, permisos y más",
+       "commands":[
+        {"name":"packages","en":"List installed packages","es":"Lista los paquetes instalados",
+         "flags":[
+          {"names":["-3"],"en":"Only third-party apps","es":"Solo apps de terceros"},
+          {"names":["-s"],"en":"Only system apps","es":"Solo apps del sistema"},
+          {"names":["-d"],"en":"Only disabled ones","es":"Solo las deshabilitadas"},
+          {"names":["-e"],"en":"Only enabled ones","es":"Solo las habilitadas"},
+          {"names":["-f"],"en":"With the path of the APK","es":"Con la ruta del APK"},
+          {"names":["-i"],"en":"With its installer","es":"Con quien la instaló"},
+          {"names":["-U"],"en":"With its UID","es":"Con su UID"},
+          {"names":["-u"],"en":"Include uninstalled ones","es":"Incluye las desinstaladas"},
+          {"names":["--user"],"value":{"kind":"int"},"en":"Of that user","es":"De ese usuario"}
+        ],
+         "args":[
+          {"name":"filter","kind":"text","optional":true,"en":"Text the name must contain","es":"Texto que debe traer el nombre"}
+        ]},
+        {"name":"permissions","en":"List permissions","es":"Lista los permisos",
+         "flags":[
+          {"names":["-g"],"en":"By group","es":"Por grupo"},
+          {"names":["-d"],"en":"Only dangerous ones","es":"Solo los peligrosos"},
+          {"names":["-f"],"en":"With all their data","es":"Con todos sus datos"}
+        ]}
+      ]},
+      {"name":"path","en":"Path of an app's APKs","es":"Ruta de los APK de una app",
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+      ]},
+      {"name":"dump","en":"Dump everything about an app","es":"Vuelca toda la información de una app",
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+      ]},
+      {"name":"clear","en":"Clear an app's data","es":"Borra los datos de una app",
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+      ]},
+      {"name":"grant","en":"Grant a permission to an app","es":"Da un permiso a una app",
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"},
+        {"name":"permission","kind":"text","en":"android.permission.*","es":"android.permission.*"}
+      ]},
+      {"name":"revoke","en":"Revoke a permission from an app","es":"Quita un permiso a una app",
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"},
+        {"name":"permission","kind":"text","en":"android.permission.*","es":"android.permission.*"}
+      ]},
+      {"name":"disable-user","en":"Disable an app for the user","es":"Deshabilita una app para el usuario",
+       "flags":[
+        {"names":["--user"],"value":{"kind":"int"},"en":"User","es":"Usuario"}
+      ],
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+      ]},
+      {"name":"enable","en":"Enable an app or component","es":"Habilita una app o componente",
+       "args":[
+        {"name":"package","kind":"package","or":["component"],"en":"Package or component","es":"Paquete o componente"}
+      ]},
+      {"name":"uninstall","en":"Uninstall an app","es":"Desinstala una app",
+       "flags":[
+        {"names":["-k"],"en":"Keep the data","es":"Conserva los datos"},
+        {"names":["--user"],"value":{"kind":"int"},"en":"Only from that user","es":"Solo de ese usuario"}
+      ],
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+      ]}
+    ]},
+    {"name":"am","en":"Activity manager: launches components and intents","es":"Gestor de actividades: lanza componentes e intents",
+     "commands":[
+      {"name":"start","en":"Start an activity","es":"Abre una activity",
+       "flags":[
+        {"names":["-n"],"value":{"kind":"component"},"en":"Component: package/.Class","es":"Componente: paquete/.Clase"},
+        {"names":["-a"],"value":{"kind":"text"},"en":"Intent action","es":"Acción del intent"},
+        {"names":["-d"],"value":{"kind":"url"},"en":"Data URI, such as a deep link","es":"URI de datos, como un deep link"},
+        {"names":["-t"],"value":{"kind":"text"},"en":"MIME type","es":"Tipo MIME"},
+        {"names":["-c"],"value":{"kind":"text"},"repeat":true,"en":"Category","es":"Categoría"},
+        {"names":["-e","--es"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"String extra: key and value","es":"Extra de texto: llave y valor"},
+        {"names":["--ei"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Integer extra","es":"Extra entero"},
+        {"names":["--ez"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Boolean extra","es":"Extra booleano"},
+        {"names":["--eu"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"URI extra","es":"Extra URI"},
+        {"names":["--el"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Long extra","es":"Extra long"},
+        {"names":["--ef"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Float extra","es":"Extra float"},
+        {"names":["-f"],"value":{"kind":"text"},"en":"Intent flags","es":"Flags del intent"},
+        {"names":["-W"],"en":"Wait for the launch to finish","es":"Espera a que termine de abrir"},
+        {"names":["-S"],"en":"Force stop the app first","es":"Cierra la app antes de abrirla"},
+        {"names":["-D"],"en":"Wait for the debugger","es":"Espera al depurador"},
+        {"names":["--user"],"value":{"kind":"int"},"en":"User","es":"Usuario"}
+      ],
+       "args":[
+        {"name":"uri","kind":"url","optional":true,"en":"URI or component","es":"URI o componente"}
+      ]},
+      {"name":"startservice","en":"Start a service","es":"Inicia un service",
+       "flags":[
+        {"names":["-n"],"value":{"kind":"component"},"en":"Component: package/.Class","es":"Componente: paquete/.Clase"},
+        {"names":["-a"],"value":{"kind":"text"},"en":"Intent action","es":"Acción del intent"},
+        {"names":["-d"],"value":{"kind":"url"},"en":"Data URI","es":"URI de datos"},
+        {"names":["-e","--es"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"String extra: key and value","es":"Extra de texto: llave y valor"},
+        {"names":["--ei"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Integer extra","es":"Extra entero"},
+        {"names":["--ez"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Boolean extra","es":"Extra booleano"},
+        {"names":["--user"],"value":{"kind":"int"},"en":"User","es":"Usuario"}
+      ]},
+      {"name":"broadcast","en":"Send a broadcast","es":"Manda un broadcast",
+       "flags":[
+        {"names":["-n"],"value":{"kind":"component"},"en":"Receiver: package/.Class","es":"Receiver: paquete/.Clase"},
+        {"names":["-a"],"value":{"kind":"text"},"en":"Intent action","es":"Acción del intent"},
+        {"names":["-d"],"value":{"kind":"url"},"en":"Data URI","es":"URI de datos"},
+        {"names":["-e","--es"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"String extra: key and value","es":"Extra de texto: llave y valor"},
+        {"names":["--ei"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Integer extra","es":"Extra entero"},
+        {"names":["--ez"],"value":{"kind":"text","nargs":2},"repeat":true,"en":"Boolean extra","es":"Extra booleano"},
+        {"names":["-p"],"value":{"kind":"package"},"en":"Only to that package","es":"Solo a ese paquete"},
+        {"names":["--user"],"value":{"kind":"int"},"en":"User","es":"Usuario"}
+      ]},
+      {"name":"force-stop","en":"Force stop an app","es":"Cierra una app",
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+      ]},
+      {"name":"kill","en":"Kill an app's background processes","es":"Mata los procesos en segundo plano de una app",
+       "args":[
+        {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+      ]}
+    ]},
+    {"name":"content","en":"Query content providers","es":"Consulta content providers",
+     "commands":[
+      {"name":"query","en":"Read from a content provider","es":"Lee de un content provider",
+       "flags":[
+        {"names":["--uri"],"value":{"kind":"url"},"required":true,"en":"content://...","es":"content://..."},
+        {"names":["--projection"],"value":{"kind":"text"},"en":"Columns, separated by :","es":"Columnas, separadas por :"},
+        {"names":["--where"],"value":{"kind":"text"},"en":"Condition","es":"Condición"},
+        {"names":["--sort"],"value":{"kind":"text"},"en":"Order","es":"Orden"},
+        {"names":["--user"],"value":{"kind":"int"},"en":"User","es":"Usuario"}
+      ]},
+      {"name":"insert","en":"Insert into a content provider","es":"Inserta en un content provider",
+       "flags":[
+        {"names":["--uri"],"value":{"kind":"url"},"required":true,"en":"content://...","es":"content://..."},
+        {"names":["--bind"],"value":{"kind":"text"},"repeat":true,"en":"column:type:value","es":"columna:tipo:valor"},
+        {"names":["--user"],"value":{"kind":"int"},"en":"User","es":"Usuario"}
+      ]},
+      {"name":"read","en":"Read a file from a content provider","es":"Lee un archivo de un content provider",
+       "flags":[
+        {"names":["--uri"],"value":{"kind":"url"},"required":true,"en":"content://...","es":"content://..."},
+        {"names":["--user"],"value":{"kind":"int"},"en":"User","es":"Usuario"}
+      ]}
+    ]},
+    {"name":"dumpsys","en":"State of the system services","es":"Estado de los servicios del sistema",
+     "flags":[
+      {"names":["-l"],"en":"List the services","es":"Lista los servicios"},
+      {"names":["-t"],"value":{"kind":"duration"},"en":"Timeout per service","es":"Tiempo máximo por servicio"}
+    ],
+     "args":[
+      {"name":"service","kind":"enum","optional":true,"choices":[{"v":"activity"},{"v":"package"},{"v":"window"},{"v":"meminfo"},{"v":"battery"},{"v":"wifi"},{"v":"connectivity"},{"v":"permission"},{"v":"account"},{"v":"alarm"},{"v":"jobscheduler"},{"v":"notification"},{"v":"clipboard"}],"en":"Service","es":"Servicio"},
+      {"name":"args","kind":"text","optional":true,"repeat":true,"en":"Arguments of the service, such as the package","es":"Argumentos del servicio, como el paquete"}
+    ]},
+    {"name":"settings","en":"Read and change settings","es":"Lee y cambia los ajustes",
+     "commands":[
+      {"name":"get","en":"Read a setting","es":"Lee un ajuste",
+       "args":[
+        {"name":"namespace","kind":"enum","choices":[{"v":"global"},{"v":"secure"},{"v":"system"}],"en":"Namespace","es":"Espacio"},
+        {"name":"key","kind":"text","en":"Setting","es":"Ajuste"}
+      ]},
+      {"name":"put","en":"Change a setting","es":"Cambia un ajuste",
+       "args":[
+        {"name":"namespace","kind":"enum","choices":[{"v":"global"},{"v":"secure"},{"v":"system"}],"en":"Namespace","es":"Espacio"},
+        {"name":"key","kind":"text","en":"Setting, such as http_proxy","es":"Ajuste, como http_proxy"},
+        {"name":"value","kind":"text","en":"Value","es":"Valor"}
+      ]},
+      {"name":"list","en":"List the settings","es":"Lista los ajustes",
+       "args":[
+        {"name":"namespace","kind":"enum","choices":[{"v":"global"},{"v":"secure"},{"v":"system"}],"en":"Namespace","es":"Espacio"}
+      ]},
+      {"name":"delete","en":"Delete a setting","es":"Borra un ajuste",
+       "args":[
+        {"name":"namespace","kind":"enum","choices":[{"v":"global"},{"v":"secure"},{"v":"system"}],"en":"Namespace","es":"Espacio"},
+        {"name":"key","kind":"text","en":"Setting","es":"Ajuste"}
+      ]}
+    ]},
+    {"name":"getprop","en":"Read system properties","es":"Lee propiedades del sistema",
+     "args":[
+      {"name":"name","kind":"enum","optional":true,"choices":[{"v":"ro.build.version.release","es":"versión de Android"},{"v":"ro.build.version.sdk","es":"nivel de API"},{"v":"ro.product.cpu.abi","es":"arquitectura"},{"v":"ro.product.model","es":"modelo"},{"v":"ro.debuggable"},{"v":"ro.secure"}],"en":"Property","es":"Propiedad"}
+    ]},
+    {"name":"input","en":"Simulate touches and keys","es":"Simula toques y teclas",
+     "commands":[
+      {"name":"text","en":"Type text","es":"Escribe texto",
+       "args":[
+        {"name":"text","kind":"text","en":"Text","es":"Texto"}
+      ]},
+      {"name":"keyevent","en":"Send a key","es":"Manda una tecla",
+       "args":[
+        {"name":"key","kind":"text","en":"Key code","es":"Código de tecla"}
+      ]},
+      {"name":"tap","en":"Tap a point","es":"Toca un punto",
+       "args":[
+        {"name":"x","kind":"int","en":"X","es":"X"},
+        {"name":"y","kind":"int","en":"Y","es":"Y"}
+      ]}
+    ]},
+    {"name":"run-as","en":"Run a command as a debuggable app","es":"Corre un comando como una app depurable",
+     "args":[
+      {"name":"package","kind":"package","en":"Package","es":"Paquete"},
+      {"name":"command","kind":"command_line","optional":true,"en":"Command","es":"Comando"}
+    ]},
+    {"name":"screencap","en":"Take a screenshot","es":"Captura de pantalla",
+     "flags":[
+      {"names":["-p"],"en":"As PNG","es":"En PNG"}
+    ],
+     "args":[
+      {"name":"file","kind":"remote_path","optional":true,"en":"File on the device","es":"Archivo en el dispositivo"}
+    ]},
+    {"name":"screenrecord","en":"Record the screen","es":"Graba la pantalla",
+     "flags":[
+      {"names":["--time-limit"],"value":{"kind":"duration"},"en":"Maximum time","es":"Duración máxima"},
+      {"names":["--size"],"value":{"kind":"text"},"en":"WIDTHxHEIGHT","es":"ANCHOxALTO"}
+    ],
+     "args":[
+      {"name":"file","kind":"remote_path","en":"File on the device","es":"Archivo en el dispositivo"}
+    ]}
+  ]},
+  {"name":"emu","en":"Run an emulator console command","es":"Comando de la consola del emulador",
+   "args":[
+    {"name":"command","kind":"command_line","en":"Command","es":"Comando"}
+  ]},
+  {"name":"install","en":"Install an APK","es":"Instala un APK",
+   "flags":[
+    {"names":["-r"],"en":"Replace the existing app","es":"Reemplaza la app que ya está"},
+    {"names":["-t"],"en":"Allow test packages","es":"Permite paquetes de prueba"},
+    {"names":["-d"],"en":"Allow version downgrade (debuggable only)","es":"Permite bajar de versión (solo depurables)"},
+    {"names":["-g"],"en":"Grant all runtime permissions","es":"Da todos los permisos"},
+    {"names":["--abi"],"value":{"kind":"enum","choices":[{"v":"armeabi-v7a"},{"v":"arm64-v8a"},{"v":"x86"},{"v":"x86_64"}]},"en":"Override the default ABI","es":"Cambia el ABI"},
+    {"names":["--instant"],"en":"Install as an instant app","es":"Como instant app"},
+    {"names":["--no-streaming"],"en":"Push the APK first, then install","es":"Copia el APK antes de instalar"},
+    {"names":["--streaming"],"en":"Stream the APK into the package manager","es":"Manda el APK directo al gestor de paquetes"},
+    {"names":["--fastdeploy"],"en":"Use fast deploy","es":"Usa fast deploy"},
+    {"names":["--no-fastdeploy"],"en":"Do not use fast deploy","es":"Sin fast deploy"}
+  ],
+   "args":[
+    {"name":"apk","kind":"apk","en":"APK","es":"APK"}
+  ]},
+  {"name":"install-multiple","en":"Install several APKs of one app (split)","es":"Instala varios APK de una misma app (split)",
+   "flags":[
+    {"names":["-r"],"en":"Replace the existing app","es":"Reemplaza la app que ya está"},
+    {"names":["-t"],"en":"Allow test packages","es":"Permite paquetes de prueba"},
+    {"names":["-d"],"en":"Allow version downgrade (debuggable only)","es":"Permite bajar de versión (solo depurables)"},
+    {"names":["-p"],"en":"Partial install","es":"Instalación parcial"},
+    {"names":["-g"],"en":"Grant all runtime permissions","es":"Da todos los permisos"},
+    {"names":["--abi"],"value":{"kind":"enum","choices":[{"v":"armeabi-v7a"},{"v":"arm64-v8a"},{"v":"x86"},{"v":"x86_64"}]},"en":"Override the default ABI","es":"Cambia el ABI"},
+    {"names":["--instant"],"en":"Install as an instant app","es":"Como instant app"}
+  ],
+   "args":[
+    {"name":"apks","kind":"apk","repeat":true,"en":"APKs","es":"APK"}
+  ]},
+  {"name":"install-multi-package","en":"Install several packages atomically","es":"Instala varios paquetes de forma atómica",
+   "flags":[
+    {"names":["-r"],"en":"Replace the existing app","es":"Reemplaza la app que ya está"},
+    {"names":["-t"],"en":"Allow test packages","es":"Permite paquetes de prueba"},
+    {"names":["-d"],"en":"Allow version downgrade (debuggable only)","es":"Permite bajar de versión (solo depurables)"},
+    {"names":["-g"],"en":"Grant all runtime permissions","es":"Da todos los permisos"}
+  ],
+   "args":[
+    {"name":"apks","kind":"apk","repeat":true,"en":"APKs","es":"APK"}
+  ]},
+  {"name":"uninstall","en":"Remove an app","es":"Desinstala una app",
+   "flags":[
+    {"names":["-k"],"en":"Keep the data and cache","es":"Conserva los datos y la caché"}
+  ],
+   "args":[
+    {"name":"package","kind":"package","en":"Package","es":"Paquete"}
+  ]},
+  {"name":"bugreport","en":"Write a full bug report","es":"Guarda un reporte completo del dispositivo",
+   "args":[
+    {"name":"path","kind":"outfile","optional":true,"en":"Zip file or directory","es":"Archivo zip o directorio"}
+  ]},
+  {"name":"jdwp","en":"PIDs of the processes that host a JDWP transport","es":"PID de los procesos depurables"},
+  {"name":"logcat","en":"Device log","es":"Log del dispositivo",
+   "flags":[
+    {"names":["-s"],"en":"Silence everything but the given tags","es":"Silencia todo menos los tags que se piden"},
+    {"names":["-c"],"en":"Clear the log","es":"Borra el log"},
+    {"names":["-d"],"en":"Dump and exit","es":"Imprime y sale"},
+    {"names":["-f"],"value":{"kind":"remote_path"},"en":"Write to a file on the device","es":"Escribe a un archivo del dispositivo"},
+    {"names":["-b"],"value":{"kind":"enum","list":",","choices":[{"v":"main"},{"v":"system"},{"v":"radio"},{"v":"events"},{"v":"crash"},{"v":"kernel"},{"v":"default"},{"v":"all"}]},"en":"Buffer to read","es":"Búfer que lee"},
+    {"names":["-v"],"value":{"kind":"enum","choices":[{"v":"brief"},{"v":"color"},{"v":"epoch"},{"v":"long"},{"v":"monotonic"},{"v":"process"},{"v":"raw"},{"v":"tag"},{"v":"thread"},{"v":"threadtime"},{"v":"time"},{"v":"uid"},{"v":"usec"}]},"repeat":true,"en":"Format","es":"Formato"},
+    {"names":["-t"],"value":{"kind":"text"},"en":"Only the last lines, then exit","es":"Solo las últimas líneas, y sale"},
+    {"names":["-T"],"value":{"kind":"text"},"en":"From the last lines, and go on","es":"Desde las últimas líneas, y sigue"},
+    {"names":["-e","--regex"],"value":{"kind":"regex"},"en":"Only what matches the expression","es":"Solo lo que cumpla la expresión"},
+    {"names":["-m","--max-count"],"value":{"kind":"int"},"en":"Exit after that many matches","es":"Sale tras esas coincidencias"},
+    {"names":["--pid"],"value":{"kind":"process"},"en":"Only that PID","es":"Solo de ese PID"},
+    {"names":["--uid"],"value":{"kind":"int","list":","},"en":"Only those UIDs","es":"Solo de esos UID"},
+    {"names":["-G"],"value":{"kind":"size"},"en":"Set the size of the buffer","es":"Cambia el tamaño del búfer"},
+    {"names":["-g"],"en":"Print the size of the buffer","es":"Tamaño del búfer"}
+  ],
+   "args":[
+    {"name":"filters","kind":"text","optional":true,"repeat":true,"en":"TAG:LEVEL, such as ActivityManager:I *:S","es":"TAG:NIVEL, como ActivityManager:I *:S"}
+  ]},
+  {"name":"disable-verity","en":"Disable dm-verity on userdebug builds","es":"Apaga dm-verity en builds userdebug"},
+  {"name":"enable-verity","en":"Enable dm-verity on userdebug builds","es":"Enciende dm-verity en builds userdebug"},
+  {"name":"keygen","en":"Generate an adb key pair","es":"Genera un par de llaves de adb",
+   "args":[
+    {"name":"file","kind":"outfile","en":"Private key file","es":"Archivo de la llave privada"}
+  ]},
+  {"name":"wait-for-device","en":"Wait for a device","es":"Espera a que haya un dispositivo"},
+  {"name":"get-state","en":"State: offline, bootloader or device","es":"Estado: offline, bootloader o device"},
+  {"name":"get-serialno","en":"Serial of the device","es":"Serial del dispositivo"},
+  {"name":"get-devpath","en":"USB path of the device","es":"Ruta USB del dispositivo"},
+  {"name":"remount","en":"Remount partitions read-write","es":"Remonta las particiones con escritura",
+   "flags":[
+    {"names":["-R"],"en":"Reboot if required","es":"Reinicia solo si hace falta"}
+  ]},
+  {"name":"reboot","en":"Reboot the device","es":"Reinicia el dispositivo",
+   "args":[
+    {"name":"mode","kind":"enum","optional":true,"choices":[{"v":"bootloader"},{"v":"recovery"},{"v":"sideload"},{"v":"sideload-auto-reboot"}],"en":"Where to","es":"A dónde"}
+  ]},
+  {"name":"sideload","en":"Sideload a full OTA package","es":"Instala una OTA completa",
+   "args":[
+    {"name":"ota","kind":"file","en":"OTA package","es":"Paquete OTA"}
+  ]},
+  {"name":"root","en":"Restart adbd as root","es":"Reinicia adbd como root"},
+  {"name":"unroot","en":"Restart adbd without root","es":"Reinicia adbd sin root"},
+  {"name":"usb","en":"adbd listens on USB","es":"adbd escucha por USB"},
+  {"name":"tcpip","en":"adbd listens on TCP","es":"adbd escucha por TCP en ese puerto",
+   "args":[
+    {"name":"port","kind":"port","en":"Port","es":"Puerto"}
+  ]},
+  {"name":"start-server","en":"Start the server","es":"Levanta el servidor"},
+  {"name":"kill-server","en":"Kill the server","es":"Detiene el servidor"},
+  {"name":"reconnect","en":"Force a reconnect","es":"Fuerza la reconexión",
+   "args":[
+    {"name":"side","kind":"enum","optional":true,"choices":[{"v":"device"},{"v":"offline"}],"en":"From the device side, or the offline ones","es":"Desde el dispositivo, o los que están offline"}
+  ]},
+  {"name":"attach","en":"Attach a detached USB device","es":"Conecta un dispositivo USB suelto"},
+  {"name":"detach","en":"Detach from a USB device","es":"Suelta el dispositivo USB"},
+  {"name":"exec-out","en":"Run a command and give its raw output","es":"Corre un comando y da su salida sin tocar",
+   "args":[
+    {"name":"command","kind":"command_line","en":"Command","es":"Comando"}
+  ]}
+],
+"templates":[
+  {"id":"adb-proxy","tags":["android","proxy","burp"],"es":"Manda el tráfico del dispositivo a Burp por USB","en":"Send the device's traffic to Burp over USB","cmd":"adb reverse tcp:{port#burp=8080} tcp:{port#burp=8080} && adb shell settings put global http_proxy 127.0.0.1:{port#burp=8080}"},
+  {"id":"adb-proxy-quitar","tags":["android","proxy","burp"],"es":"Quita el proxy del dispositivo","en":"Remove the device's proxy","cmd":"adb shell settings put global http_proxy :0"},
+  {"id":"adb-apk","tags":["android","apk","extract"],"es":"Ruta de los APK de una app, para bajarlos","en":"Paths of an app's APKs, to pull them","cmd":"adb shell pm path {package}"},
+  {"id":"adb-pull-apk","tags":["android","apk","extract"],"es":"Baja el APK base de una app","en":"Pull an app's base APK","cmd":"adb pull $(adb shell pm path {package} | head -1 | cut -d: -f2 | tr -d '\\r') {outfile=base.apk}"},
+  {"id":"adb-terceros","tags":["android","recon","packages"],"es":"Apps de terceros con su ruta","en":"Third-party apps with their path","cmd":"adb shell pm list packages -3 -f"},
+  {"id":"adb-deeplink","tags":["android","deeplink","intent"],"es":"Abre un deep link","en":"Open a deep link","cmd":"adb shell am start -W -a android.intent.action.VIEW -d '{url#deeplink=app://ruta}' {package}"},
+  {"id":"adb-activity","tags":["android","intent","exported"],"es":"Abre una activity exportada","en":"Start an exported activity","cmd":"adb shell am start -n {component}"},
+  {"id":"adb-broadcast","tags":["android","intent","exported"],"es":"Manda un broadcast a un receiver exportado","en":"Send a broadcast to an exported receiver","cmd":"adb shell am broadcast -a {text#accion} -n {component}"},
+  {"id":"adb-provider","tags":["android","provider","exported"],"es":"Lee un content provider exportado","en":"Query an exported content provider","cmd":"adb shell content query --uri content://{text#authority}/{text#tabla}"},
+  {"id":"adb-datos","tags":["android","storage","data"],"es":"Copia los datos de una app depurable","en":"Copy the data of a debuggable app","cmd":"adb exec-out run-as {package} tar c . > {outfile=datos.tar}"},
+  {"id":"adb-logcat-app","tags":["android","log","leak"],"es":"Log de una sola app","en":"Log of a single app","cmd":"adb logcat --pid=$(adb shell pidof -s {package})"},
+  {"id":"adb-frida-server","tags":["android","frida","server"],"es":"Sube y arranca frida-server (root)","en":"Push and start frida-server (root)","cmd":"adb push {file#frida=frida-server} /data/local/tmp/frida-server && adb shell 'su -c \"chmod 755 /data/local/tmp/frida-server && /data/local/tmp/frida-server -D\"'"},
+  {"id":"adb-captura","tags":["android","screenshot","report"],"es":"Captura de pantalla a un archivo local","en":"Screenshot to a local file","cmd":"adb exec-out screencap -p > {outfile=captura.png}"},
+  {"id":"adb-wifi","tags":["android","wireless"],"es":"Conecta por WiFi","en":"Connect over WiFi","cmd":"adb tcpip {port=5555} && adb connect {target}:{port=5555}"}
+],
+"source":{"version":"37.0.1","from":["help","docs"],"package":"android-tools","date":"2026-12-26","license":"Apache-2.0"},
+"status":"reviewed"
+}

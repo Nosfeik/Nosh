@@ -1,0 +1,26 @@
+{
+"schema":1,
+"name":"macchanger",
+"aliases":[],
+"category":"network",
+"en":"Change the MAC address",
+"es":"Cambia la MAC",
+"home":"https://github.com/alobbs/macchanger",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Print this help","es":"Muestra la ayuda"},
+  {"names":["-V","--version"],"en":"Print version and exit"},
+  {"names":["-s","--show"],"en":"Print the MAC address and exit"},
+  {"names":["-e","--ending"],"en":"Don't change the vendor bytes"},
+  {"names":["-a","--another"],"en":"Set random vendor MAC of the same kind"},
+  {"names":["-A"],"en":"Set random vendor MAC of any kind"},
+  {"names":["-p","--permanent"],"en":"Reset to original, permanent hardware MAC"},
+  {"names":["-r","--random"],"en":"Set fully random MAC"},
+  {"names":["-l","--list"],"value":{"kind":"text","name":"keyword","optional":true},"en":"Print known vendors"},
+  {"names":["-b","--bia"],"en":"Pretend to be a burned-in-address"},
+  {"names":["-m","--mac"],"value":{"kind":"mac","name":"XX:XX:XX:XX:XX:XX"},"en":"--mac XX:XX:XX:XX:XX:XX Set the MAC XX:XX:XX:XX:XX:XX"}
+],
+"source":{"version":"1.7.0","from":["help"],"package":"macchanger","date":"2026-12-26","license":"GPL-3.0"},
+"status":"generated"
+}

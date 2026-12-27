@@ -1,0 +1,36 @@
+{
+"schema":1,
+"name":"wafw00f",
+"aliases":[],
+"category":"web",
+"tags":["waf","fingerprint"],
+"en":"Identifies a site's WAF",
+"es":"Identifica el WAF de un sitio",
+"home":"https://github.com/EnableSecurity/wafw00f",
+"syntax":"optparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show the help","es":"Muestra la ayuda"},
+  {"names":["-v","--verbose"],"repeat":true,"en":"More detail; repeatable","es":"Más detalle; se repite"},
+  {"names":["-a","--findall"],"en":"Find all WAFs which match the signatures, do not stop testing on the first one","es":"Busca todos los WAF, no se queda con el primero"},
+  {"names":["-r","--noredirect"],"en":"Do not follow redirects","es":"No sigue redirecciones"},
+  {"names":["-t","--test"],"value":{"kind":"text","name":"test"},"en":"Test for one specific WAF","es":"Prueba un solo WAF"},
+  {"names":["-o","--output"],"value":{"kind":"outfile","name":"output"},"en":"Output file: csv, json or txt","es":"Archivo de salida: csv, json o txt"},
+  {"names":["-f","--format"],"value":{"kind":"enum","choices":[{"v":"csv"},{"v":"json"},{"v":"text"}]},"en":"Output format","es":"Formato de salida"},
+  {"names":["-i","--input-file"],"value":{"kind":"targetlist","name":"input"},"en":"Targets from a file","es":"Objetivos de un archivo"},
+  {"names":["-l","--list"],"en":"List all WAFs that WAFW00F is able to detect","es":"Lista los WAF que conoce"},
+  {"names":["-p","--proxy"],"value":{"kind":"proxy","name":"proxy"},"en":"Proxy","es":"Proxy"},
+  {"names":["-V","--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["-H","--headers"],"value":{"kind":"file","name":"headers"},"en":"File with headers","es":"Archivo de headers"},
+  {"names":["-T","--timeout"],"value":{"kind":"duration","name":"timeout","default":"7"},"en":"Timeout per request","es":"Tiempo máximo por petición"},
+  {"names":["--no-colors"],"en":"Disable ANSI colors in output","es":"Sin color"}
+],
+"args":[
+  {"name":"url","kind":"url","repeat":true,"en":"URL","es":"URL"}
+],
+"templates":[
+  {"id":"wafw00f-todos","tags":["web","waf","recon"],"es":"Todos los WAF que cuadren","en":"Every WAF that matches","cmd":"wafw00f -a {url}"}
+],
+"source":{"version":"2.4.2","from":["parser"],"package":"wafw00f","date":"2026-12-26","license":"BSD-3-Clause"},
+"status":"reviewed"
+}

@@ -1,0 +1,77 @@
+{
+"schema":1,
+"name":"impacket-dpapi",
+"aliases":["dpapi.py"],
+"category":"ad",
+"en":"Decrypt DPAPI secrets",
+"es":"Descifra secretos de DPAPI",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"}
+],
+"commands":[
+  {"name":"backupkeys","en":"Domain backup key related functions",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-t","--target"],"value":{"kind":"target","name":"target"},"required":true,"en":"[[domain/]username[:password]@]<targetName or address>"},
+    {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"en":"NTLM hashes, format is LMHASH:NTHASH"},
+    {"names":["-no-pass"],"en":"Don't ask for password (useful for -k)"},
+    {"names":["-k"],"en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+    {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+    {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"en":"IP Address of the domain controller"},
+    {"names":["--export"],"en":"Export keys to file"}
+  ]},
+  {"name":"masterkey","en":"Masterkey related functions",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-file"],"value":{"kind":"file","name":"file"},"required":true,"en":"Master Key File to parse"},
+    {"names":["-sid"],"value":{"kind":"sid","name":"sid"},"en":"SID of the user"},
+    {"names":["-pvk"],"value":{"kind":"text","name":"pvk"},"en":"Domain backup privatekey to use for decryption"},
+    {"names":["-key"],"value":{"kind":"keyfile","name":"key"},"en":"Specific key to use for decryption"},
+    {"names":["-password"],"value":{"kind":"password","name":"password"},"en":"User's password. If you specified the SID and not the password it will be prompted"},
+    {"names":["-system"],"value":{"kind":"text","name":"system"},"en":"SYSTEM hive to parse"},
+    {"names":["-security"],"value":{"kind":"text","name":"security"},"en":"SECURITY hive to parse"},
+    {"names":["-t","--target"],"value":{"kind":"target","name":"target"},"en":"The masterkey owner's credentails to ask the DC for decryptionFormat: [[domain/]username[:password]@]<targetName or address>"},
+    {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"en":"NTLM hashes, format is LMHASH:NTHASH"},
+    {"names":["-no-pass"],"en":"Don't ask for password (useful for -k)"},
+    {"names":["-k"],"en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+    {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+    {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"en":"IP Address of the domain controller"}
+  ]},
+  {"name":"credential","en":"Credential related functions",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-file"],"value":{"kind":"file","name":"file"},"required":true,"en":"Credential file"},
+    {"names":["-key"],"value":{"kind":"keyfile","name":"key"},"en":"Key used for decryption"}
+  ]},
+  {"name":"vault","en":"Vault credential related functions",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-vcrd"],"value":{"kind":"file","name":"vcrd"},"en":"Vault Credential file"},
+    {"names":["-vpol"],"value":{"kind":"file","name":"vpol"},"en":"Vault Policy file"},
+    {"names":["-key"],"value":{"kind":"keyfile","name":"key"},"en":"Master key used for decryption"}
+  ]},
+  {"name":"unprotect","en":"Provides CryptUnprotectData functionality",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-file"],"value":{"kind":"file","name":"file"},"required":true,"en":"File with DATA_BLOB to decrypt"},
+    {"names":["-key"],"value":{"kind":"keyfile","name":"key"},"en":"Key used for decryption"},
+    {"names":["-entropy"],"value":{"kind":"text","name":"entropy"},"en":"String with extra entropy needed for decryption"},
+    {"names":["-entropy-file"],"value":{"kind":"file","name":"entropy_file"},"en":"File with binary entropy contents (overwrites -entropy)"}
+  ]},
+  {"name":"credhist","en":"CREDHIST related functions",
+   "flags":[
+    {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+    {"names":["-file"],"value":{"kind":"file","name":"file"},"required":true,"en":"CREDHIST file"},
+    {"names":["-key"],"value":{"kind":"keyfile","name":"key"},"en":"Specific key to use for decryption"},
+    {"names":["-password"],"value":{"kind":"password","name":"password"},"en":"User's password"},
+    {"names":["-entry"],"value":{"kind":"int","name":"entry"},"en":"Entry index in CREDHIST"}
+  ]}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

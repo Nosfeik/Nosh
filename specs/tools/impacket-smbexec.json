@@ -1,0 +1,34 @@
+{
+"schema":1,
+"name":"impacket-smbexec",
+"aliases":["smbexec.py"],
+"category":"ad",
+"en":"Shell through a service, no binary uploaded",
+"es":"Shell con un servicio, sin subir binario",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-share"],"value":{"kind":"share","name":"share","default":"C$"},"en":"Share where the output will be grabbed from"},
+  {"names":["-mode"],"value":{"kind":"enum","default":"SHARE","choices":[{"v":"SHARE"},{"v":"SERVER"}]},"en":"Mode to use"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-codec"],"value":{"kind":"text","name":"codec","default":"utf-8"},"en":"Sets encoding used (codec) from the target's output"},
+  {"names":["-shell-type"],"value":{"kind":"enum","default":"cmd","choices":[{"v":"cmd"},{"v":"powershell"}]},"en":"Choose a command processor for the semi-interactive shell"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"connection","en":"IP Address of the domain controller"},
+  {"names":["-target-ip"],"value":{"kind":"host","name":"ip address"},"group":"connection","en":"IP Address of the target machine"},
+  {"names":["-port"],"value":{"kind":"enum","optional":true,"default":"445","choices":[{"v":"139"},{"v":"445"}]},"group":"connection","en":"Destination port to connect to SMB Server"},
+  {"names":["-service-name"],"value":{"kind":"text","name":"service_name"},"group":"connection","en":"The name of theservice used to trigger the payload"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-keytab"],"value":{"kind":"file","name":"keytab"},"group":"authentication","en":"Read keys for SPN from keytab file"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

@@ -1,0 +1,57 @@
+#!/bin/sh
+# Puts nosh in a home, and prints the line that loads it:
+#   scripts/install [--real] [--config FILE] [--no-window] FOLDER
+#
+#   FOLDER/.local/share/nosh/bin/nosh   the binary
+#   .../bin/nosh-window                 the window of `nosh config`; not in a
+#                                       container, where there is no screen
+#   FOLDER/.local/share/nosh/zsh/       the plugin
+#   FOLDER/.local/bin/nosh              a link to the binary
+#   FOLDER/.config/nosh/config.toml     FILE, only if there is none
+#
+# It touches nothing else there, and can be run again to put a newer one. The
+# home of whoever runs this is refused without --real. scripts/uninstall takes
+# all of it away.
+set -e
+real= config= window=1
+[ -e /.dockerenv ] || [ -e /run/.containerenv ] && window=
+while :; do
+  case $1 in
+    --real) real=1 ;;
+    --config) config=$2; shift ;;
+    --no-window) window= ;;
+    *) break ;;
+  esac
+  shift
+done
+repo=$(dirname "$(dirname "$(readlink -f "$0")")")
+. "$repo/scripts/home"
+[ -z "$config" ] || [ -r "$config" ] || { echo "scripts/install: no $config" >&2; exit 2; }
+
+bin=${NOSH_INSTALL_BIN:-$repo/target/x86_64-unknown-linux-gnu/release/nosh}
+[ -x "$bin" ] || (cd "$repo" && scripts/cargo build -q --release)
+
+mkdir -p "$to/bin" "$to/zsh/lib" "$home/.local/bin"
+# Into place in one step: a shell or a daemon may be using the old one.
+put() {
+  cp "$1" "$2.new"
+  mv -f "$2.new" "$2"
+}
+put "$bin" "$to/bin/nosh"
+if [ -n "$window" ] && [ -x "$(dirname "$bin")/nosh-window" ]; then
+  put "$(dirname "$bin")/nosh-window" "$to/bin/nosh-window"
+fi
+for file in "$to"/zsh/lib/*.zsh; do
+  [ -e "$repo/zsh/lib/${file##*/}" ] || rm -f "$file" "$file.zwc"
+done
+for file in nosh.plugin.zsh $(cd "$repo/zsh" && echo lib/*.zsh); do
+  put "$repo/zsh/$file" "$to/zsh/$file"
+  zsh -fc 'zcompile -R -- "$1"' zcompile "$to/zsh/$file" 2>/dev/null || true
+done
+ln -sfn ../share/nosh/bin/nosh "$home/.local/bin/nosh"
+if [ -n "$config" ] && [ ! -e "$home/.config/nosh/config.toml" ]; then
+  mkdir -p "$home/.config/nosh"
+  put "$config" "$home/.config/nosh/config.toml"
+fi
+
+echo "$line"

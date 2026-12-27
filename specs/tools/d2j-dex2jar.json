@@ -1,0 +1,35 @@
+{
+"schema":1,
+"name":"d2j-dex2jar",
+"aliases":["dex2jar","d2j-dex2jar.sh"],
+"category":"mobile",
+"tags":["android","dex","jar"],
+"en":"Convert DEX or APK to JAR",
+"es":"Convierte DEX o APK a JAR",
+"home":"https://github.com/pxb1988/dex2jar",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["--skip-exceptions"],"en":"Skip exceptions","es":"Se salta las excepciones"},
+  {"names":["-d","--debug-info"],"en":"Translate debug info","es":"Traduce la información de depuración"},
+  {"names":["-e","--exception-file"],"value":{"kind":"outfile","name":"file"},"en":"File with the detailed errors","es":"Archivo de errores detallados"},
+  {"names":["-f","--force"],"en":"Overwrite the output","es":"Sobrescribe la salida"},
+  {"names":["-h","--help"],"en":"Show the help","es":"Muestra la ayuda"},
+  {"names":["-n","--not-handle-exception"],"en":"Not handle any exceptions thrown by dex2jar","es":"No maneja las excepciones de dex2jar"},
+  {"names":["-nc","--no-code"],"en":"Leave out the code of the methods","es":"Sin el código de los métodos"},
+  {"names":["-o","--output"],"value":{"kind":"outfile","name":"out-jar-file"},"en":"Output JAR","es":"Archivo JAR de salida"},
+  {"names":["-os","--optmize-synchronized"],"en":"Optimise synchronized","es":"Optimiza los synchronized"},
+  {"names":["-p","--print-ir"],"en":"Print the intermediate representation","es":"Imprime la representación intermedia"},
+  {"names":["-r","--reuse-reg"],"en":"Reuse registers in the .class file","es":"Reutiliza registros en el .class"},
+  {"names":["-s"],"en":"Same as -ts","es":"Lo mismo que -ts"},
+  {"names":["-ts","--topological-sort"],"en":"Sort blocks so the code reads better","es":"Ordena los bloques, para que se lea mejor"}
+],
+"args":[
+  {"name":"input","kind":"apk","repeat":true,"or":["file"],"en":"APK or DEX","es":"APK o DEX"}
+],
+"templates":[
+  {"id":"dex2jar-apk","tags":["android","apk","jar"],"es":"APK a JAR","en":"APK to JAR","cmd":"d2j-dex2jar -f -o {outfile=app.jar} {apk}"}
+],
+"source":{"version":"2.1~nightly-28","from":["help"],"package":"dex2jar","date":"2026-12-26","license":"Apache-2.0"},
+"status":"reviewed"
+}

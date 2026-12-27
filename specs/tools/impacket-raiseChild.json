@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"impacket-raiseChild",
+"aliases":["raiseChild.py"],
+"category":"ad",
+"en":"From child domain to forest",
+"es":"De dominio hijo a bosque",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-w"],"value":{"kind":"file","name":"pathname"},"en":"Writes the golden ticket in CCache format into the <pathname> file"},
+  {"names":["-target-exec"],"value":{"kind":"text","name":"target address"},"en":"Target host you want to PSEXEC against once the main attack finished"},
+  {"names":["-targetRID"],"value":{"kind":"text","name":"RID","default":"500"},"en":"Target user RID you want to dump credentials. Administrator (500) by default"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"Domain/username[:password]"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

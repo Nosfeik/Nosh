@@ -1,0 +1,28 @@
+{
+"schema":1,
+"name":"frida-apk",
+"aliases":[],
+"category":"mobile",
+"tags":["android","ios","frida","gadget","patching"],
+"en":"Inject the Frida Gadget into an APK",
+"es":"Mete el Frida Gadget en un APK",
+"home":"https://frida.re",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-O","--options-file"],"value":{"kind":"file","name":"FILE"},"en":"Text file containing additional command line options","es":"Archivo de texto con más opciones de línea de comandos"},
+  {"names":["--version"],"en":"Show the version","es":"Muestra la versión"},
+  {"names":["-o","--output"],"value":{"kind":"outfile","name":"OUTPUT"},"en":"Output path","es":"APK de salida"},
+  {"names":["-g","--gadget"],"value":{"kind":"file","name":"GADGET"},"en":"Inject the specified gadget library","es":"Biblioteca del gadget que se inyecta"},
+  {"names":["-c","--gadget-config"],"value":{"kind":"keyvalue","name":"GADGET_CONFIG"},"repeat":true,"en":"Set the given key=value gadget interaction config","es":"Configuración de interacción del gadget: clave=valor"}
+],
+"args":[
+  {"name":"apk","kind":"apk","en":"APK file","es":"APK que se modifica"}
+],
+"templates":[
+  {"id":"frida-apk-gadget","tags":["android","gadget","patching","noroot"],"es":"Mete el gadget en un APK, sin root","en":"Inject the gadget into an APK, no root","cmd":"frida-apk {apk} -g {file#gadget} -o {outfile=parcheada.apk}"}
+],
+"source":{"from":["source"],"date":"2026-12-26","license":"LGPL-2.1 WITH WxWindows-exception-3.1"},
+"status":"reviewed"
+}

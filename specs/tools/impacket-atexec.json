@@ -1,0 +1,31 @@
+{
+"schema":1,
+"name":"impacket-atexec",
+"aliases":["atexec.py"],
+"category":"ad",
+"en":"Run a command through the task scheduler",
+"es":"Corre un comando con el programador de tareas",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-session-id"],"value":{"kind":"int","name":"session_id"},"en":"An existed logon session to use (no output, no cmd.exe)"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-silentcommand"],"en":"Does not execute cmd.exe to run given command (no output)"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-codec"],"value":{"kind":"text","name":"codec","default":"utf-8"},"en":"Sets encoding used (codec) from the target's output"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication","en":"IP Address of the domain controller"},
+  {"names":["-keytab"],"value":{"kind":"file","name":"keytab"},"group":"authentication","en":"Read keys for SPN from keytab file"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName or address>"},
+  {"name":"command","kind":"command","optional":true,"repeat":true,"en":"Command to execute at the target"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

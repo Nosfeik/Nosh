@@ -1,0 +1,24 @@
+{
+"schema":1,
+"name":"impacket-mqtt_check",
+"aliases":["mqtt_check.py"],
+"category":"ad",
+"en":"Test MQTT credentials",
+"es":"Prueba credenciales MQTT",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-client-id"],"value":{"kind":"text","name":"client_id","default":"random"},"en":"Client ID used when authenticating"},
+  {"names":["-ssl"],"en":"Turn SSL on"},
+  {"names":["-port"],"value":{"kind":"port","name":"port","default":"1883"},"en":"Port to connect to","es":"Puerto"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"}
+],
+"args":[
+  {"name":"target","kind":"target","en":"[[domain/]username[:password]@]<targetName>"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

@@ -1,0 +1,33 @@
+{
+"schema":1,
+"name":"impacket-netview",
+"aliases":["netview.py"],
+"category":"ad",
+"en":"Who is logged on where",
+"es":"Quién tiene sesión en qué equipo",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-user"],"value":{"kind":"user","name":"user"},"en":"Filter output by this user"},
+  {"names":["-users"],"value":{"kind":"file","name":"users"},"en":"Input file with list of users to filter to output for"},
+  {"names":["-target"],"value":{"kind":"target","name":"target"},"en":"Target system to query info from. If not specified script will run in domain mode"},
+  {"names":["-targets"],"value":{"kind":"target","name":"targets"},"en":"Input file with targets system to query info from (one per line)"},
+  {"names":["-noloop"],"en":"Stop after the first probe"},
+  {"names":["-delay"],"value":{"kind":"duration","name":"delay","default":"10"},"en":"Seconds delay between starting each batch probe"},
+  {"names":["-max-connections"],"value":{"kind":"int","name":"max_connections","default":"1000"},"en":"Max amount of connections to keep opened"},
+  {"names":["-ts"],"en":"Adds timestamp to every logging output"},
+  {"names":["-debug"],"en":"Turn DEBUG output ON"},
+  {"names":["-hashes"],"value":{"kind":"nthash","name":"LMHASH:NTHASH"},"group":"authentication","en":"NTLM hashes, format is LMHASH:NTHASH"},
+  {"names":["-no-pass"],"group":"authentication","en":"Don't ask for password (useful for -k)"},
+  {"names":["-k"],"group":"authentication","en":"Use Kerberos authentication","es":"Autenticación con Kerberos"},
+  {"names":["-aesKey"],"value":{"kind":"aeskey","name":"hex key"},"group":"authentication","en":"AES key to use for Kerberos Authentication (128 or 256 bits)"},
+  {"names":["-dc-ip"],"value":{"kind":"dc","name":"ip address"},"group":"authentication","en":"IP Address of the domain controller"}
+],
+"args":[
+  {"name":"identity","kind":"text","en":"[domain/]username[:password]"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

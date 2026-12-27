@@ -1,0 +1,25 @@
+[package]
+name = "nosh"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nosh-complete.workspace = true
+nosh-config.workspace = true
+nosh-config-window.workspace = true
+nosh-config-wizard.workspace = true
+nosh-core.workspace = true
+nosh-daemon.workspace = true
+nosh-engage.workspace = true
+nosh-highlight.workspace = true
+nosh-line.workspace = true
+nosh-pick.workspace = true
+nosh-preview.workspace = true
+nosh-prompt.workspace = true
+nosh-spec.workspace = true

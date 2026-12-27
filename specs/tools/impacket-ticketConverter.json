@@ -1,0 +1,21 @@
+{
+"schema":1,
+"name":"impacket-ticketConverter",
+"aliases":["ticketConverter.py"],
+"category":"ad",
+"en":"Convert between kirbi and ccache",
+"es":"Convierte entre kirbi y ccache",
+"home":"https://github.com/fortra/impacket",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show this help message and exit","es":"Muestra esta ayuda y sale"},
+  {"names":["-b","--base64"],"en":"Decode input ticket from base64 with unwrap support"}
+],
+"args":[
+  {"name":"input_file","kind":"file","en":"File in kirbi (KRB-CRED) or ccache format"},
+  {"name":"output_file","kind":"outfile","en":"Output file"}
+],
+"source":{"version":"0.13.1","from":["parser"],"package":"python3-impacket","date":"2026-12-26","license":"Apache-1.1 (Impacket)"},
+"status":"generated"
+}

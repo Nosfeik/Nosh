@@ -1,0 +1,27 @@
+{
+"schema":1,
+"name":"nbtscan",
+"aliases":[],
+"category":"network",
+"en":"NetBIOS names of a network",
+"es":"Nombres NetBIOS de una red",
+"home":"https://github.com/resurrecting-open-source-projects/nbtscan",
+"syntax":"getopt",
+"complete":true,
+"flags":[
+  {"names":["-v"],"en":"Verbose output. Print all names received from each host"},
+  {"names":["-d"],"en":"Dump packets. Print whole packet contents"},
+  {"names":["-e"],"en":"Format output in /etc/hosts format"},
+  {"names":["-l"],"en":"Format output in lmhosts format. Cannot be used with -v, -s or -h options"},
+  {"names":["-t"],"value":{"kind":"duration","name":"timeout"},"en":"Wait timeout milliseconds for response. Default 1000"},
+  {"names":["-b"],"value":{"kind":"text","name":"bandwidth"},"en":"Output throttling. Slow down output so that it uses no more that bandwidth bps"},
+  {"names":["-r"],"en":"Use local port 137 for scans. Win95 boxes respond to this only. You need to be root to use this option on Unix"},
+  {"names":["-q"],"en":"Suppress banners and error messages"},
+  {"names":["-s"],"value":{"kind":"text","name":"separator"},"en":"Script-friendly output. Don't print column and record headers, separate fields with separator"},
+  {"names":["-h"],"en":"Print human-readable names for services. Can only be used with -v option"},
+  {"names":["-m"],"value":{"kind":"text","name":"retransmits"},"en":"Number of retransmits. Default 0"},
+  {"names":["-f"],"value":{"kind":"file","name":"filename"},"en":"Take IP addresses to scan from file filename"}
+],
+"source":{"version":"1.7.2","from":["help"],"package":"nbtscan","date":"2026-12-26","license":"GPL-2.0"},
+"status":"generated"
+}

@@ -1,0 +1,25 @@
+{
+"schema":1,
+"name":"paramspider",
+"aliases":[],
+"category":"recon",
+"tags":["params","archive","passive"],
+"en":"Parameters from archived URLs",
+"es":"Parámetros de URLs archivadas",
+"home":"https://github.com/devanshbatham/ParamSpider",
+"syntax":"argparse",
+"complete":true,
+"flags":[
+  {"names":["-h","--help"],"en":"Show the help","es":"Muestra la ayuda"},
+  {"names":["-d","--domain"],"value":{"kind":"domain","name":"domain"},"en":"Domain","es":"Dominio"},
+  {"names":["-l","--list"],"value":{"kind":"targetlist","name":"list"},"en":"File with domains","es":"Archivo de dominios"},
+  {"names":["-s","--stream"],"en":"Stream URLs on the terminal","es":"Muestra las URL en la terminal"},
+  {"names":["--proxy"],"value":{"kind":"proxy","name":"proxy"},"en":"Proxy","es":"Proxy"},
+  {"names":["-p","--placeholder"],"value":{"kind":"text","name":"placeholder","default":"FUZZ"},"en":"Text left in place of the values","es":"Texto que queda en lugar del valor"}
+],
+"templates":[
+  {"id":"paramspider-dominio","tags":["recon","params","archive"],"es":"URL con parámetros de un dominio","en":"URLs with parameters of a domain","cmd":"paramspider -d {domain}"}
+],
+"source":{"version":"1.0.1","from":["parser"],"package":"paramspider","date":"2026-12-26","license":"MIT"},
+"status":"reviewed"
+}
