@@ -47,7 +47,17 @@ pub struct Fonts {
     scale: ScaleContext,
     shape: ShapeContext,
     made: HashMap<Key, Option<Rc<Mask>>>,
+    /// The texts of the last frames, which are nearly always the same.
+    shaped: HashMap<(Voice, u32), HashMap<String, Rc<Shaped>>>,
+    /// The drawings of the terminal, in the box they were asked for.
+    fitted: HashMap<(char, u32, i32, i32), Option<Rc<Mask>>>,
 }
+
+/// The glyphs of a text and where each one goes, and how wide it all is.
+pub type Shaped = (Vec<(u16, f32)>, f32);
+
+/// How many texts are remembered: what one writes would never end.
+const TEXTS: usize = 600;
 
 /// Cells of the terminal, in pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -130,12 +140,16 @@ impl Fonts {
             scale: ScaleContext::new(),
             shape: ShapeContext::new(),
             made: HashMap::new(),
+            shaped: HashMap::new(),
+            fitted: HashMap::new(),
         })
     }
 
     /// Forgets the glyphs already drawn: the scale is another.
     pub fn clear(&mut self) {
         self.made.clear();
+        self.shaped.clear();
+        self.fitted.clear();
     }
 
     /// Ascent and descent, in pixels.
@@ -153,8 +167,22 @@ impl Fonts {
         if tall > 0.0 { tall / 2.0 } else { px * 0.35 }
     }
 
-    /// The glyphs of a text and where each one goes, and how wide it all is.
-    pub fn shape(&mut self, voice: Voice, px: f32, text: &str) -> (Vec<(u16, f32)>, f32) {
+    pub fn shape(&mut self, voice: Voice, px: f32, text: &str) -> Rc<Shaped> {
+        let size = (px * 64.0) as u32;
+        let known = self.shaped.entry((voice, size)).or_default();
+        if let Some(shaped) = known.get(text) {
+            return shaped.clone();
+        }
+        let shaped = Rc::new(self.shape_new(voice, px, text));
+        let known = self.shaped.entry((voice, size)).or_default();
+        if known.len() > TEXTS {
+            known.clear();
+        }
+        known.insert(text.to_owned(), shaped.clone());
+        shaped
+    }
+
+    fn shape_new(&mut self, voice: Voice, px: f32, text: &str) -> Shaped {
         let Some(face) = self.faces[&voice].first() else {
             return (Vec::new(), 0.0);
         };
@@ -249,6 +277,19 @@ impl Fonts {
     /// as a terminal puts it. What comes back is placed from the corner of
     /// the box.
     pub fn picture(&mut self, c: char, size: f32, width: i32, height: i32) -> Option<Rc<Mask>> {
+        let key = (c, (size * 64.0) as u32, width, height);
+        if let Some(mask) = self.fitted.get(&key) {
+            return mask.clone();
+        }
+        let mask = match filling(c, width, height) {
+            Some(mask) => Some(Rc::new(mask)),
+            None => self.fit(c, size, width, height),
+        };
+        self.fitted.insert(key, mask.clone());
+        mask
+    }
+
+    fn fit(&mut self, c: char, size: f32, width: i32, height: i32) -> Option<Rc<Mask>> {
         let (at, id) = self.faces[&Voice::Mono]
             .iter()
             .enumerate()
@@ -276,6 +317,46 @@ impl Fonts {
             .iter()
             .any(|face| face.font.charmap().map(c) != 0)
     }
+}
+
+/// The ends of a background, which terminals draw themselves: they fill the
+/// cell from side to side, and a font leaves a line between them.
+fn filling(c: char, width: i32, height: i32) -> Option<Mask> {
+    let inside: fn(f32, f32) -> bool = match c {
+        '\u{e0b0}' => |x, y| x <= 1.0 - (2.0 * y - 1.0).abs(),
+        '\u{e0b2}' => |x, y| 1.0 - x <= 1.0 - (2.0 * y - 1.0).abs(),
+        '\u{e0b4}' => |x, y| x.hypot(2.0 * y - 1.0) <= 1.0,
+        '\u{e0b6}' => |x, y| (1.0 - x).hypot(2.0 * y - 1.0) <= 1.0,
+        '\u{e0bc}' => |x, y| x + y <= 1.0,
+        '\u{e0ba}' => |x, y| x + y >= 1.0,
+        _ => return None,
+    };
+    let data = (0..height)
+        .flat_map(|row| (0..width).map(move |column| (row, column)))
+        .map(|(row, column)| {
+            // Sixteen looks at each pixel.
+            let there = (0..16)
+                .filter(|n| {
+                    let dx = (column as f32 + ((n % 4) as f32 + 0.5) / 4.0) / width as f32;
+                    let dy = (row as f32 + ((n / 4) as f32 + 0.5) / 4.0) / height as f32;
+                    inside(dx, dy)
+                })
+                .count();
+            (there * 255 / 16) as u8
+        })
+        .collect();
+    Some(Mask {
+        left: 0,
+        top: 0,
+        width: width as u32,
+        height: height as u32,
+        data,
+    })
+}
+
+/// Whether a drawing fills its cell and no more, whatever comes after it.
+pub fn fills(c: char) -> bool {
+    matches!(c, '\u{e0b0}'..='\u{e0bf}')
 }
 
 /// The font files of the system.

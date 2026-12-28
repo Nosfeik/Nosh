@@ -2,7 +2,7 @@
 //!
 //! It draws its own border, corners and shadow, and moves and resizes itself
 //! by its edges, as GNOME wants of every window. It wakes up only when
-//! something happens.
+//! something happens or is on its way.
 
 use crate::app::{App, Cursor, Mods, Reply};
 use crate::keymap;
@@ -12,6 +12,7 @@ use crate::watch::Watch;
 use crate::{poll, shadow};
 use memmap2::{MmapMut, MmapOptions};
 use std::fs::File;
+use std::io::Read;
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 use std::time::{Duration, Instant};
 use wayland_client::backend::ObjectId;
@@ -20,7 +21,10 @@ use wayland_client::protocol::{
     wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_pointer, wl_region, wl_registry,
     wl_seat, wl_shm, wl_shm_pool, wl_surface,
 };
-use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum, delegate_noop};
+use wayland_client::protocol::{wl_data_device, wl_data_device_manager, wl_data_offer};
+use wayland_client::{
+    Connection, Dispatch, Proxy, QueueHandle, WEnum, delegate_noop, event_created_child,
+};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{self, Shape},
     wp_cursor_shape_manager_v1,
@@ -64,6 +68,7 @@ struct Optional {
     cursors: Option<wp_cursor_shape_manager_v1::WpCursorShapeManagerV1>,
     decoration: Option<zxdg_decoration_manager_v1::ZxdgDecorationManagerV1>,
     activation: Option<xdg_activation_v1::XdgActivationV1>,
+    data: Option<wl_data_device_manager::WlDataDeviceManager>,
 }
 
 struct Window {
@@ -114,8 +119,26 @@ struct Window {
     /// Every how much a key that is held says it again, and after how much.
     rate: (Duration, Duration),
     repeat: Option<(u32, Instant)>,
+
+    data: Option<wl_data_device::WlDataDevice>,
+    /// What the clipboard has, and as what it gives it when it is text; and
+    /// the one that is being told about.
+    clipboard: Option<wl_data_offer::WlDataOffer>,
+    offers: Vec<(ObjectId, String)>,
+    /// What is being pasted, as it comes.
+    pasting: Option<(File, Vec<u8>)>,
     done: bool,
 }
+
+/// How text is called, the best one first.
+const TEXT: [&str; 4] = [
+    "text/plain;charset=utf-8",
+    "UTF8_STRING",
+    "text/plain",
+    "STRING",
+];
+/// More than this is not for a field.
+const PASTE: usize = 4096;
 
 pub fn connect() -> Result<Connection, String> {
     Connection::connect_to_env().map_err(|e| e.to_string())
@@ -130,7 +153,11 @@ pub fn run(connection: &Connection, app: App, ready: impl FnOnce()) -> Result<()
     let mut window = Window::new(app, &globals, &qh).map_err(|e| text(&e))?;
     let mut watch = Watch::new(window.app.watched());
     let mut ready = Some(ready);
+    let start = Instant::now();
     while !window.done {
+        // What happens now happens at this time, and what moves is where it is
+        // by then.
+        window.app.tick(start.elapsed().as_secs_f64());
         queue.dispatch_pending(&mut window).map_err(|e| text(&e))?;
         window.paint();
         if window.shown
@@ -146,13 +173,28 @@ pub fn run(connection: &Connection, app: App, ready: impl FnOnce()) -> Result<()
         };
         connection.flush().map_err(|e| text(&e))?;
         let now = Instant::now();
-        let wait = window.repeat.map(|r| r.1.saturating_duration_since(now));
-        let fds = [guard.connection_fd().as_raw_fd(), watch.fd().unwrap_or(-1)];
-        let [compositor, files] = poll::poll(fds, wait);
+        let key = window.repeat.map(|r| r.1.saturating_duration_since(now));
+        // While something moves, the compositor says when the next frame is.
+        let late = window.app.wake().filter(|_| !window.waiting);
+        let late = late.map(|at| {
+            let left = at - start.elapsed().as_secs_f64();
+            Duration::from_secs_f64(left.max(0.0))
+        });
+        let wait = [key, late].into_iter().flatten().min();
+        let pasting = window.pasting.as_ref().map_or(-1, |p| p.0.as_raw_fd());
+        let fds = [
+            guard.connection_fd().as_raw_fd(),
+            watch.fd().unwrap_or(-1),
+            pasting,
+        ];
+        let [compositor, files, pasted] = poll::poll(fds, wait);
         if compositor {
             guard.read().map_err(|e| text(&e))?;
         } else {
             drop(guard);
+        }
+        if pasted {
+            window.pasted();
         }
         if files && watch.changed() {
             window.app.reload();
@@ -183,6 +225,7 @@ impl Window {
             cursors: globals.bind(qh, 1..=1, ()).ok(),
             decoration: globals.bind(qh, 1..=1, ()).ok(),
             activation: globals.bind(qh, 1..=1, ()).ok(),
+            data: globals.bind(qh, 1..=3, ()).ok(),
         };
         let surface = compositor.create_surface(qh, ());
         let xdg = shell.get_xdg_surface(&surface, qh, ());
@@ -241,6 +284,10 @@ impl Window {
             mods: Mods::default(),
             rate: (Duration::from_millis(40), Duration::from_millis(400)),
             repeat: None,
+            data: None,
+            clipboard: None,
+            offers: Vec::new(),
+            pasting: None,
             done: false,
         })
     }
@@ -529,6 +576,8 @@ impl Window {
             _ => match self.app.cursor() {
                 Cursor::Arrow => Shape::Default,
                 Cursor::Hand => Shape::Pointer,
+                Cursor::Grab => Shape::Grab,
+                Cursor::Text => Shape::Text,
                 Cursor::Grabbing => Shape::Grabbing,
             },
         };
@@ -549,8 +598,51 @@ impl Window {
             return;
         };
         let ask = self.app.key(key, self.mods);
+        if ask == Reply::Paste {
+            self.paste();
+        }
         self.done(ask);
         self.pointer_shape();
+    }
+
+    /// Asks for what the clipboard has. It comes through a pipe, and nobody
+    /// waits for it here.
+    fn paste(&mut self) {
+        let Some(offer) = &self.clipboard else { return };
+        let has = |kind: &str| {
+            let mut mine = self.offers.iter().filter(|o| o.0 == offer.id());
+            mine.any(|o| o.1 == kind)
+        };
+        let Some(kind) = TEXT.into_iter().find(|kind| has(kind)) else {
+            return;
+        };
+        let mut ends = [-1; 2];
+        // SAFETY: room for the two ends that it gives.
+        if unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC | libc::O_NONBLOCK) } != 0 {
+            return;
+        }
+        // SAFETY: they were just opened, and nobody else has them.
+        let [read, write] = ends.map(|fd| unsafe { OwnedFd::from_raw_fd(fd) });
+        offer.receive(kind.to_owned(), write.as_fd());
+        self.pasting = Some((File::from(read), Vec::new()));
+    }
+
+    /// Some of what is being pasted is here.
+    fn pasted(&mut self) {
+        let Some((from, text)) = &mut self.pasting else {
+            return;
+        };
+        let mut some = [0; PASTE];
+        match from.read(&mut some) {
+            Ok(count) if count > 0 && text.len() < PASTE => text.extend(&some[..count]),
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+            // All of it, or more than anybody would write.
+            _ => {
+                let text = String::from_utf8_lossy(text).into_owned();
+                self.pasting = None;
+                self.app.paste(&text);
+            }
+        }
     }
 
     /// A key that is still down says it again.
@@ -725,6 +817,8 @@ impl Dispatch<wl_seat::WlSeat, ()> for Window {
         }
         if has.contains(wl_seat::Capability::Keyboard) && window.keyboard.is_none() {
             window.keyboard = Some(seat.get_keyboard(qh, ()));
+            let manager = window.optional.data.as_ref();
+            window.data = manager.map(|m| m.get_data_device(seat, qh, ()));
         }
     }
 }
@@ -877,6 +971,45 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for Window {
     }
 }
 
+impl Dispatch<wl_data_device::WlDataDevice, ()> for Window {
+    fn event(
+        window: &mut Self,
+        _: &wl_data_device::WlDataDevice,
+        event: wl_data_device::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_data_device::Event::Selection { id } = event {
+            let old = std::mem::replace(&mut window.clipboard, id);
+            if let Some(old) = old {
+                window.offers.retain(|o| o.0 != old.id());
+                old.destroy();
+            }
+        }
+    }
+
+    event_created_child!(Window, wl_data_device::WlDataDevice, [
+        wl_data_device::EVT_DATA_OFFER_OPCODE => (wl_data_offer::WlDataOffer, ()),
+    ]);
+}
+
+impl Dispatch<wl_data_offer::WlDataOffer, ()> for Window {
+    fn event(
+        window: &mut Self,
+        offer: &wl_data_offer::WlDataOffer,
+        event: wl_data_offer::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_data_offer::Event::Offer { mime_type } = event {
+            window.offers.push((offer.id(), mime_type));
+        }
+    }
+}
+
+delegate_noop!(Window: ignore wl_data_device_manager::WlDataDeviceManager);
 delegate_noop!(Window: ignore wl_compositor::WlCompositor);
 delegate_noop!(Window: ignore wl_region::WlRegion);
 delegate_noop!(Window: ignore wl_shm::WlShm);

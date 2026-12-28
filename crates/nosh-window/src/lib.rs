@@ -1,17 +1,20 @@
-//! The window of `nosh config`: the parts at the left, over the rest a terminal
-//! with the real prompt, and under it what the part has to choose, made from
-//! the description of the settings and of the pieces.
+//! The window of `nosh config`: a terminal with the real prompt, which is
+//! edited by hand, and under it what can be turned on and how it looks.
 //!
 //! - [`layout`] says where everything goes, and [`view`] draws it.
-//! - [`App`] is the window without a screen: pointer and keys in, a picture
-//!   out. The tests and the pictures use it as it is.
+//! - [`stage`] is the prompt in pieces, and [`anim`] what moves.
+//! - [`App`] is the window without a screen: pointer, keys and time in, a
+//!   picture out. The tests and the pictures use it as it is.
 //! - `wayland` and `x11` put it on a screen.
 //!
 //! No toolkit, and no library of the system: it is one static file, as the
 //! rest of nosh.
 
+pub mod anim;
 pub mod app;
+pub mod calm;
 pub mod canvas;
+pub mod controls;
 pub mod fonts;
 pub mod icons;
 mod keymap;
@@ -19,8 +22,9 @@ pub mod layout;
 pub mod look;
 mod poll;
 mod shadow;
+pub mod stage;
 pub mod still;
-mod terminal;
+pub mod terminal;
 mod view;
 mod watch;
 mod wayland;

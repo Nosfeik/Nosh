@@ -97,6 +97,9 @@ pub fn dressed(facts: &Facts, config: &Config) -> Facts {
     });
     for piece in config.prompt.wanted() {
         let what = kind(piece);
+        if let Some(said) = nosh_prompt::piece::told(&config.prompt, piece) {
+            facts.said.insert(piece, said);
+        }
         let Does::Find(find) = what.does else {
             continue;
         };
@@ -165,6 +168,21 @@ pub fn busy() -> Facts {
         folder: sample().folder,
         ..full()
     }
+}
+
+/// In a folder that each way of writing one leaves different.
+pub fn cuttable(mut facts: Facts) -> Facts {
+    let names = ["~", "htb", "web", "src"];
+    let part = |(at, name): (usize, &&str)| {
+        let inner = at > 0 && at + 1 < names.len();
+        nosh_prompt::facts::Part {
+            name: (*name).to_owned(),
+            short: inner.then(|| name.chars().take(1).collect()),
+            anchor: !inner,
+        }
+    };
+    facts.folder.parts = names.iter().enumerate().map(part).collect();
+    facts
 }
 
 /// Everything at once: what the pieces can say.

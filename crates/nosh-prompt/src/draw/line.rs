@@ -5,7 +5,7 @@ use super::blocks::{Block, Facing, LAST};
 use super::{GAP, Pen, Room, Spot};
 use crate::text::Text;
 use nosh_config::Token;
-use nosh_config::section::shape::{Rows, Sign};
+use nosh_config::section::shape::Rows;
 use nosh_config::section::{Piece, piece::Side};
 
 /// What goes before the command, and what goes at its right in each step.
@@ -24,7 +24,7 @@ pub(super) fn draw(pen: &Pen<'_>) -> (Text, Vec<Text>) {
                 left.space(1);
             }
             left.add(first(pen, left.width()));
-            if pen.shape.sign == Sign::Arrow {
+            if pen.signed() {
                 left.add(pen.arrow());
             } else if left.is_empty() {
                 left.space(2);
@@ -95,7 +95,7 @@ fn steps(pen: &Pen<'_>, mut blocks: Vec<Block>) -> Vec<Text> {
 
 /// The mark, over SSH who one is, the pieces of the left and `❯`.
 fn before(pen: &Pen<'_>) -> Text {
-    let sign = pen.shape.sign == Sign::Arrow;
+    let sign = pen.signed();
     let mut start = pen.left_frame(true);
     start.add(if sign { pen.lead() } else { pen.start() });
     let remote = pen.remote();

@@ -21,7 +21,7 @@ use super::{Around, Cost, Does, Group, Icon, Kind, Opt, Said, Takes, Tones};
 use nosh_config::Token;
 use std::path::PathBuf;
 
-pub const KIND: Kind = slot(["Texto", "Text"]);
+pub const KIND: Kind = slot(["Texto propio", "Your text"]);
 
 const OPTIONS: &[Opt] = &[
     Opt::new("value", ["Texto", "Text"], Takes::Text, ""),
@@ -41,7 +41,6 @@ pub(super) const fn slot(title: [&'static str; 2]) -> Kind {
         turn: 18,
         row: Some(18),
         options: OPTIONS,
-        sample: "red team",
         ..Kind::NEW
     }
 }

@@ -11,7 +11,10 @@ pub const KIND: Kind = Kind {
     group: Group::Tool,
     cost: CALM,
     does: Does::Find(find),
-    icon: Icon::new("\u{f252}").plain("◷", "time").needed(),
+    icon: Icon::new("\u{f252}")
+        .plain("◷", "")
+        .called(["tiempo", "time"])
+        .needed(),
     tones: Tones::new(Token::String),
     turn: 9,
     row: Some(9),

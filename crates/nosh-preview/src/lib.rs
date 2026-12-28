@@ -3,6 +3,8 @@
 //! - [`menu`]: what there is to choose, from its description.
 //! - [`Editor`]: the settings being changed, written at each change, with
 //!   undo.
+//! - [`Row`]: the prompt as it is edited by hand, and where each piece of it
+//!   is.
 //! - [`Preview`]: a piece of terminal with the real prompt and the real
 //!   colors of a line, in made-up situations. It asks nothing of the machine
 //!   nor of the daemon.
@@ -11,11 +13,13 @@ mod editor;
 pub mod menu;
 mod preview;
 mod scenes;
+mod stage;
 mod world;
 
 pub use editor::{Editor, Trouble};
 pub use menu::{Ask, What, in_ours};
 pub use preview::{Block, COLORS, Preview, clip};
+pub use stage::{Pair, Row, SAMPLE};
 
 use nosh_config::section::Piece;
 
@@ -31,6 +35,7 @@ use std::path::Path;
 pub fn canvas() -> nosh_prompt::Canvas {
     nosh_prompt::Canvas {
         logo: logo(),
+        sample: true,
         english: nosh_spec::Lang::chosen() != nosh_spec::Lang::Es,
         ..nosh_prompt::Canvas::default()
     }

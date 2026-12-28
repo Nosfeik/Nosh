@@ -7,7 +7,7 @@ use nosh_config::Token;
 
 pub const KIND: Kind = Kind {
     title: ["Helm", "Helm"],
-    group: Group::Tool,
+    group: Group::Cloud,
     cost: COST,
     does: Does::Find(find),
     icon: Icon::new("\u{f0833}")

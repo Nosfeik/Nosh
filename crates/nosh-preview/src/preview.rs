@@ -8,6 +8,7 @@ use nosh_config::section::piece::Lists;
 use nosh_config::section::shape::{Icons, Keep, Rows};
 use nosh_config::section::{Commands, Layout, Piece};
 use nosh_config::{Color, Config, Depth, Mode, Palette, Style, Theme, Token};
+use nosh_prompt::draw::Place;
 use nosh_prompt::{Canvas, Facts, draw};
 
 /// The rows of one prompt. What does not fit in the window is left out by
@@ -88,7 +89,17 @@ impl Preview {
 
     /// A prompt and what is being written in it.
     pub fn live(&self, facts: &Facts, command: &str) -> Block {
-        let facts = &scenes::dressed(facts, &self.config);
+        self.written(&scenes::dressed(facts, &self.config), command)
+            .0
+    }
+
+    /// The rows of a prompt, in which one and from which column the command is,
+    /// and where each piece is.
+    pub(crate) fn written(
+        &self,
+        facts: &Facts,
+        command: &str,
+    ) -> (Block, (usize, usize), Vec<Place>) {
         let drawn = draw(facts, &self.config, &self.theme, &self.canvas);
         let used = nosh_prompt::text::width(command);
         let mut line = drawn.left.ansi(&self.theme) + &self.line(command);
@@ -107,9 +118,10 @@ impl Preview {
         };
         let mut rows = Vec::new();
         rows.extend(drawn.above.iter().flat_map(ansi));
+        let place = (rows.len(), drawn.at());
         rows.push(line);
         rows.extend(drawn.below.iter().flat_map(ansi));
-        rows
+        (rows, place, drawn.places(used, &self.canvas))
     }
 
     /// Two commands of every day, with the aliases of the tools and without.
@@ -412,6 +424,15 @@ impl Preview {
 
     /// What a piece says when it has everything to say.
     pub fn piece(&self, piece: Piece) -> String {
+        self.said(piece, scenes::full())
+    }
+
+    /// The same, for what one of its options does to be seen.
+    pub fn option(&self, piece: Piece) -> String {
+        self.said(piece, scenes::cuttable(scenes::full()))
+    }
+
+    fn said(&self, piece: Piece, facts: Facts) -> String {
         // All of them are at the right in this layout, and come alone.
         let mut alone = self.with(|c| {
             c.prompt.take(Layout::Side);
@@ -419,7 +440,11 @@ impl Preview {
             c.prompt.pieces = vec![piece];
         });
         alone.canvas.columns = 120;
-        let facts = scenes::dressed(&scenes::full(), &alone.config);
+        let mut facts = scenes::dressed(&facts, &alone.config);
+        if piece == Piece::Result {
+            // How long it took is of another one.
+            facts.took = None;
+        }
         let drawn = draw(&facts, &alone.config, &alone.theme, &alone.canvas);
         let whole = drawn.right.first();
         whole.map_or_else(String::new, |right| right.ansi(&self.theme))
@@ -448,7 +473,7 @@ pub fn clip(row: &str, columns: usize) -> String {
 }
 
 /// So many columns of a row, with the colors they have.
-fn cut(row: &str, from: usize, columns: usize) -> String {
+pub(crate) fn cut(row: &str, from: usize, columns: usize) -> String {
     let mut out = String::new();
     let mut at = 0;
     let mut chars = row.chars();
@@ -598,7 +623,7 @@ mod tests {
     fn each_piece_has_something_to_say() {
         let preview = preview(80);
         for (piece, said) in [
-            (Piece::Result, "× 1  4m 12s"),
+            (Piece::Result, "× 1"),
             (Piece::Machine, "hacking"),
             (Piece::Dir, "~/olmeca/scans"),
             (Piece::Git, "main !1"),

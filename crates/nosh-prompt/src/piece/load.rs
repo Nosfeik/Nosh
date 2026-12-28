@@ -9,7 +9,7 @@ pub const KIND: Kind = Kind {
     title: ["Carga", "Load"],
     group: Group::System,
     does: Does::Find(find),
-    icon: Icon::new("\u{f0e4}").plain("load", "load").needed(),
+    icon: Icon::new("\u{f0e4}").called(["carga", "load"]).needed(),
     tones: Tones::new(Token::Dim),
     turn: 6,
     row: Some(6),
@@ -24,6 +24,7 @@ pub const KIND: Kind = Kind {
         critical("120"),
     ],
     sample: "3.42",
+    sampled: State::Attention,
     ..Kind::NEW
 };
 
@@ -123,6 +124,8 @@ pub(super) mod tests {
         assert_eq!(look(calm, &[("minutes", "15")]), is("11.00", State::Wrong));
         assert_eq!(look(calm, &[("from", "5")]), is("0.52", State::Attention));
         assert_eq!(look("", &[]), None);
+        let sample = say(&around(Piece::Load, &[]), KIND.sample, 4);
+        assert_eq!(sample, Some(Said::new(KIND.sample).state(KIND.sampled)));
         assert!(processors() > 0);
     }
 }

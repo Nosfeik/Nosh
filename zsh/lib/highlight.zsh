@@ -8,6 +8,8 @@ typeset -gF _nosh_hl_since=0
 typeset -g _nosh_hl_text= _nosh_hl_painted=
 # An incremental search is on: see `_nosh_hl_search`.
 typeset -gi _nosh_hl_searching=0
+# It has to be turned on or off as soon as the line can be painted.
+typeset -gi _nosh_hl_late=0
 
 _nosh_hl_ask() {
   _nosh_hl_text=$BUFFER
@@ -25,6 +27,7 @@ _nosh_hl_redraw() {
   # Nobody there (it leaves when it is not used): this key calls for another,
   # and the line is asked for when it comes.
   (( _nosh_fd )) || _nosh_open
+  (( ! _nosh_hl_late )) || _nosh_hl_switch
   (( _nosh_hl_on && ! _nosh_hl_searching )) || return 0
   # Not the lines of `vared` or `select`.
   [[ $CONTEXT == (start|cont) ]] || return 0
@@ -73,6 +76,13 @@ _nosh_on_highlight() {
   (( $1 == _nosh_hl_last && _nosh_hl_on && ! _nosh_hl_searching )) || return 0
   if [[ $BUFFER != "$_nosh_hl_text" ]]; then
     [[ -n $BUFFER ]] && _nosh_hl_ask
+    return 0
+  fi
+  # The window changed its size, and who waited for the prompt has read this
+  # too. In a trap the line can be read and not painted: it is asked for again,
+  # and the answer comes when the trap is over.
+  if [[ ${(t)region_highlight} == *readonly* ]]; then
+    _nosh_hl_ask
     return 0
   fi
   # Very often the key changed no color (a plain word grows), and zsh has
@@ -185,6 +195,12 @@ _nosh_hl_lost() {
 # the daemon goes for good.
 _nosh_hl_switch() {
   emulate -L zsh
+  # In a trap the line can be read and not painted: with the next key, then.
+  _nosh_hl_late=0
+  if [[ ${(t)region_highlight} == *readonly* ]]; then
+    _nosh_hl_late=1
+    return 0
+  fi
   local -i want=0
   _nosh_hl_wanted && want=1
   if (( want && $+functions[_zsh_highlight] && ! $+functions[_nosh_hl_theirs] )); then

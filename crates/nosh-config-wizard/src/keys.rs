@@ -6,15 +6,12 @@ pub enum Key {
     Down,
     Left,
     Right,
-    /// Shift with an arrow: the piece goes with it.
-    Raise,
-    Lower,
     Space,
     Enter,
-    /// Escape, or the key that deletes.
-    Back,
-    /// Any other: the numbers and letters of the answers, and those of what the
-    /// bottom row says.
+    Escape,
+    /// The one that deletes.
+    Delete,
+    /// Any other, of any alphabet: what one writes.
     Letter(char),
     /// Ctrl+C or Ctrl+D.
     Quit,
@@ -31,41 +28,42 @@ pub fn read(bytes: &[u8]) -> Vec<Key> {
                     let end = tail.iter().position(|b| (0x40..=0x7e).contains(b));
                     let Some(end) = end else { return keys };
                     rest = &tail[end + 1..];
-                    sequence(&tail[..end], tail[end])
+                    sequence(tail[end])
                 }
                 // A key with Alt.
                 Some((_, tail)) if after.first() != Some(&0x1b) => {
                     rest = tail;
                     None
                 }
-                _ => Some(Key::Back),
+                _ => Some(Key::Escape),
             },
             b' ' => Some(Key::Space),
             b'\r' | b'\n' => Some(Key::Enter),
             0x03 | 0x04 => Some(Key::Quit),
-            0x08 | 0x7f => Some(Key::Back),
-            // Where Shift and an arrow never arrive.
-            b'K' => Some(Key::Raise),
-            b'J' => Some(Key::Lower),
-            letter @ 0x21..=0x7e => Some(Key::Letter(char::from(*letter))),
-            _ => None,
+            0x08 | 0x7f => Some(Key::Delete),
+            0..=0x1f => None,
+            _ => {
+                // The rest of the letter, if it takes more than a byte.
+                let long = match first {
+                    0xc0..=0xdf => 1,
+                    0xe0..=0xef => 2,
+                    0xf0..=0xf7 => 3,
+                    _ => 0,
+                };
+                let whole = &bytes[bytes.len() - after.len() - 1..];
+                let whole = whole.get(..=long).unwrap_or_default();
+                let letter = std::str::from_utf8(whole).ok();
+                rest = after.get(long..).unwrap_or_default();
+                letter.and_then(|l| l.chars().next()).map(Key::Letter)
+            }
         };
         keys.extend(key);
     }
     keys
 }
 
-fn sequence(numbers: &[u8], end: u8) -> Option<Key> {
-    // `1;2A`: the second number, less one, says the modifiers.
-    let mods = numbers
-        .split(|b| *b == b';')
-        .nth(1)
-        .and_then(|n| std::str::from_utf8(n).ok()?.split(':').next()?.parse().ok())
-        .map_or(0u8, |n: u8| n.saturating_sub(1));
-    let shift = mods & 1 != 0;
+fn sequence(end: u8) -> Option<Key> {
     Some(match end {
-        b'A' if shift => Key::Raise,
-        b'B' if shift => Key::Lower,
         b'A' => Key::Up,
         b'B' => Key::Down,
         b'C' => Key::Right,
@@ -82,15 +80,21 @@ mod tests {
     fn what_a_terminal_sends() {
         for (bytes, keys) in [
             (&b"\x1b[A\x1bOB"[..], vec![Key::Up, Key::Down]),
-            (b"\x1b[1;2A\x1b[1;2B", vec![Key::Raise, Key::Lower]),
+            // With Shift or Ctrl they do the same.
             (b"\x1b[1;5C\x1b[D", vec![Key::Right, Key::Left]),
             (b" 2\r", vec![Key::Space, Key::Letter('2'), Key::Enter]),
-            (b"\x1b", vec![Key::Back]),
-            (b"\x7fq", vec![Key::Back, Key::Letter('q')]),
-            (b"\x1b\x1b[A", vec![Key::Back, Key::Up]),
-            (b"\x1bx\x1b[200~\x1b[?62;4c", vec![]),
+            (b"\x1b", vec![Key::Escape]),
+            (b"\x7fq", vec![Key::Delete, Key::Letter('q')]),
+            (b"\x1b\x1b[A", vec![Key::Escape, Key::Up]),
+            (b"\x1bx\x1b[200~\x1b[?62;4c\t", vec![]),
             (b"\x03", vec![Key::Quit]),
             (b"\x1b[1;", vec![]),
+            (
+                "ñ❯|".as_bytes(),
+                vec![Key::Letter('ñ'), Key::Letter('❯'), Key::Letter('|')],
+            ),
+            (b"\xe2\x9d", vec![]),
+            (b"\xffa", vec![Key::Letter('a')]),
         ] {
             assert_eq!(read(bytes), keys, "{bytes:?}");
         }

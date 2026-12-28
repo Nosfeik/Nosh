@@ -9,7 +9,7 @@ use nosh_config::section::Piece;
 use nosh_config::section::piece::Side;
 
 pub const KIND: Kind = Kind {
-    title: ["Git", "Git"],
+    title: ["Rama de git", "Git branch"],
     group: Group::Git,
     does: Does::Draw(draw),
     icon: Icon::new("\u{f126}").plain("⎇", "").needed(),

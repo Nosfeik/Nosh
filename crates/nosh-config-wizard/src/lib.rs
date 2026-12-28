@@ -1,21 +1,27 @@
 //! The configurator in the terminal, for where there is no screen: a
 //! container, an SSH session.
 //!
-//! It asks what the description of the settings has, in its order, and each
-//! answer is a number and a drawing of the real prompt. What the terminal says
-//! by itself is not asked, nor what would change nothing. Nothing is written
+//! It is one screen: the real prompt, and under it what can be in it and how
+//! it looks. What the terminal says by itself is not asked. Nothing is written
 //! until the end, and the terminal is left as it was, however it ends.
 
+mod board;
 mod keys;
-mod steps;
+mod pen;
 mod tty;
 
+use board::{Board, Known, Next};
 use nosh_config::{Depth, Mode, Store};
 use nosh_preview::Editor;
 use nosh_prompt::Canvas;
 use std::time::Duration;
-use steps::{Known, Next, Steps};
 use tty::{Answers, Event, Tty};
+
+/// Whether there is a terminal here with room for it.
+pub fn fits() -> bool {
+    let size = Tty::open().map(|tty| tty.size());
+    size.is_some_and(|(columns, rows)| columns >= 40 && rows >= 12)
+}
 
 /// Whether the terminal this runs in is dark or light, as it says itself.
 /// `None` where there is no terminal, or it does not say.
@@ -26,9 +32,10 @@ pub fn background() -> Option<Mode> {
     Tty::open()?.background()
 }
 
-/// Asks its questions and writes the answers. `false` when it was left
-/// before the end, or there is no terminal to ask in.
-pub fn ask(editor: &mut Editor, store: &Store) -> bool {
+/// Shows it and writes what was chosen. `false` when it was left without
+/// saving, or there is no terminal. `new`: there are no settings yet, and it
+/// starts from the least a prompt says.
+pub fn ask(editor: &mut Editor, store: &Store, new: bool) -> bool {
     if std::env::var("TERM").is_ok_and(|t| t == "dumb") {
         return false;
     }
@@ -52,21 +59,21 @@ pub fn ask(editor: &mut Editor, store: &Store) -> bool {
         pictures: pictures(),
         ..nosh_preview::canvas()
     };
-    let mut steps = Steps::new(editor, store, known, mode, depth(), canvas);
+    let mut board = Board::new(editor, store, new, known, mode, depth(), canvas);
     loop {
         let (columns, rows) = tty.size();
-        tty.show(&steps.rows(columns, rows));
+        tty.show(&board.draw(columns, rows));
         match tty.event(None) {
             Event::Keys(bytes) => {
                 for key in keys::read(&bytes) {
-                    match steps.press(key) {
+                    match board.press(key) {
                         Next::Stay => {}
                         Next::Left => return false,
                         Next::Done => {
                             // First the terminal as it was: writing the file
                             // makes the shells draw their prompt again.
                             drop(tty);
-                            return steps.write(editor);
+                            return board.write(editor);
                         }
                     }
                 }
@@ -105,7 +112,10 @@ fn utf8() -> bool {
 
 fn depth() -> Depth {
     let var = |name: &str| std::env::var(name).unwrap_or_default();
-    let (term, color) = (var("TERM"), var("COLORTERM"));
+    let (term, color, said) = (var("TERM"), var("COLORTERM"), var("NOSH_COLORS"));
+    if !said.is_empty() {
+        return Depth::parse(&said);
+    }
     let has = |what: &str| term.contains(what);
     // As the plugin does: no xterm of today has so few as it says.
     let many = has("direct") || has("kitty") || term.starts_with("xterm");
@@ -113,6 +123,8 @@ fn depth() -> Depth {
         Depth::True
     } else if has("256") {
         Depth::Ansi256
+    } else if has("16color") {
+        Depth::Ansi16
     } else if term == "linux" {
         Depth::Ansi8
     } else {

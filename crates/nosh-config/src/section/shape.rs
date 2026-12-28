@@ -1,7 +1,8 @@
 //! How a prompt is drawn, whatever it says. A layout is a value of [`Shape`];
 //! a setting changes one of its fields.
 
-use super::{Reader, set, set_name};
+use super::typed::Typed;
+use super::{INVALID, Reader, set, set_name};
 use crate::describe::Choice;
 use toml_edit::Table;
 
@@ -53,6 +54,15 @@ pub enum Joint {
     Point,
     Round,
     Slant,
+    /// Any other text, as it was typed.
+    Typed(Typed),
+}
+
+impl Joint {
+    /// It is a sign over the background, and not a way to go into the next.
+    pub fn is_sign(self) -> bool {
+        matches!(self, Self::Dot | Self::Bar | Self::Slash | Self::Typed(_))
+    }
 }
 
 /// `ends = `: how a background starts and ends.
@@ -91,6 +101,8 @@ pub enum Gap {
 pub enum Sign {
     None,
     Arrow,
+    /// Any other text, as it was typed.
+    Typed(Typed),
 }
 
 /// `icons = `
@@ -167,7 +179,7 @@ pub const ICONS: &[(&str, Icons)] = &[
 pub const WORDS: &[(&str, bool)] = &[("few", false), ("many", true)];
 
 macro_rules! shape {
-    ($($(#[$doc:meta])* $field:ident: $type:ty = $names:ident;)*) => {
+    ($($(#[$doc:meta])* $field:ident: $type:ident = $names:ident $(or $typed:ident)?;)*) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub struct Shape {
             $($(#[$doc])* pub $field: $type,)*
@@ -185,13 +197,18 @@ macro_rules! shape {
 
             pub(super) fn read(keys: &mut Reader<'_>, last: &Self) -> Self {
                 Self {
-                    $($field: keys.get(stringify!($field), None, &last.$field, |value| {
-                        let text = value.as_str()?;
+                    $($field: keys.get_or_say(stringify!($field), None, &last.$field, |value| {
+                        let text = value.as_str().ok_or(INVALID)?;
                         // The layout's own.
                         if text == "auto" {
-                            return Some(None);
+                            return Ok(None);
                         }
-                        $names.iter().find(|n| n.0 == text).map(|n| Some(n.1))
+                        if let Some((_, named)) = $names.iter().find(|n| n.0 == text) {
+                            return Ok(Some(*named));
+                        }
+                        $(return Typed::new(text).map(|text| Some($type::$typed(text)));)?
+                        #[allow(unreachable_code)]
+                        Err(INVALID)
                     }),)*
                 }
             }
@@ -199,13 +216,14 @@ macro_rules! shape {
             pub(super) fn write(&self, before: &Self, root: &mut Table) {
                 $(match (self.$field, before.$field) {
                     (now, was) if now == was => {}
-                    (Some(now), was) => {
-                        // Written even if it was somebody else's before.
-                        if was != Some(now)
-                            && let Some((name, _)) = $names.iter().find(|n| n.1 == now)
-                        {
+                    // Written even if it was somebody else's before.
+                    (Some(now), _) => {
+                        if let Some((name, _)) = $names.iter().find(|n| n.1 == now) {
                             set(root, stringify!($field), *name);
                         }
+                        $(if let $type::$typed(text) = now {
+                            set(root, stringify!($field), text.as_str());
+                        })?
                     }
                     (None, _) => set(root, stringify!($field), "auto"),
                 })*
@@ -231,11 +249,11 @@ shape! {
     rows: Rows = ROWS;
     sides: Sides = SIDES;
     fill: Fill = FILL;
-    joint: Joint = JOINT;
+    joint: Joint = JOINT or Typed;
     ends: Ends = ENDS;
     frame: Frame = FRAME;
     gap: Gap = GAP;
-    sign: Sign = SIGN;
+    sign: Sign = SIGN or Typed;
     icons: Icons = ICONS;
     words: bool = WORDS;
 }

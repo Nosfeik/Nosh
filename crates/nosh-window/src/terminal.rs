@@ -1,23 +1,29 @@
-//! A terminal that is only looked at: rows with escape sequences in, a
-//! picture out, as kitty draws them.
+//! What a terminal writes: rows with escape sequences in, and their letters
+//! drawn as kitty draws them.
 
-use crate::canvas::{Canvas, Rect};
-use crate::fonts::{Cell, Fonts};
+use crate::canvas::Canvas;
+use crate::fonts::{Cell, Fonts, fills};
 use crate::look::{Tones, indexed};
 use nosh_config::{Color, Rgb};
-use tiny_skia::{Pixmap, PixmapMut};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Glyph {
-    c: char,
-    fg: Color,
-    bg: Color,
-    bold: bool,
-    underline: bool,
-    standout: bool,
+pub struct Glyph {
+    pub c: char,
+    pub fg: Color,
+    pub bg: Color,
+    pub bold: bool,
+    pub underline: bool,
+    pub standout: bool,
 }
 
-const BLANK: Glyph = Glyph {
+impl Glyph {
+    /// Nothing is seen in it.
+    pub fn blank(&self) -> bool {
+        self.c == ' ' && self.bg == Color::Default && !self.standout
+    }
+}
+
+pub const BLANK: Glyph = Glyph {
     c: ' ',
     fg: Color::Default,
     bg: Color::Default,
@@ -28,7 +34,7 @@ const BLANK: Glyph = Glyph {
 
 /// The characters of a row, with what the escape sequences before each one
 /// say.
-fn read(row: &str) -> Vec<Glyph> {
+pub fn read(row: &str) -> Vec<Glyph> {
     let mut out = Vec::new();
     let mut now = BLANK;
     let mut chars = row.chars();
@@ -82,112 +88,32 @@ fn style(codes: &[u8], now: &mut Glyph) {
     }
 }
 
-/// Cuts a row where the terminal would: at the column, whatever is there.
-fn wrap(row: Vec<Glyph>, columns: usize) -> Vec<Vec<Glyph>> {
-    if row.is_empty() {
-        return vec![row];
-    }
-    row.chunks(columns.max(1)).map(<[Glyph]>::to_vec).collect()
-}
-
-/// How a terminal is laid out in a box of so many pixels.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Grid {
-    pub cell: Cell,
-    pub columns: usize,
-    pub rows: usize,
-    left: i32,
-    top: i32,
-}
-
-impl Grid {
-    /// `air` is what is left around, in logical pixels.
-    pub fn new(cell: Cell, (width, height): (i32, i32), air: f32, scale: f32) -> Self {
-        let pad = (air * scale).round() as i32;
-        let columns = ((width - 2 * pad) / cell.width).max(1);
-        // The air between two rows does not count for the last one.
-        let rows = ((height - 2 * pad + cell.height / 8) / cell.height).max(1);
-        Self {
-            cell,
-            columns: columns as usize,
-            rows: rows as usize,
-            left: (width - columns * cell.width) / 2,
-            top: pad,
-        }
-    }
-}
-
-/// Draws blocks of rows one under another, with an empty row between them if
-/// there has to be. One that does not fit is not there: never half a prompt.
-#[allow(clippy::too_many_arguments)]
-pub fn picture(
-    fonts: &mut Fonts,
-    blocks: &[Vec<String>],
-    grid: &Grid,
-    (width, height): (i32, i32),
-    radius: f32,
-    apart: bool,
-    tones: &Tones,
-    text: Rgb,
-) -> Option<Pixmap> {
-    let mut rows: Vec<Vec<Glyph>> = Vec::new();
-    for block in blocks {
-        let mut more: Vec<Vec<Glyph>> = block
-            .iter()
-            .flat_map(|row| wrap(read(row), grid.columns))
-            .collect();
-        // The first one is there as far as it goes, if it is long.
-        if rows.is_empty() {
-            more.truncate(grid.rows);
-        }
-        if rows.len() + more.len() > grid.rows {
-            continue;
-        }
-        rows.extend(more);
-        if apart {
-            rows.push(Vec::new());
-        }
-    }
-    let mut map = Pixmap::new(width as u32, height as u32)?;
-    let mut canvas = Canvas {
-        map: PixmapMut::from_bytes(map.data_mut(), width as u32, height as u32)?,
-        scale: 1.0,
-        origin: (0, 0),
-    };
-    let whole = Rect::new(0.0, 0.0, width as f32, height as f32);
-    canvas.round(&whole, radius, tones.terminal);
-    for (n, row) in rows.iter().enumerate() {
-        let y = grid.top + n as i32 * grid.cell.height;
-        draw_row(&mut canvas, fonts, row, grid, y, tones, text);
-    }
-    Some(map)
-}
-
-fn draw_row(
+/// Draws some letters with their first cell at a place, in pixels.
+pub fn write(
     canvas: &mut Canvas<'_>,
     fonts: &mut Fonts,
     row: &[Glyph],
-    grid: &Grid,
-    y: i32,
+    cell: Cell,
+    (x, y): (i32, i32),
     tones: &Tones,
-    text: Rgb,
 ) {
-    let cell = grid.cell;
-    let at = |n: usize| grid.left + n as i32 * cell.width;
+    let at = |n: usize| x + n as i32 * cell.width;
     let color = |color: Color, own: Rgb| match color {
         Color::Default => own,
         Color::Index(index) => indexed(index, tones),
         Color::Rgb(rgb) => rgb,
     };
     let inks = |glyph: &Glyph| {
-        let (fg, bg) = (color(glyph.fg, text), color(glyph.bg, tones.terminal));
+        let (fg, bg) = (
+            color(glyph.fg, tones.letter),
+            color(glyph.bg, tones.terminal),
+        );
         if glyph.standout { (bg, fg) } else { (fg, bg) }
     };
     // Every background first: a drawing is wider than its cell.
     for (n, glyph) in row.iter().enumerate() {
-        let (_, bg) = inks(glyph);
-        if bg != tones.terminal {
-            canvas.block(at(n), y, cell.width, cell.height, bg);
+        if glyph.bg != Color::Default || glyph.standout {
+            canvas.block(at(n), y, cell.width, cell.height, inks(glyph).1);
         }
     }
     let thick = (cell.size / 13.0).round().max(1.0) as i32;
@@ -199,13 +125,9 @@ fn draw_row(
         }
         match glyph.c {
             ' ' => {}
-            // The two ends of a band, which terminals draw themselves.
-            '\u{e0b6}' | '\u{e0b4}' => {
-                half_round(canvas, (x, y), &cell, glyph.c == '\u{e0b6}', ink);
-            }
             c if private(c) => {
                 let next = row.get(n + 1).is_none_or(|next| next.c == ' ');
-                let (wide, air) = if next {
+                let (wide, air) = if next && !fills(c) {
                     (cell.width * 2 - 2, 1)
                 } else {
                     (cell.width, 0)
@@ -223,37 +145,9 @@ fn draw_row(
     }
 }
 
-fn private(c: char) -> bool {
+/// A drawing of the font, and not a letter.
+pub fn private(c: char) -> bool {
     matches!(c, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}')
-}
-
-/// Half an ellipse as tall as the cell, against one of its sides.
-fn half_round(canvas: &mut Canvas<'_>, (x, y): (i32, i32), cell: &Cell, left: bool, ink: Rgb) {
-    let (wide, tall) = (cell.width, cell.height);
-    let data = (0..tall)
-        .flat_map(|row| (0..wide).map(move |column| (row, column)))
-        .map(|(row, column)| {
-            // Sixteen looks at each pixel.
-            let inside = (0..16)
-                .filter(|n| {
-                    let dx = (column as f32 + ((n % 4) as f32 + 0.5) / 4.0) / wide as f32;
-                    let dy = (row as f32 + ((n / 4) as f32 + 0.5) / 4.0) / tall as f32;
-                    let dx = if left { 1.0 - dx } else { dx };
-                    let dy = dy * 2.0 - 1.0;
-                    dx * dx + dy * dy <= 1.0
-                })
-                .count();
-            (inside * 255 / 16) as u8
-        })
-        .collect();
-    let mask = crate::fonts::Mask {
-        left: 0,
-        top: 0,
-        width: wide as u32,
-        height: tall as u32,
-        data,
-    };
-    canvas.stamp(&mask, x, y, ink);
 }
 
 #[cfg(test)]
@@ -276,12 +170,5 @@ mod tests {
         assert!(row[5].standout);
         // Whatever comes, no harm.
         assert!(read("\x1b").is_empty() && read("\x1b[38;5").is_empty());
-    }
-
-    #[test]
-    fn a_long_row_is_cut_at_the_column() {
-        let cut = wrap(read(&"x".repeat(130)), 64);
-        assert_eq!(cut.iter().map(Vec::len).collect::<Vec<_>>(), [64, 64, 2]);
-        assert_eq!(wrap(Vec::new(), 64).len(), 1);
     }
 }

@@ -17,7 +17,7 @@ pub const KIND: Kind = Kind {
     word: ["en", "in"],
     with: &["pulumi"],
     vars: &["PULUMI_STACK", "PULUMI_HOME"],
-    sample: "olmeca/dev",
+    sample: "olmeca/web/dev",
     ..Kind::NEW
 };
 

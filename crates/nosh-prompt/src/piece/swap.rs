@@ -2,7 +2,7 @@
 
 use super::load::{critical, from};
 use super::ram::{SAYS, memory, say};
-use super::{Around, Does, Group, Icon, Kind, Said, Tones};
+use super::{Around, Does, Group, Icon, Kind, Said, State, Tones};
 use nosh_config::Token;
 
 pub const KIND: Kind = Kind {
@@ -14,7 +14,8 @@ pub const KIND: Kind = Kind {
     turn: 6,
     row: Some(6),
     options: &[SAYS, from("60"), critical("90")],
-    sample: "12%",
+    sample: "64%",
+    sampled: State::Attention,
     ..Kind::NEW
 };
 
@@ -36,6 +37,12 @@ mod tests {
             let taken = Taken { total: 1000, free };
             say(&around(Piece::Swap, &[]), taken).map(|s| s.state)
         };
+        let taken = Taken {
+            total: 100,
+            free: 36,
+        };
+        let sample = say(&around(Piece::Swap, &[]), taken);
+        assert_eq!(sample, Some(Said::new(KIND.sample).state(KIND.sampled)));
         assert_eq!(says(500), None);
         assert_eq!(says(300), Some(State::Attention));
         assert_eq!(says(50), Some(State::Wrong));

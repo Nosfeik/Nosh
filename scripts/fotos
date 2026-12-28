@@ -60,9 +60,8 @@ at 'Mientras escribes proxychains' 'proxychains4 nxc smb $TARGET'
 # The window.
 printf '%s\n' 'mark = "logo"' 'accent = "blue"' \
   'left = ["machine", "dir", "vpn", "git"]' 'right = ["result", "target"]' > "$new/config.toml"
-for part in pieces palette; do
-  "$made/photos" "$new/config-$part.png" "$new/config.toml" --part $part
-done
+"$made/photos" "$new/config-prompt.png" "$new/config.toml" leave
+"$made/photos" "$new/config-palette.png" "$new/config.toml" click:place:colors leave
 
 # `lsd` and `bat` as they come and with nosh, without saying whose files they are.
 mkdir -p "$new/own/.config/lsd" "$new/own/.config/nosh"
@@ -94,10 +93,10 @@ keep 11-secreto-oscuro.png secreto.png
 keep looks.png prompt-formas.png
 keep marcas.png prompt-marcas.png
 keep pentest.png prompt-pentest.png
-keep nerd-02-forma.png asistente-forma.png
-keep nerd-06-piezas.png asistente-piezas.png
-keep nerd-07-paleta.png asistente-paleta.png
-keep config-pieces.png config-piezas.png
+keep nuevo-1-en-reposo.png asistente-forma.png
+keep nuevo-4-division.png asistente-piezas.png
+keep nuevo-5-lleno.png asistente-paleta.png
+keep config-prompt.png config-piezas.png
 keep config-palette.png config-color.png
 keep antes-y-ahora-lista.png lsd.png
 keep antes-y-ahora-archivo.png bat.png

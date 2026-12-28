@@ -1,11 +1,14 @@
-//! `nosh config --tui` in a real shell: what it asks, what it writes, that it
-//! starts by itself the first time and only then, and the terminal as it was
-//! when it ends, however it ends.
+//! `nosh config --tui` in a real shell: what it shows, what it writes, that it
+//! or the window start by themselves the first time and only then, and the
+//! terminal as it was when it ends, however it ends.
 //!
 //! These press Enter only on nosh and on builtins.
 
 use crate::shell;
 use nosh_lab::{Home, Modes, Shell, signal};
+use std::io::Write;
+use std::os::unix::net::UnixListener;
+use std::process::Stdio;
 use std::time::Duration;
 
 const GHOST: &str = "\u{f165d}";
@@ -13,6 +16,8 @@ const BLUE: &str = "#60a5fa";
 
 const UP: &[u8] = b"\x1b[A";
 const DOWN: &[u8] = b"\x1b[B";
+const RIGHT: &[u8] = b"\x1b[C";
+const LEFT: &[u8] = b"\x1b[D";
 
 fn home() -> Home {
     let mut home = Home::empty().unwrap();
@@ -56,22 +61,33 @@ fn settings(home: &Home) -> Option<String> {
     std::fs::read_to_string(home.path().join(".config/nosh/config.toml")).ok()
 }
 
-/// Takes what there is until a question, by its title.
-fn until(shell: &mut Shell, title: &str) -> String {
+/// Goes down to a row, by its name.
+fn to(shell: &mut Shell, name: &str) -> String {
     let mut left = 30;
     loop {
         let text = shell.text();
-        if text.lines().nth(2).unwrap_or_default().trim() == title {
+        let here = |row: &str| row.starts_with(['▌', '|']) && row.contains(name);
+        if text.lines().any(here) {
             return text;
         }
-        assert!(left > 0, "{title} is not asked: {text}");
+        assert!(left > 0, "{name} is not there: {text}");
         left -= 1;
-        press(shell, b"\r");
+        press(shell, DOWN);
     }
 }
 
+/// What the first run writes before anything else.
+const LEAST: &str = "\
+sign = \"❯\"
+icons = \"none\"
+pieces = [\"dir\"]
+left = [\"dir\"]
+right = []
+mark = \"none\"
+";
+
 #[test]
-fn a_key_for_each_question_and_the_prompt_is_another() {
+fn what_is_turned_on_is_in_the_prompt() {
     let home = home();
     let Some(mut shell) = shell(&home) else {
         return;
@@ -84,60 +100,67 @@ fn a_key_for_each_question_and_the_prompt_is_another() {
     assert!(shell.screen().hide_cursor());
 
     // First, what the font has: this terminal does not say its name.
-    let text = until(&mut shell, "¿Cuál se ve bien?");
+    let text = shell.text();
     assert!(
-        text.contains("ASCII") && text.contains("10.10.11.42"),
+        text.contains("¿Cuál se ve bien?") && text.contains("ASCII"),
         "{text}"
     );
     press(&mut shell, b"1");
+    let text = shell.text();
+    assert!(text.lines().nth(1).unwrap().contains("~/olmeca/scans ❯ ls"));
     // It has said its background, so that is not asked.
-    let text = until(&mut shell, "Forma");
-    assert!(
-        text.contains("2  De lado") && text.contains("~/htb"),
-        "{text}"
-    );
-    press(&mut shell, DOWN);
-    press(&mut shell, DOWN);
-    press(&mut shell, UP);
+    assert!(!text.contains("Tema"), "{text}");
+    to(&mut shell, "IP de la VPN");
+    let text = press(&mut shell, b" ");
+    assert!(text.lines().nth(1).unwrap().ends_with("10.10.14.7"));
+    let text = press(&mut shell, LEFT);
+    let line = text.lines().nth(1).unwrap().to_owned();
+    assert!(line.contains("vpn 10.10.14.7 ❯ ls"), "{text}");
+    to(&mut shell, "Separador");
+    press(&mut shell, "λ".as_bytes());
+    to(&mut shell, "Renglones");
+    let text = press(&mut shell, RIGHT);
+    assert!(text.contains("~/olmeca/scans λ vpn 10.10.14.7"), "{text}");
     assert_eq!(settings(&home), None, "nothing is written yet");
-    press(&mut shell, b"3");
-    until(&mut shell, "Piezas");
-    press(&mut shell, b"2");
-    until(&mut shell, "Acento");
-    press(&mut shell, b"4");
-    until(&mut shell, "Pasado");
-    // Back, and forward again: what was chosen is still marked.
-    press(&mut shell, b"2");
-    press(&mut shell, b"\x1b");
-    press(&mut shell, b"\r");
-    let text = until(&mut shell, "Así queda");
-    assert!(text.contains("•"), "{text}");
     press(&mut shell, b"\r");
     closed(&mut shell);
     let want = "\
-accent = \"blue\"
-layout = \"above\"
-left = [\"machine\", \"dir\", \"vpn\", \"git\"]
-right = [\"result\", \"target\"]
-past = \"dot\"
+rows = \"above\"
+joint = \"λ\"
+sign = \"❯\"
+icons = \"none\"
+pieces = [\"dir\", \"vpn\"]
+left = [\"dir\", \"vpn\"]
+right = []
+mark = \"none\"
 ";
     assert_eq!(settings(&home).as_deref(), Some(want));
 
     // The screen of before, and the prompt that was chosen, without a word.
     let text = shell.text();
     assert!(text.contains("still here"), "{text}");
-    let band = shell.until(5, |s| {
-        s.rows().iter().rev().take(2).any(|r| r.contains(GHOST))
-    });
-    assert!(band, "{}", shell.text());
-    assert_eq!(shell.look(GHOST).unwrap().fg, BLUE);
+    let least = shell.until(5, |s| s.rows().iter().any(|r| r.trim() == "❯"));
+    assert!(least, "{}", shell.text());
+    assert!(!shell.text().contains(GHOST), "{}", shell.text());
+    assert_eq!(shell.look("❯").unwrap().fg, BLUE);
     assert_eq!(modes(&mut shell), before);
+    // After a failure, the sign says so.
+    shell.type_text("false");
+    shell.enter();
+    let red = shell.until(5, |s| s.look("❯").is_some_and(|l| l.fg != BLUE));
+    assert!(red, "{}", shell.text());
 }
 
 const FIRST: &str = "\
 source $NOSH_LAB_PLUGIN
 (( $+functions[_nosh_first] )) || source ${NOSH_LAB_PLUGIN:h}/lib/first.zsh
 ";
+
+fn asks(shell: &mut Shell) -> bool {
+    shell.until(10, |s| {
+        s.screen().alternate_screen() && s.text().contains("esc")
+    })
+}
 
 /// The first terminal without settings asks by itself; after it, whatever was
 /// done, none does.
@@ -149,17 +172,15 @@ fn the_first_terminal_asks_and_only_the_first() {
     let Some(mut one) = shell(&home) else {
         return;
     };
-    let open = one.until(10, |s| {
-        s.screen().alternate_screen() && s.text().contains("esc")
-    });
-    assert!(open, "{}", one.text());
+    assert!(asks(&mut one), "{}", one.text());
     // Another one that opens meanwhile does not ask too.
     let mut two = shell(&home).unwrap();
     two.settle();
     assert!(!two.screen().alternate_screen(), "{}", two.text());
-    press(&mut one, b"q");
+    press(&mut one, b"\x1b");
     closed(&mut one);
-    assert_eq!(settings(&home).as_deref(), Some(""));
+    // Who leaves keeps what was seen: the least.
+    assert_eq!(settings(&home).as_deref(), Some(LEAST));
     let said = crate::peek(&mut one, "echo here");
     assert_eq!(said, "here");
     let mut three = shell(&home).unwrap();
@@ -167,21 +188,198 @@ fn the_first_terminal_asks_and_only_the_first() {
     assert!(!three.screen().alternate_screen(), "{}", three.text());
 }
 
-/// Nobody is asked when there is nobody to ask, or somebody said no.
+/// Nobody is asked when there is nobody to ask, or somebody said no, or it may
+/// be a script who opened the terminal.
 #[test]
 fn it_does_not_ask_where_it_should_not() {
-    for (name, value) in [("NOSH_FIRST", "0"), ("TERM", "dumb")] {
+    for (name, value) in [
+        ("NOSH_FIRST", "0"),
+        ("TERM", "dumb"),
+        ("TMUX", "/tmp/tmux-1000/default,4242,0"),
+        ("STY", "4242.lab"),
+    ] {
         let mut home = home();
         home.set("NOSH_FIRST", "1");
         home.set(name, value);
         home.write(".zshrc", FIRST).unwrap();
+        let Some(desk) = Desk::new(&mut home) else {
+            return;
+        };
         let Some(mut shell) = shell(&home) else {
             return;
         };
         shell.settle();
         assert!(!shell.screen().alternate_screen(), "{name}={value}");
         assert_eq!(settings(&home), None, "{name}={value}");
+        assert_eq!(desk.called(&home), None, "{name}={value}");
     }
+}
+
+/// A screen of this home alone, which nobody sees: a socket where that of a
+/// compositor would be. And beside a copy of `nosh`, a stand-in for the window
+/// that only leaves word that it was called.
+struct Desk {
+    _screen: UnixListener,
+}
+
+impl Desk {
+    fn new(home: &mut Home) -> Option<Self> {
+        let desk = Self::without_window(home)?;
+        let does =
+            "echo \"called $*\" >> \"$HOME/window\"\nsleep 3\necho closed >> \"$HOME/window\"";
+        home.real(&["sleep"]).unwrap();
+        home.tool("nosh-window", does).unwrap();
+        Some(desk)
+    }
+
+    fn without_window(home: &mut Home) -> Option<Self> {
+        let bin = home.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::copy(nosh_lab::binary()?, bin.join("nosh")).unwrap();
+        home.set("NOSH_BIN", &bin.join("nosh").to_string_lossy());
+        home.set("WAYLAND_DISPLAY", "wayland-lab");
+        let screen = UnixListener::bind(home.path().join("run/wayland-lab")).unwrap();
+        Some(Self { _screen: screen })
+    }
+
+    #[allow(clippy::unused_self)]
+    fn called(&self, home: &Home) -> Option<String> {
+        std::fs::read_to_string(home.path().join("window")).ok()
+    }
+}
+
+/// The window opens once, and the prompt is there while it does.
+#[test]
+fn where_there_is_a_screen_the_window_opens() {
+    let mut home = home();
+    home.set("NOSH_FIRST", "1");
+    home.write(".zshrc", FIRST).unwrap();
+    let Some(desk) = Desk::new(&mut home) else {
+        return;
+    };
+    let Some(mut one) = shell(&home) else {
+        return;
+    };
+    // The window is still open: it takes three seconds to end.
+    let ready = one.until(2, |s| s.text().contains('❯'));
+    assert!(ready, "{}", one.text());
+    assert!(!one.screen().alternate_screen(), "{}", one.text());
+    assert_eq!(crate::peek(&mut one, "echo here"), "here");
+    assert_eq!(
+        desk.called(&home).as_deref(),
+        Some("called \n"),
+        "it is open"
+    );
+    // A Ctrl+C in the terminal is not for it.
+    press(&mut one, b"\x03");
+    assert_eq!(settings(&home).as_deref(), Some(LEAST));
+    let mut two = shell(&home).unwrap();
+    two.settle();
+    assert_eq!(crate::peek(&mut two, "echo there"), "there");
+    let closed = "called \nclosed\n";
+    let ended = two.until(6, |_| desk.called(&home).as_deref() == Some(closed));
+    assert!(ended, "once, to its end: {:?}", desk.called(&home));
+}
+
+/// Far away or in a container there may be a screen, of somebody else: the
+/// wizard asks. So it does where the window is not installed, and where nobody
+/// answers at the screen the variables say.
+#[test]
+fn where_the_screen_is_not_ours_the_wizard_asks() {
+    enum Where {
+        Far(&'static str),
+        Boxed,
+        NoWindow,
+        Nobody,
+    }
+    for place in [
+        Where::Far("SSH_CONNECTION"),
+        Where::Far("SSH_TTY"),
+        Where::Far("container"),
+        Where::Boxed,
+        Where::NoWindow,
+        Where::Nobody,
+    ] {
+        let mut home = home();
+        home.set("NOSH_FIRST", "1");
+        home.write(".zshrc", FIRST).unwrap();
+        let desk = match place {
+            Where::NoWindow => Desk::without_window(&mut home),
+            _ => Desk::new(&mut home),
+        };
+        let Some(desk) = desk else { return };
+        let what = match place {
+            Where::Far(name) => {
+                home.set(name, "10.10.14.7 50000 10.10.11.42 22");
+                name
+            }
+            // A real one says so in this file, here over a `/run` of its own.
+            Where::Boxed => {
+                let does = "mount -t tmpfs tmpfs /run && : > /run/.containerenv && exec \"$@\"";
+                home.inside = [
+                    "unshare",
+                    "--map-current-user",
+                    "--keep-caps",
+                    "--mount",
+                    "sh",
+                    "-c",
+                    does,
+                    "sh",
+                ]
+                .map(str::to_owned)
+                .to_vec();
+                "/run/.containerenv"
+            }
+            Where::NoWindow => "without nosh-window",
+            Where::Nobody => {
+                home.set("WAYLAND_DISPLAY", "nowhere");
+                "a screen of nobody"
+            }
+        };
+        let Some(mut shell) = shell(&home) else {
+            return;
+        };
+        assert!(asks(&mut shell), "{what}: {}", shell.text());
+        assert_eq!(desk.called(&home), None, "{what}");
+        shell.send(b"\x03");
+        closed(&mut shell);
+        assert_eq!(settings(&home).as_deref(), Some(LEAST), "{what}");
+    }
+}
+
+/// Without anybody before it, neither of them, and it is left for later.
+#[test]
+fn a_shell_of_a_script_opens_nothing() {
+    let mut home = home();
+    home.set("NOSH_FIRST", "1");
+    home.write(".zshrc", FIRST).unwrap();
+    let Some(desk) = Desk::new(&mut home) else {
+        return;
+    };
+    for args in [&["-c", "echo ran"][..], &["-i", "-c", "echo ran"]] {
+        let output = home.program("zsh").unwrap().args(args).output().unwrap();
+        assert!(String::from_utf8_lossy(&output.stdout).contains("ran"));
+    }
+    // With its lines written by another program, and no terminal.
+    let mut child = home
+        .program("zsh")
+        .unwrap()
+        .arg("-i")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"echo ran\nexit\n")
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(String::from_utf8_lossy(&output.stdout).contains("ran"));
+    assert_eq!(desk.called(&home), None);
+    assert_eq!(settings(&home), None);
 }
 
 #[test]
@@ -191,7 +389,7 @@ fn it_can_be_left_at_any_time() {
         return;
     };
     let before = modes(&mut shell);
-    // Ctrl+C in any step, Escape in the first one, and signals.
+    // Ctrl+C, Escape and signals, with something already chosen.
     enum Last {
         Key(&'static [u8]),
         Signal(i32),
@@ -207,12 +405,11 @@ fn it_can_be_left_at_any_time() {
         ("$NOSH_BIN config --tui", Last::Signal(INT)),
     ] {
         start(&mut shell, command);
+        press(&mut shell, b"1");
         press(&mut shell, DOWN);
+        press(&mut shell, b" ");
         let last = match last {
             Last::Key(key) => {
-                if key == b"\x03" {
-                    press(&mut shell, b"\r");
-                }
                 shell.send(key);
                 key[0].into()
             }
@@ -234,18 +431,25 @@ fn it_goes_with_the_size_of_the_terminal() {
         return;
     };
     start(&mut shell, "$NOSH_BIN config --tui");
+    press(&mut shell, b"1");
     for (rows, columns) in [(24, 80), (10, 40), (6, 20), (30, 160)] {
         shell.resize(rows, columns);
         shell.quiet(Duration::from_millis(100));
-        for _ in 0..3 {
-            press(&mut shell, DOWN);
+        for name in ["Hora", "Renglones"] {
+            let text = to(&mut shell, name);
+            assert!(
+                text.contains("esc") || columns < 40,
+                "{rows}x{columns}: {text}"
+            );
         }
-        let text = shell.text();
-        assert!(text.contains("▌ 4  "), "{rows}x{columns}: {text}");
-        for _ in 0..3 {
-            press(&mut shell, UP);
+        for _ in 0..20 {
+            shell.send(UP);
         }
-        assert!(shell.text().contains("▌ 1  "), "{rows}x{columns}");
+        shell.quiet(Duration::from_millis(100));
+        assert!(
+            to(&mut shell, "Carpeta").contains("[x]"),
+            "{rows}x{columns}"
+        );
     }
     shell.send(b"\x03");
     closed(&mut shell);
@@ -270,14 +474,17 @@ fn it_works_where_there_is_little() {
         // The console has no drawings, and that is not asked.
         assert_eq!(text.contains("¿Cuál"), term != "linux", "{term}: {text}");
         assert_eq!(text.contains(GHOST), term != "linux", "{term}: {text}");
-        for _ in 0..30 {
-            if !shell.screen().alternate_screen() {
-                break;
-            }
-            press(&mut shell, b"\r");
+        if term != "linux" {
+            press(&mut shell, b"4");
         }
+        let text = shell.text();
+        assert!(text.contains("[x] Carpeta"), "{term}: {text}");
+        let line = text.lines().nth(1).unwrap_or_default();
+        assert!(line.contains("~/olmeca/scans > ls"), "{term}: {text}");
+        assert_eq!(text.contains("Tema"), background.is_none(), "{term}");
+        press(&mut shell, b"\x1b");
         closed(&mut shell);
-        assert_eq!(settings(&home), None, "nothing was changed");
+        assert_eq!(settings(&home), None, "it was left");
     }
 }
 

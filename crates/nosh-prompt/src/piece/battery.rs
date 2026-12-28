@@ -29,12 +29,15 @@ pub const KIND: Kind = Kind {
         ),
         Opt::new("left", ["Tiempo", "Time left"], Takes::Flag, "false"),
     ],
-    sample: "64%",
+    sample: "100%",
     ..Kind::NEW
 };
 
 const fn icon(nerd: &'static str, nerd2: &'static str) -> Icon {
-    Icon::new(nerd).before(nerd2).plain("bat", "bat").needed()
+    Icon::new(nerd)
+        .before(nerd2)
+        .called(["pila", "bat"])
+        .needed()
 }
 
 const FULL: Icon = icon("\u{f0079}", "\u{f578}");
@@ -228,6 +231,7 @@ mod tests {
         };
         let is = |text: &str, state| Some((text.to_owned(), state));
         assert_eq!(says(64, Flow::Out, &[]), is("64%", State::Normal));
+        assert_eq!(says(100, Flow::Out, &[]), is(KIND.sample, KIND.sampled));
         assert_eq!(says(20, Flow::Out, &[]), is("20%", State::Attention));
         assert_eq!(says(7, Flow::Out, &[]), is("7%", State::Wrong));
         assert_eq!(says(80, Flow::Still, &[]), None);

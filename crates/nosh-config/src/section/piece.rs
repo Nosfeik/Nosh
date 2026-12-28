@@ -5,7 +5,7 @@
 //! `crates/nosh-prompt/src/piece/<name>.rs`. Adding one is that file, a line
 //! in [`pieces!`](crate::pieces) and a test.
 
-use super::Reader;
+use super::{INVALID, Reader};
 use crate::{Problem, Style};
 use std::collections::BTreeMap;
 use toml_edit::{Array, Item, Table, TableLike, Value, value};
@@ -365,8 +365,10 @@ pub(super) fn read(keys: &mut Reader<'_>, last: &Owns) -> Owns {
             }
             _ => {
                 let whole = format!("piece.{name}");
+                let color = key.starts_with(LIKE) || ["color", "attention", "wrong"].contains(&key);
+                let reason = if color { Style::INVALID } else { INVALID };
                 keys.problems
-                    .push(Problem::new(&whole, "valor inválido", item.span()));
+                    .push(Problem::new(&whole, reason, item.span()));
                 if let Some(good) = last.get(&piece).and_then(|own| own.get(key)) {
                     found.entry(piece).or_default().set(key, Some(good));
                 }
@@ -538,7 +540,7 @@ like.\"10.10.*\" = \"accent\"
             said,
             [
                 "2: piece.time.side: valor inválido",
-                "3: piece.time.color: valor inválido",
+                "3: piece.time.color: no es un color de la paleta ni uno como #ff8800",
                 "5: piece.clock: no hay una pieza así",
             ]
         );

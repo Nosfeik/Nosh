@@ -7,10 +7,9 @@ use crate::facts::Tunnel;
 use crate::text::Text;
 use nosh_config::Token;
 use nosh_config::section::Piece;
-use nosh_config::section::piece::Side;
 
 pub const KIND: Kind = Kind {
-    title: ["VPN", "VPN"],
+    title: ["IP de la VPN", "VPN address"],
     group: Group::Work,
     does: Does::Draw(draw),
     icon: Icon::new("\u{f0582}").before("\u{fa81}").plain("", "vpn"),
@@ -55,10 +54,10 @@ fn draw(pen: &Pen<'_>, room: Room) -> (State, Text) {
 
 /// Next to a path of the same blue, or in a line that has the address of the
 /// target too, only a drawing (or `vpn`, where there are none) says that this
-/// one is mine.
+/// one is mine. Where somebody has put it by hand it says the same in any
+/// side: a piece that is taken to another place does not change.
 fn beside_the_folder(pen: &Pen<'_>, room: Room) -> bool {
-    let put = pen.config.side(Piece::Vpn);
-    matches!(room.spot, Spot::Before(_)) || matches!(put, Some(Side::Left | Side::Before))
+    matches!(room.spot, Spot::Before(_)) || pen.config.side(Piece::Vpn).is_some()
 }
 
 #[cfg(test)]

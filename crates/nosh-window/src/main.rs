@@ -6,8 +6,8 @@
 
 use nosh_config::{File, Mode, Store};
 use nosh_preview::Editor;
-use nosh_window::App;
 use nosh_window::fonts::Fonts;
+use nosh_window::{App, calm};
 use std::io::Write;
 use std::process::ExitCode;
 
@@ -31,7 +31,10 @@ fn open() -> Result<(), String> {
     let file = File::open(&path).map_err(|p| format!("{}:{p}", path.display()))?;
     let store = Store::new(Some(path));
     let fonts = Fonts::new().ok_or("no fonts")?;
-    let app = App::new(Editor::new(file), store, system, fonts);
+    let mut editor = Editor::new(file);
+    editor.start_from(nosh_config::describe::minimal);
+    let mut app = App::new(editor, store, system, fonts);
+    app.animate(calm::still(), calm::ask_gnome());
     let ready = || {
         if args.iter().any(|a| a == "--ready") {
             let mut out = std::io::stdout();

@@ -33,6 +33,8 @@ atom_manager! {
         _NET_WM_STATE_MAXIMIZED_VERT,
         _MOTIF_WM_HINTS,
         UTF8_STRING,
+        CLIPBOARD,
+        NOSH_PASTE,
     }
 }
 
@@ -40,6 +42,8 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 const NOTCH: f32 = 60.0;
 const DOUBLE: Duration = Duration::from_millis(400);
+/// Between two frames of something that moves.
+const FRAME: Duration = Duration::from_millis(6);
 
 struct Window {
     app: App,
@@ -49,8 +53,8 @@ struct Window {
     gc: Gcontext,
     depth: u8,
     atoms: Atoms,
-    /// The arrow, the hand and the closed hand.
-    cursors: [u32; 3],
+    /// The arrow, the hand, the closed hand and the one of text.
+    cursors: [u32; 4],
     cursor: Option<Cursor>,
     scale: f32,
     size: (u16, u16),
@@ -67,7 +71,9 @@ pub fn run(app: App, ready: impl FnOnce()) -> Result<()> {
     let mut window = Window::new(app)?;
     let mut watch = Watch::new(window.app.watched());
     let mut ready = Some(ready);
+    let start = Instant::now();
     while !window.done {
+        window.app.tick(start.elapsed().as_secs_f64());
         while let Some(event) = window.connection.poll_for_event()? {
             window.event(&event)?;
         }
@@ -80,11 +86,20 @@ pub fn run(app: App, ready: impl FnOnce()) -> Result<()> {
                 ready();
             }
             // What arrived meanwhile is already in this side.
-            continue;
+            if !window.app.moving() {
+                continue;
+            }
         }
         window.connection.flush()?;
         let screen = window.connection.stream().as_raw_fd();
-        let [_, files] = poll::poll([screen, watch.fd().unwrap_or(-1)], None);
+        // Nobody says here when a frame is seen.
+        let wait = if window.app.moving() {
+            Some(FRAME)
+        } else {
+            let late = window.app.wake();
+            late.map(|at| Duration::from_secs_f64((at - start.elapsed().as_secs_f64()).max(0.0)))
+        };
+        let [_, files] = poll::poll([screen, watch.fd().unwrap_or(-1)], wait);
         if files && watch.changed() {
             window.app.reload();
         }
@@ -160,6 +175,7 @@ impl Window {
             handle.load_cursor(&connection, "left_ptr")?,
             handle.load_cursor(&connection, "hand2")?,
             handle.load_cursor(&connection, "fleur")?,
+            handle.load_cursor(&connection, "xterm")?,
         ];
         let letters = letters(&connection)?;
         connection.map_window(id)?;
@@ -255,8 +271,25 @@ impl Window {
                     alt: e.state.contains(KeyButMask::MOD1),
                 };
                 if let Some(key) = keymap::key(code, mods.shift, &self.letters) {
-                    self.done |= self.app.key(key, mods) == Reply::Close;
+                    let reply = self.app.key(key, mods);
+                    self.done |= reply == Reply::Close;
+                    if reply == Reply::Paste {
+                        // Whoever has it says so with an event.
+                        let atoms = &self.atoms;
+                        let (what, how) = (atoms.CLIPBOARD, atoms.UTF8_STRING);
+                        let place = atoms.NOSH_PASTE;
+                        self.connection
+                            .convert_selection(self.id, what, how, place, e.time)?;
+                    }
                 }
+            }
+            Event::SelectionNotify(e) if e.property == self.atoms.NOSH_PASTE => {
+                let (any, most) = (AtomEnum::ANY, 1024);
+                let cookie = self
+                    .connection
+                    .get_property(true, self.id, e.property, any, 0, most)?;
+                let text = cookie.reply()?.value;
+                self.app.paste(&String::from_utf8_lossy(&text));
             }
             Event::MappingNotify(_) => self.letters = letters(&self.connection)?,
             Event::ClientMessage(e) => {
@@ -310,7 +343,8 @@ impl Window {
             self.cursor = Some(cursor);
             let which = match cursor {
                 Cursor::Arrow => self.cursors[0],
-                Cursor::Hand => self.cursors[1],
+                Cursor::Hand | Cursor::Grab => self.cursors[1],
+                Cursor::Text => self.cursors[3],
                 Cursor::Grabbing => self.cursors[2],
             };
             let change = ChangeWindowAttributesAux::new().cursor(which);

@@ -1,5 +1,5 @@
-//! What there is to choose, said once: the window and the wizard are made from
-//! this list, and neither names a setting by itself.
+//! What there is to choose, said once: the window and the wizard offer what is
+//! in this list, by the names it has.
 //!
 //! Each [`Setting`] has its key in the file, the part of the menu it is found
 //! in, its name, its choices with theirs, and what is drawn so that each
@@ -9,8 +9,8 @@
 //! options and a sample.
 
 use crate::section::piece::Side;
-use crate::section::shape::{self, Reshape};
-use crate::section::{Config, Piece};
+use crate::section::shape::{self, Icons, Reshape, Sign};
+use crate::section::{Config, Layout, Mark, Piece, Typed};
 use crate::{Problem, Token, scheme};
 use std::collections::BTreeMap;
 use toml_edit::{Item, Table};
@@ -44,7 +44,7 @@ pub const PARTS: &[(Part, [&str; 2])] = &[
     (Part::Terminal, ["Terminal", "Terminal"]),
 ];
 
-/// The order the wizard goes through them: first what the terminal can draw,
+/// The order to go through them one by one: first what the terminal can draw,
 /// because every other choice is drawn with it.
 pub const ASKED: &[Part] = &[
     Part::Terminal,
@@ -118,7 +118,7 @@ pub fn settings() -> impl Iterator<Item = &'static Setting> {
 }
 
 /// The settings that put another program behind a command of yours. The wizard
-/// asks for all of them together, and none is on without having asked.
+/// turns all of them on together, and none is on by itself.
 pub fn aliases() -> impl Iterator<Item = &'static Setting> {
     settings().filter(|s| s.key.starts_with("alias-"))
 }
@@ -240,6 +240,36 @@ pub fn place(config: &mut Config, sides: Option<[Vec<Piece>; 4]>) {
     }
 }
 
+/// The settings that besides their names take any text of up to
+/// [`Typed::CELLS`](crate::section::Typed::CELLS) cells, and some worth
+/// offering.
+pub const TYPED: &[(&str, &[&str])] = &[
+    ("joint", &["❯", ">", "|", "/", "·", "•", "~", "::"]),
+    ("sign", &["❯", ">", "$", "#", "λ", "→", "»"]),
+];
+
+/// The least a prompt says: the folder and the sign, in a line and without
+/// anything behind. It is where who has no settings starts from; the ones of
+/// [`Config::default`] are for the files that say nothing.
+pub fn minimal(config: &mut Config) {
+    let prompt = &mut config.prompt;
+    prompt.take(Layout::Classic);
+    prompt.reshape = Reshape {
+        // Said as anybody would write it, and with the color of an error
+        // after one: there is no mark to have it.
+        sign: Typed::new("❯").ok().map(Sign::Typed),
+        // Nobody knows yet what the font has.
+        icons: Some(Icons::None),
+        ..Reshape::default()
+    };
+    prompt.mark = Mark::None;
+    prompt.own.clear();
+    place(
+        config,
+        Some([vec![Piece::Dir], Vec::new(), Vec::new(), Vec::new()]),
+    );
+}
+
 /// The keys that are a list or a free value, and the tables. A name that ends
 /// in a dot is the start of many.
 const FREE: &[&str] = &[
@@ -249,6 +279,9 @@ const FREE: &[&str] = &[
     "before",
     "beside",
     "slow",
+    "joint-color",
+    "sign-color",
+    "sign-root",
     "secrets",
     "hashes",
     "engagements",
@@ -538,8 +571,9 @@ fn settled(mut config: Config) -> Config {
 mod tests {
     use super::*;
     use crate::Accent;
-    use crate::section::Layout;
-    use crate::section::shape::{Fill, LAYOUT};
+    use crate::File;
+    use crate::section::shape::{Fill, Joint, LAYOUT};
+    use std::path::Path;
 
     fn setting(key: &str) -> &'static Setting {
         SETTINGS.iter().find(|s| s.key == key).unwrap()
@@ -641,6 +675,12 @@ mod tests {
             ("styles.ip", "accent"),
             ("palettes.noche.dark.accent", "#ff8800"),
             ("palette", "noche"),
+            ("joint", ">"),
+            ("joint-color", "#ff8800"),
+            ("sign", "λ"),
+            ("sign-color", "accent bold"),
+            ("sign-root", "!!"),
+            ("piece.dir.color", "#ff8800"),
         ] {
             config = set(&config, key, value).unwrap();
             assert_eq!(get(&config, key).as_deref(), Some(value), "{key}");
@@ -653,8 +693,74 @@ mod tests {
             ("piece.vpn.side", "up"),
             ("left", "dir,clock"),
             ("fill", "plaid"),
+            ("joint", "<<<<"),
+            ("joint", ""),
+            ("sign", "漢字"),
+            ("sign-root", "root"),
+            ("sign-color", "plaid"),
+            ("piece.dir.color", "ff8800"),
         ] {
             assert!(set(&config, key, value).is_err(), "{key} = {value}");
         }
+    }
+
+    #[test]
+    fn any_short_text_goes_between_two_pieces_and_before_the_command() {
+        for (key, offered) in TYPED {
+            let ask = setting(key);
+            for text in *offered {
+                let new = set(&Config::default(), key, text).unwrap();
+                assert_eq!(get(&new, key).as_deref(), Some(*text), "{key}");
+                assert_eq!(now(&new, ask), None, "it is none of its names");
+                assert_eq!(set(&new, key, "auto"), Ok(Config::default()));
+            }
+        }
+        // A name goes before a text that is the same.
+        let bar = set(&Config::default(), "joint", "bar").unwrap();
+        assert_eq!(bar.prompt.shape().joint, Joint::Bar);
+        let told = set(&bar, "joint", "=====").unwrap_err().to_string();
+        assert_eq!(
+            told,
+            "joint: no es un nombre, y como texto pasa de tres celdas"
+        );
+        let mut file = File::of(Path::new("/nowhere"), "joint = \"|\" # mine\n").unwrap();
+        assert_eq!(file.problems(), []);
+        file.choose(|c| *c = set(c, "joint", "slash").unwrap());
+        assert_eq!(file.text(), "joint = \"slash\" # mine\n");
+        file.choose(|c| *c = set(c, "joint", "::").unwrap());
+        assert_eq!(file.text(), "joint = \"::\" # mine\n");
+    }
+
+    #[test]
+    fn the_least_is_a_folder_and_a_sign() {
+        let mut file = File::of(Path::new("/nowhere"), "").unwrap();
+        file.choose(minimal);
+        let want = "\
+sign = \"❯\"
+icons = \"none\"
+pieces = [\"dir\"]
+left = [\"dir\"]
+right = []
+mark = \"none\"
+";
+        assert_eq!(file.text(), want);
+        let prompt = &file.config().prompt;
+        assert_eq!(prompt.wanted(), [Piece::Dir]);
+        // What is turned on after it goes with it, and nothing else does.
+        file.choose(|c| {
+            let sides = [
+                vec![Piece::Dir, Piece::Vpn],
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+            ];
+            place(c, Some(sides));
+        });
+        assert_eq!(file.config().prompt.wanted(), [Piece::Dir, Piece::Vpn]);
+        // Of whoever has settings, the rest is left as it was.
+        let mut other = Config::default();
+        other.look.accent = Accent::parse("blue").unwrap();
+        minimal(&mut other);
+        assert_eq!(get(&other, "accent").as_deref(), Some("blue"));
     }
 }

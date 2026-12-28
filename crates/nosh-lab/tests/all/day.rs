@@ -466,15 +466,21 @@ fn each_thing_once() {
     line(&mut one, "nosh config --tui");
     let open = |s: &Shell| s.screen().alternate_screen() && s.text().contains("enter");
     assert!(one.until(10, open), "{}", one.text());
-    // The font, the shape, and all the rest as it is.
+    // What the font has, and something behind the pieces.
     keys(&mut one, "1");
-    keys(&mut one, "3");
+    let there = |s: &Shell| {
+        let text = s.text();
+        text.lines()
+            .any(|l| l.starts_with('▌') && l.contains("Relleno"))
+    };
     for _ in 0..30 {
-        if !one.screen().alternate_screen() {
+        if there(&one) {
             break;
         }
-        keys(&mut one, "^M");
+        keys(&mut one, "\\e[B");
     }
+    keys(&mut one, "\\e[C");
+    keys(&mut one, "^M");
     assert!(
         two.until(5, |s| s.text().contains('\u{e0b6}')),
         "{:?}",

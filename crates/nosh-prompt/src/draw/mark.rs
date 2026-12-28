@@ -6,10 +6,11 @@ use crate::text::{Clock, Ink, Text};
 use nosh_config::Token;
 use nosh_config::section::shape::{Charset, Frame, Rows, Sign};
 use nosh_config::section::{Mark, Past, Piece, piece::Side};
+use std::borrow::Cow;
 
 impl Pen<'_> {
     fn wrong(&self) -> bool {
-        self.facts.failed.is_some() || self.fallen()
+        !self.canvas.sample && (self.facts.failed.is_some() || self.fallen())
     }
 
     /// The accent, or the color of an error after one.
@@ -74,7 +75,7 @@ impl Pen<'_> {
     /// Whether there is a mark: with `❯` before the command nothing has to
     /// take its place.
     pub(super) fn has_mark(&self) -> bool {
-        self.shape.sign == Sign::None || self.config.mark != Mark::None && self.pictures()
+        !self.signed() || self.config.mark != Mark::None && self.pictures()
     }
 
     /// What the line of the command starts with, when all goes in it. In a
@@ -83,7 +84,8 @@ impl Pen<'_> {
         if !self.has_mark() {
             return Text::default();
         }
-        let boxed = self.one_sentence()
+        let boxed = !self.canvas.sample
+            && self.one_sentence()
             && self.config.mark == Mark::Logo
             && self.facts.container.is_some()
             && self.has(Piece::Machine)
@@ -118,17 +120,32 @@ impl Pen<'_> {
         }
     }
 
-    /// `❯` and a blank.
+    /// The sign before the command and a blank: `❯`, or what somebody typed;
+    /// for root, `#` or theirs.
     pub(super) fn arrow(&self) -> Text {
-        let failed = self.facts.failed.is_some();
-        let ink = Ink::new(if failed { Token::Pale } else { Token::Mine });
-        let mut line = match (self.facts.root, self.pictures()) {
-            (true, _) => self.text("#", ink.bold()),
-            (false, true) => self.text("❯", ink),
-            (false, false) => self.text(">", ink),
+        let color = self.config.sign_color.as_ref();
+        let own = color.is_some() || matches!(self.shape.sign, Sign::Typed(_));
+        let failed = self.facts.failed.is_some() && !self.canvas.sample;
+        let ink = match (failed, own) {
+            (false, _) => self.styled(MINE, color),
+            (true, true) => Ink::new(Token::Error),
+            // Nosh's own is beside the ghost, which has that color already.
+            (true, false) => Ink::new(Token::Pale),
+        };
+        let mut line = match (self.facts.root, &self.config.sign_root) {
+            (true, Some(typed)) => self.text(&self.typed(typed, "#"), ink.bold()),
+            (true, None) => self.text("#", ink.bold()),
+            (false, _) => self.text(&self.sign(), ink),
         };
         line.add(self.gap(1));
         line
+    }
+
+    fn sign(&self) -> Cow<'_, str> {
+        match &self.shape.sign {
+            Sign::Typed(typed) => self.typed(typed, ">"),
+            _ => Cow::Borrowed([">", "❯"][usize::from(self.pictures())]),
+        }
     }
 
     /// What holds the lines together, at the start of one: the first or the
@@ -182,8 +199,10 @@ impl Pen<'_> {
 
     pub(super) fn past(&self) -> Text {
         let mut line = match (self.config.past, self.pictures()) {
-            (Past::Arrow, true) => Text::of("❯", MINE),
-            (Past::Arrow, false) => Text::of(">", MINE),
+            (Past::Arrow, _) => Text::of(
+                &self.sign(),
+                self.styled(MINE, self.config.sign_color.as_ref()),
+            ),
             (Past::Dot, true) => Text::of("•", QUIET),
             (Past::Dot, false) => Text::of(".", QUIET),
             (Past::Time, _) => Text::clock(Clock::Day, Ink::new(Token::Faint)),

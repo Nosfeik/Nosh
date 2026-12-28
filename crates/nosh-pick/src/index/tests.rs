@@ -11,7 +11,11 @@ struct Disk(PathBuf);
 
 impl Disk {
     fn new(name: &str, files: &[&str]) -> Self {
-        let root = std::env::temp_dir().join(format!("nosh-index-{name}-{}", std::process::id()));
+        // What is looked for is looked for in the whole path: a number in the name
+        // of this folder would be found too.
+        let id = std::process::id().to_string();
+        let id: String = id.bytes().map(|d| char::from(b'A' + d - b'0')).collect();
+        let root = std::env::temp_dir().join(format!("nosh-index-{name}-{id}"));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let disk = Self(root.canonicalize().unwrap());

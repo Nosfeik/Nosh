@@ -11,7 +11,10 @@ pub const KIND: Kind = Kind {
     group: Group::Shell,
     cost: Cost::File,
     does: Does::Find(find),
-    icon: Icon::new("\u{f2d2}").plain("⧉", "in").needed(),
+    icon: Icon::new("\u{f2d2}")
+        .plain("⧉", "")
+        .called(["en", "in"])
+        .needed(),
     tones: Tones::new(Token::Option),
     turn: 35,
     row: Some(35),

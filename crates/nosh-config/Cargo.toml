@@ -11,3 +11,4 @@ workspace = true
 
 [dependencies]
 toml_edit.workspace = true
+unicode-width.workspace = true

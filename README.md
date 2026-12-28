@@ -33,7 +33,7 @@ El último comando imprime un renglón, y ese va **al final** de tu `.zshrc`, de
 [[ -r ~/.local/share/nosh/zsh/nosh.plugin.zsh ]] && source ~/.local/share/nosh/zsh/nosh.plugin.zsh
 ```
 
-Abre otra terminal y te pregunta cómo quieres el prompt. Se pone en tu usuario, no pide `sudo` y no le mueve nada a tu `.zshrc`.
+Abre otra terminal y sale una ventana para que armes tu prompt. Se pone en tu usuario, no pide `sudo` y no le mueve nada a tu `.zshrc`.
 
 > [!IMPORTANT]
 > Necesitas Linux x86_64, zsh 5.9, Rust 1.95 (o más nuevos), un compilador de C y la glibc estática, que en Fedora es `glibc-static`. Para los íconos, una [Nerd Font](https://www.nerdfonts.com).
@@ -64,23 +64,23 @@ Para apagarlo en una terminal escribe `NOSH=0`. Para quitarlo es `scripts/uninst
 
 **Secretos fuera del historial.** Si la línea trae una contraseña, un token o un hash, en el historial y en la bitácora queda `$NOSH_SECRET_2` en su lugar. En esa terminal la puedes volver a correr; en otra la variable está vacía.
 
-**Prompt.** Quería algo como powerlevel10k, igual de configurable, pero que supiera de pentesting. Son unas sesenta piezas, once formas y nueve paletas: además de la carpeta y git, enseña la IP de la VPN, el target, el engagement o tu ticket de Kerberos, y muchas salen nada más cuando importan. Con `NOSH_PROMPT=0` te quedas con el tuyo.
+**Prompt.** Quería algo como powerlevel10k, igual de configurable, pero que supiera de pentesting. Son unas sesenta piezas: además de la carpeta y git, enseña la IP de la VPN, el target, el engagement o tu ticket de Kerberos, y muchas salen nada más cuando importan. Cómo se ve lo armas tú con el separador, el símbolo, el relleno, el logo y los renglones, y hay nueve paletas. Con `NOSH_PROMPT=0` te quedas con el tuyo.
 
 <p align="center">
-  <img src="docs/img/prompt-formas.png" width="100%" alt="Las once formas del prompt, cada una después de algo que falló y en un repo">
+  <img src="docs/img/prompt-formas.png" width="100%" alt="Once prompts distintos, cada uno después de algo que falló y en un repo">
 </p>
 
-**Se configura solo.** La primera vez te va enseñando las opciones ya dibujadas y escoges con una tecla. Si vienes de powerlevel10k, `nosh config import` lee tu `~/.p10k.zsh` y te dice qué se puede traer; con `--write` lo deja puesto.
+**`nosh config`.** Una ventana con una terminal de muestra: prendes una pieza y aparece ahí, la arrastras a donde la quieras, y las terminales abiertas cambian solas. Se abre la primera vez, con nada más la carpeta y el símbolo. Por SSH o en un contenedor es un asistente en la terminal.
 
 <p align="center">
-  <img src="docs/img/asistente-piezas.png" width="70%" alt="El asistente, en Piezas: lo de siempre, la VPN a la izquierda, con la hora o lo mínimo">
+  <img src="docs/img/config-piezas.png" width="80%" alt="La ventana de nosh config: arriba el prompt, y abajo lo que se puede prender">
 </p>
-
-**`nosh config`.** Una ventana con una terminal de muestra: lo que señalas se ve ahí antes de escogerlo, las piezas se arrastran de un lado a otro y las terminales abiertas cambian solas. Por SSH o en un contenedor salen las mismas opciones en la terminal.
 
 <p align="center">
-  <img src="docs/img/config-piezas.png" width="80%" alt="La ventana de nosh config, en Piezas">
+  <img src="docs/img/asistente-piezas.png" width="70%" alt="El asistente: el prompt arriba, y abajo cada cosa con su casilla">
 </p>
+
+**De powerlevel10k.** `nosh config import` lee tu `~/.p10k.zsh` y te dice qué se puede traer; con `--write` lo deja puesto.
 
 **`lsd` y `bat`.** Si los tienes, salen con la misma paleta que el prompt, y tu configuración de cada uno se queda como está.
 
@@ -115,7 +115,7 @@ Para apagarlo en una terminal escribe `NOSH=0`. Para quitarlo es `scripts/uninst
 
 - No escanea, no se conecta a nada y no tiene telemetría.
 - No corre programas por su cuenta, con una excepción: si tienes `bat`, corre `bat cache --build` una vez por paleta, en su propia carpeta de caché. Con `bat = false` ya no. Las versiones de los lenguajes las lee de archivos.
-- Los alias `ls`, `ll`, `la`, `lt` y `cat` solo los pone si le dices que sí (el asistente te pregunta), y nunca encima de uno tuyo.
+- Los alias `ls`, `ll`, `la`, `lt` y `cat` solo los pone si los prendes, y nunca encima de uno tuyo.
 - Los secretos los detecta a base de reglas y alguno se le va a pasar.
 - De las 262 herramientas que conoce, 58 están revisadas. Las demás son borradores que salieron de su ayuda.
 - Solo está probado en Arch y en un contenedor de Kali, y el prompt nuevo todavía nada más en Arch.

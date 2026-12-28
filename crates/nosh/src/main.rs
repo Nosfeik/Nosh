@@ -1,6 +1,7 @@
 //! The one binary: the daemon, and the commands around it.
 
 mod config;
+mod first;
 mod paint;
 
 use nosh_core::{Service, VERSION, runtime};

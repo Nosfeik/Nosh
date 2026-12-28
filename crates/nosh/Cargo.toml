@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+libc.workspace = true
 nosh-complete.workspace = true
 nosh-config.workspace = true
 nosh-config-window.workspace = true

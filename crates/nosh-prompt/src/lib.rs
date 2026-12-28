@@ -22,7 +22,7 @@ mod tunnel;
 
 pub use draw::{Drawn, draw};
 pub use facts::{Canvas, Facts};
-pub use service::{PromptService, measure};
+pub use service::{PromptService, boxed, measure};
 
 use nosh_config::{Depth, Mode, Store, Theme};
 use std::collections::BTreeMap;

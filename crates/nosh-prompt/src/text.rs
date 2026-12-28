@@ -1,8 +1,10 @@
 //! Text with its colors, and the two ways it leaves here: as a zsh prompt and
 //! as escape sequences.
 
+use nosh_config::section::Piece;
 use nosh_config::{Color, Depth, Rgb, Style, Theme, Token};
 use std::fmt::Write;
+use std::ops::Range;
 use unicode_width::UnicodeWidthChar;
 
 /// A color, settled by the theme at the end.
@@ -82,6 +84,19 @@ impl Ink {
         }
     }
 
+    /// With a style of the settings: what it does not say stays as it was.
+    #[must_use]
+    pub fn styled(mut self, style: Style) -> Self {
+        if style.fg != Color::Default {
+            self.color = Hue::Is(style.fg);
+        }
+        if style.bg != Color::Default {
+            self.on = Some(Hue::Is(style.bg));
+        }
+        self.bold |= style.bold;
+        self
+    }
+
     fn style(self, theme: &Theme) -> Style {
         let bg = self
             .on
@@ -128,6 +143,8 @@ struct Bit {
     ink: Option<Ink>,
     /// `text` is an example of it.
     clock: Option<Clock>,
+    /// The piece that says it, for who has to know where each one is.
+    piece: Option<Piece>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -155,6 +172,7 @@ impl Text {
                 text: clock.says().1.to_owned(),
                 ink: Some(ink),
                 clock: Some(clock),
+                piece: None,
             }],
         }
     }
@@ -167,11 +185,14 @@ impl Text {
         }
         let text = text.chars().map(tame);
         match self.bits.last_mut() {
-            Some(last) if last.ink == Some(ink) && last.clock.is_none() => last.text.extend(text),
+            Some(last) if last.ink == Some(ink) && last.clock.is_none() && last.piece.is_none() => {
+                last.text.extend(text);
+            }
             _ => self.bits.push(Bit {
                 text: text.collect(),
                 ink: Some(ink),
                 clock: None,
+                piece: None,
             }),
         }
     }
@@ -183,6 +204,7 @@ impl Text {
                 text: "\n".to_owned(),
                 ink: None,
                 clock: None,
+                piece: None,
             });
             all.add(line);
             all
@@ -203,8 +225,40 @@ impl Text {
                 text: " ".repeat(cells),
                 ink: None,
                 clock: None,
+                piece: None,
             });
         }
+    }
+
+    /// The same, all of it said by a piece.
+    #[must_use]
+    pub(crate) fn said_by(mut self, piece: Option<Piece>) -> Self {
+        for bit in &mut self.bits {
+            bit.piece = piece;
+        }
+        self
+    }
+
+    /// The cells each piece takes, in the order they are in: the line, counted
+    /// from the first, and where it starts and ends in it.
+    pub fn places(&self) -> Vec<(Piece, usize, Range<usize>)> {
+        let mut all: Vec<(Piece, usize, Range<usize>)> = Vec::new();
+        let (mut line, mut at) = (0, 0);
+        for bit in &self.bits {
+            if bit.text == "\n" {
+                (line, at) = (line + 1, 0);
+                continue;
+            }
+            let end = at + width(&bit.text);
+            if let Some(piece) = bit.piece {
+                match all.last_mut() {
+                    Some(last) if (last.0, last.1) == (piece, line) => last.2.end = end,
+                    _ => all.push((piece, line, at..end)),
+                }
+            }
+            at = end;
+        }
+        all
     }
 
     pub fn add(&mut self, other: Self) {
@@ -238,15 +292,22 @@ impl Text {
     #[must_use]
     pub fn styled(mut self, style: Style) -> Self {
         for ink in self.bits.iter_mut().filter_map(|b| b.ink.as_mut()) {
-            if style.fg != Color::Default {
-                ink.color = Hue::Is(style.fg);
-            }
-            if style.bg != Color::Default {
-                ink.on = Some(Hue::Is(style.bg));
-            }
-            ink.bold |= style.bold;
+            *ink = ink.styled(style);
         }
         self
+    }
+
+    /// [`Text::styled`] only where it has a color; `None` if nowhere.
+    pub(crate) fn partly(&self, color: Hue, style: Style) -> Option<Self> {
+        let mut all = self.clone();
+        let mut some = false;
+        for ink in all.bits.iter_mut().filter_map(|b| b.ink.as_mut()) {
+            if ink.color == color {
+                *ink = ink.styled(style);
+                some = true;
+            }
+        }
+        some.then_some(all)
     }
 
     pub fn is_empty(&self) -> bool {

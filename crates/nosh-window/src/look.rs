@@ -1,6 +1,7 @@
 //! The colors of the window: the tokens of nosbar's own windows, dark and
 //! light. The accent is the one in the settings.
 
+use crate::canvas::mix;
 use nosh_config::{Color, Mode, Palette, Rgb, Token};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,8 +23,9 @@ pub struct Tones {
     pub accent: Rgb,
     pub on_accent: Rgb,
     pub error: Rgb,
-    /// The background of a terminal.
+    /// The background of a terminal, and its letters without a color.
     pub terminal: Rgb,
+    pub letter: Rgb,
 }
 
 impl Tones {
@@ -66,7 +68,28 @@ impl Tones {
             on_accent,
             error: token(Token::Error, of(0xf2_b036, 0x8b_6001)),
             terminal: of(0x16_181d, 0xfa_fafb),
+            letter: token(Token::Text, of(0xdc_e2ec, 0x17_191d)),
         }
+    }
+
+    /// Between two of them, for one to become the other.
+    #[must_use]
+    pub fn mixed(&self, to: &Self, at: f32) -> Self {
+        if at >= 1.0 {
+            return *to;
+        }
+        macro_rules! each {
+            ($($name:ident)*) => {
+                Self { dark: to.dark, $($name: mix(self.$name, to.$name, at),)* }
+            };
+        }
+        each!(bg pane common hover off line text text2 text2_on text3 accent on_accent error
+            terminal letter)
+    }
+
+    /// How dark is what is under something loose: over white, much less.
+    pub const fn shade(&self) -> f32 {
+        if self.dark { 0.55 } else { 0.16 }
     }
 }
 

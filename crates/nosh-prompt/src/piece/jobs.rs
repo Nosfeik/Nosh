@@ -8,7 +8,10 @@ pub const KIND: Kind = Kind {
     title: ["Trabajos atrás", "Background jobs"],
     group: Group::Shell,
     does: Does::Find(find),
-    icon: Icon::new("\u{f013}").plain("⚙", "jobs").needed(),
+    icon: Icon::new("\u{f013}")
+        .plain("⚙", "")
+        .called(["trabajos", "jobs"])
+        .needed(),
     tones: Tones::new(Token::Accent),
     turn: 40,
     row: Some(40),

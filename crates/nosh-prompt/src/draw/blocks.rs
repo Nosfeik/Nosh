@@ -8,6 +8,7 @@ use nosh_config::section::piece::fits;
 use nosh_config::section::shape::{Charset, Ends, Fill, Gap, Joint};
 use nosh_config::section::{Own, Piece};
 use nosh_config::{Color, Depth, Style, Token};
+use std::borrow::Cow;
 
 /// A piece already drawn, and what decides what is behind it.
 #[derive(Debug, Clone)]
@@ -19,6 +20,8 @@ pub(super) struct Block {
     fill: Hue,
     /// Its turn, if it is not the one of its kind.
     turn: Option<u8>,
+    /// The style somebody has given to it.
+    chosen: Option<Style>,
 }
 
 /// The icons by what a piece says: `[piece.dir.icons]`.
@@ -40,6 +43,7 @@ impl Block {
             state: State::Normal,
             fill: Hue::Of(token),
             turn: None,
+            chosen: None,
         }
     }
 
@@ -110,11 +114,20 @@ impl Pen<'_> {
             return None;
         }
         let own = self.config.of(piece);
-        let style = own.and_then(|own| self.style(piece, own, state, &text));
+        let mut style = own.and_then(|own| self.style(piece, own, state, &text));
         let mut line = self.word(kind, own);
         line.add(match style {
             Some(style) => text.styled(style),
-            None => text,
+            None => {
+                // One with something to be seen, as a branch with changes, has
+                // its own color in the rest of what it says.
+                let color = own.filter(|_| state == State::Attention);
+                let color = color.and_then(|own| own.get("color"));
+                let color = color.and_then(|text| Style::parse(text, &self.theme.palette));
+                let part = color.and_then(|color| text.partly(Hue::Of(kind.tones.normal), color));
+                style = color.filter(|_| part.is_some());
+                part.unwrap_or(text)
+            }
         });
         let fill = match style.map(|s| (s.bg, s.fg)) {
             Some((bg, _)) if bg != Color::Default => Hue::Is(bg),
@@ -128,6 +141,7 @@ impl Pen<'_> {
             state,
             fill,
             turn: None,
+            chosen: style.filter(|s| (s.fg, s.bg) != (Color::Default, Color::Default)),
         };
         Some(block.asked_for(self))
     }
@@ -158,9 +172,9 @@ impl Pen<'_> {
         let own = own.and_then(|own| self.icon_like(piece, own).or_else(|| own.get("icon")));
         let text = match own {
             Some(own) => own,
-            None if self.iconic(icon.needed) => icon.of(self.charset),
+            None if self.iconic(icon.needed) => icon.of(self.charset, self.canvas.english),
             // Something has to say what it is.
-            None if icon.needed => icon.of(Charset::Ascii),
+            None if icon.needed => icon.of(Charset::Ascii, self.canvas.english),
             None => "",
         };
         if text.is_empty() {
@@ -252,25 +266,27 @@ impl Pen<'_> {
             return self.filled_train(blocks, facing);
         }
         let ink = Ink::new(Token::Frame);
+        let sign = self.styled(ink, self.config.joint_color.as_ref());
         let islands = self.hollow && self.shape.joint == Joint::Space;
         let mut line = Text::default();
         for block in blocks {
             if !line.is_empty() {
-                line.add(match (self.outline(facing), self.thread) {
+                line.add(match (self.outline(facing).as_ref(), self.thread) {
                     ("", _) if islands => self.gap(1),
                     ("", Gap::Dots) => self.text([" . ", " · "][self.drawn()], ink),
                     ("", Gap::Line) => self.text([" -- ", " ── "][self.drawn()], ink),
                     ("", Gap::Blank) => self.gap(cells),
-                    (sign, _) => self.text(&format!(" {sign} "), ink),
+                    (text, _) => self.text(&format!(" {text} "), sign),
                 });
             }
+            let text = block.text.clone().said_by(block.piece);
             if islands {
                 let [start, end] = self.shell();
                 line.add(self.text(start, ink));
-                line.add(block.text.clone());
+                line.add(text);
                 line.add(self.text(end, ink));
             } else {
-                line.add(block.text.clone());
+                line.add(text);
             }
         }
         line
@@ -304,7 +320,14 @@ impl Pen<'_> {
                 Some(before) => line.add(self.seam(before, hue, facing)),
                 None => self.edge(&mut line, self.beginning(), hue),
             }
-            let text = if self.shape.fill == Fill::Solid || block.state == State::Wrong {
+            let solid = self.shape.fill == Fill::Solid || block.state == State::Wrong;
+            // What somebody has said of the text and of what is behind it.
+            let [fg, bg] = block.chosen.map_or([false; 2], |own| {
+                [own.fg, own.bg].map(|color| color != Color::Default)
+            });
+            let text = if fg && (bg || !solid) {
+                block.text.clone()
+            } else if solid || bg {
                 block.text.clone().all_in(Hue::Readable)
             } else if block.state == State::Theirs {
                 block.text.clone().all_in(Hue::Of(Token::AccentStrong))
@@ -316,7 +339,7 @@ impl Pen<'_> {
             let mut whole = Text::blank(air);
             whole.add(text);
             whole.space(air);
-            line.add(whole.over(hue));
+            line.add(whole.over(hue).said_by(block.piece));
             last = Some(hue);
         }
         if let Some(hue) = last {
@@ -332,7 +355,7 @@ impl Pen<'_> {
         let seen = |hue: Hue| hue.of(self.theme).at(self.theme.depth);
         let quiet = matches!(block.state, State::Normal | State::Attention);
         let same = last.is_some_and(|last| seen(last) == seen(hue));
-        if self.shape.fill != Fill::Solid || !quiet || !same {
+        if self.shape.fill != Fill::Solid || !quiet || !same || block.chosen.is_some() {
             return hue;
         }
         let others = [Token::Soft, Token::String].map(Hue::Of);
@@ -346,7 +369,11 @@ impl Pen<'_> {
     /// The background of a piece.
     fn behind(&self, block: &Block) -> Hue {
         let text = self.theme.palette.color(Token::Text);
+        let own = block.chosen.map_or(Color::Default, |own| own.bg);
         let hue = match (self.shape.fill, block.state) {
+            // The one somebody has said, whatever it is.
+            _ if own != Color::Default => Hue::Is(own),
+            (Fill::Solid, _) if block.chosen.is_some() => block.fill,
             // The accent is nearly mine: another hue says it is theirs, the
             // one it has in the command line.
             (Fill::Solid, State::Theirs) if self.marked && block.fill == ACCENT => {
@@ -377,18 +404,24 @@ impl Pen<'_> {
     }
 
     /// Between two backgrounds that touch.
+    ///
+    /// One that is a sign ends the piece before it, and is written over its
+    /// background, whatever comes after.
     fn seam(&self, before: Hue, after: Hue, facing: Facing) -> Text {
         let seen = |hue: Hue| hue.of(self.theme).at(self.theme.depth);
-        if seen(before) == seen(after) {
+        if self.shape.joint.is_sign() || seen(before) == seen(after) {
+            let loud = self.shape.joint.is_sign() && seen(before) != seen(Hue::Of(Token::Box));
+            let ink = Ink::of(if self.shape.fill == Fill::Solid || loud {
+                Hue::Readable
+            } else {
+                Hue::Of(Token::Frame)
+            });
             let ink = Ink {
-                on: Some(after),
-                ..Ink::of(if self.shape.fill == Fill::Solid {
-                    Hue::Readable
-                } else {
-                    Hue::Of(Token::Frame)
-                })
+                on: Some(before),
+                ..ink
             };
-            return Text::of(self.outline(facing), ink);
+            let ink = self.styled(ink, self.config.joint_color.as_ref());
+            return Text::of(&self.outline(facing), ink);
         }
         let shape = self.solid(facing);
         let (color, on) = match facing {
@@ -432,10 +465,13 @@ impl Pen<'_> {
     }
 
     /// Between two texts, or two backgrounds that are the same.
-    fn outline(&self, facing: Facing) -> &'static str {
+    fn outline(&self, facing: Facing) -> Cow<'_, str> {
         let nerd = self.nerd();
         let pictures = self.pictures();
-        match (self.shape.joint, facing) {
+        if let Joint::Typed(typed) = &self.shape.joint {
+            return self.typed(typed, "|");
+        }
+        Cow::Borrowed(match (self.shape.joint, facing) {
             (Joint::Space, _) => "",
             (Joint::Dot, _) => ["-", "·"][usize::from(pictures)],
             (Joint::Slash, _) => "/",
@@ -449,7 +485,8 @@ impl Pen<'_> {
             (Joint::Point, Facing::Left) => ["<", "‹"][usize::from(pictures)],
             (Joint::Slant, _) => ["/", "╱"][usize::from(pictures)],
             (Joint::Round, _) => ["|", "│"][usize::from(pictures)],
-        }
+            (Joint::Typed(_), _) => "",
+        })
     }
 
     /// How a background starts.

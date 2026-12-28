@@ -12,6 +12,7 @@ pub mod piece;
 pub mod prompt;
 pub mod shape;
 pub mod tools;
+pub mod typed;
 
 use crate::Problem;
 pub use engage::{Engage, Secrets};
@@ -24,6 +25,7 @@ pub use shape::{Layout, Shape};
 use std::collections::BTreeMap;
 use toml_edit::{Item, Table, Value, value};
 pub use tools::Tools;
+pub use typed::Typed;
 
 /// Everything nosh can be told. A key missing in the file has its default.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -131,6 +133,9 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// Why a value is not taken, when there is nothing better to say.
+const INVALID: &str = "valor inválido";
+
 impl Reader<'_> {
     /// The value of `key` through `parse`: `default` when it is missing,
     /// `last` when `parse` refuses it.
@@ -141,14 +146,24 @@ impl Reader<'_> {
         last: &T,
         parse: impl FnOnce(&Value) -> Option<T>,
     ) -> T {
+        self.get_or_say(key, default, last, |value| parse(value).ok_or(INVALID))
+    }
+
+    /// [`Reader::get`] where `parse` says why it refuses it.
+    pub fn get_or_say<T: Clone>(
+        &mut self,
+        key: &str,
+        default: T,
+        last: &T,
+        parse: impl FnOnce(&Value) -> Result<T, &'static str>,
+    ) -> T {
         match self.table.get(key) {
             None | Some(Item::None) if self.over => last.clone(),
             None | Some(Item::None) => default,
-            Some(item) => match item.as_value().and_then(parse) {
-                Some(value) => value,
-                None => {
-                    self.problems
-                        .push(Problem::new(key, "valor inválido", item.span()));
+            Some(item) => match item.as_value().ok_or(INVALID).and_then(parse) {
+                Ok(value) => value,
+                Err(reason) => {
+                    self.problems.push(Problem::new(key, reason, item.span()));
                     last.clone()
                 }
             },

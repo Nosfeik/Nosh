@@ -1,11 +1,13 @@
 //! The prompt: what it says (`pieces`, `slow`, `[piece.<name>]`), and how it
 //! is drawn (`layout` and what changes of it, `mark`, `past`, `keep`,
-//! `spacing`, `charset`). What each one means is in `nosh-prompt`, which draws
+//! `spacing`, `charset`, `joint-color`, `sign-color`, `sign-root`). What each one means is in `nosh-prompt`, which draws
 //! it.
 
 use super::piece::{self, Lists, Own, Owns, PIECES, Piece, Show, Side};
 use super::shape::{self, CHARSET, Charset, KEEP, Keep, LAYOUT, Layout, Reshape, Shape};
-use super::{Reader, Section, set, set_name};
+use super::typed::Typed;
+use super::{INVALID, Reader, Section, set, set_name};
+use crate::Style;
 use toml_edit::{Array, Table};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -45,6 +47,14 @@ pub struct Prompt {
     pub layout: Layout,
     /// What is different from the layout's own shape.
     pub reshape: Reshape,
+    /// `joint-color = `: the style of what goes between two pieces, as the
+    /// ones of `[styles]`. `None`: its own.
+    pub joint_color: Option<String>,
+    /// `sign-color = `: the one of the sign before the command, until a
+    /// command fails.
+    pub sign_color: Option<String>,
+    /// `sign-root = `: the sign for root, which without it is `#`.
+    pub sign_root: Option<Typed>,
     /// The ones that are there, in this order.
     pub pieces: Vec<Piece>,
     /// The ones that have been given a side by hand.
@@ -66,6 +76,9 @@ impl Default for Prompt {
         Self {
             layout: Layout::default(),
             reshape: Reshape::default(),
+            joint_color: None,
+            sign_color: None,
+            sign_root: None,
             pieces: Piece::USUAL.to_vec(),
             lists: Lists::default(),
             own: Owns::new(),
@@ -132,12 +145,35 @@ impl Prompt {
     }
 }
 
+/// `joint-color` and its brothers: `"auto"` is as if nobody had said it.
+fn color(keys: &mut Reader<'_>, key: &str, last: &Option<String>) -> Option<String> {
+    keys.get_or_say(key, None, last, |value| {
+        match value.as_str().ok_or(Style::INVALID)? {
+            "auto" => Ok(None),
+            text if Style::valid(text) => Ok(Some(text.to_owned())),
+            _ => Err(Style::INVALID),
+        }
+    })
+}
+
+fn sign_root(keys: &mut Reader<'_>, last: &Option<Typed>) -> Option<Typed> {
+    keys.get_or_say("sign-root", None, last, |value| {
+        match value.as_str().ok_or(INVALID)? {
+            "auto" => Ok(None),
+            text => Typed::new(text).map(Some),
+        }
+    })
+}
+
 impl Section for Prompt {
     fn read(keys: &mut Reader<'_>, last: &Self) -> Self {
         let own = Self::default();
         Self {
             layout: keys.name("layout", LAYOUT, last.layout),
             reshape: Reshape::read(keys, &last.reshape),
+            joint_color: color(keys, "joint-color", &last.joint_color),
+            sign_color: color(keys, "sign-color", &last.sign_color),
+            sign_root: sign_root(keys, &last.sign_root),
             pieces: keys.names("pieces", PIECES, &own.pieces, &last.pieces),
             lists: Lists::read(keys, &last.lists),
             own: piece::read(keys, &last.own),
@@ -153,6 +189,28 @@ impl Section for Prompt {
     fn write(&self, before: &Self, root: &mut Table) {
         set_name(root, "layout", LAYOUT, self.layout, before.layout);
         self.reshape.write(&before.reshape, root);
+        let typed = |sign: &Option<Typed>| sign.map(|text| text.as_str().to_owned());
+        for (key, now, was) in [
+            (
+                "joint-color",
+                self.joint_color.clone(),
+                before.joint_color.clone(),
+            ),
+            (
+                "sign-color",
+                self.sign_color.clone(),
+                before.sign_color.clone(),
+            ),
+            (
+                "sign-root",
+                typed(&self.sign_root),
+                typed(&before.sign_root),
+            ),
+        ] {
+            if now != was {
+                set(root, key, now.as_deref().unwrap_or("auto"));
+            }
+        }
         if self.pieces != before.pieces {
             let names = self.pieces.iter().map(|piece| piece.name());
             set(root, "pieces", names.collect::<Array>());

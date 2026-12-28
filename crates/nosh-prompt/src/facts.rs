@@ -126,6 +126,10 @@ pub struct Canvas {
     pub logo: char,
     /// The words before a piece, in English.
     pub english: bool,
+    /// It is the sample of a configurator, where each piece says something: an
+    /// error and a container that are there to be seen do not change the mark
+    /// nor the sign, which are to be seen as they were chosen.
+    pub sample: bool,
 }
 
 impl Default for Canvas {
@@ -136,6 +140,7 @@ impl Default for Canvas {
             pictures: true,
             logo: ARCH,
             english: false,
+            sample: false,
         }
     }
 }

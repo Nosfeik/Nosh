@@ -2,7 +2,7 @@
 
 use super::load::{critical, from};
 use super::ram::{SAYS, Taken, say};
-use super::{Around, Cost, Does, Group, Icon, Kind, Said, Tones};
+use super::{Around, Cost, Does, Group, Icon, Kind, Said, State, Tones};
 use nosh_config::Token;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
@@ -12,12 +12,13 @@ pub const KIND: Kind = Kind {
     group: Group::System,
     cost: Cost::File,
     does: Does::Find(find),
-    icon: Icon::new("\u{f0a0}").plain("disk", "disk").needed(),
+    icon: Icon::new("\u{f0a0}").called(["disco", "disk"]).needed(),
     tones: Tones::new(Token::Dim),
     turn: 6,
     row: Some(6),
     options: &[SAYS, from("90"), critical("95")],
-    sample: "48%",
+    sample: "92%",
+    sampled: State::Attention,
     ..Kind::NEW
 };
 
@@ -51,8 +52,17 @@ fn taken(folder: &Path) -> Option<Taken> {
 #[cfg(test)]
 mod tests {
     use super::super::around::tests::says;
+    use super::super::load::tests::around;
     use super::*;
     use nosh_config::section::Piece;
+
+    #[test]
+    fn only_when_it_is_nearly_full() {
+        let with = |free| Taken { total: 100, free };
+        let nearly = say(&around(Piece::Disk, &[]), with(8));
+        assert_eq!(nearly, Some(Said::new(KIND.sample).state(KIND.sampled)));
+        assert_eq!(say(&around(Piece::Disk, &[]), with(52)), None);
+    }
 
     #[test]
     fn the_one_of_the_folder() {

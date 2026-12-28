@@ -21,6 +21,7 @@ pub const KIND: Kind = Kind {
     word: ["ticket de", "ticket of"],
     vars: &["KRB5CCNAME"],
     sample: "svc_web 7h",
+    sampled: State::Theirs,
     ..Kind::NEW
 };
 
@@ -239,6 +240,7 @@ mod tests {
         assert_eq!((cache.who.as_str(), cache.until), ("svc_web", 40_000));
         for (now, text, state) in [
             (10_000, "svc_web 8h", State::Theirs),
+            (14_000, KIND.sample, KIND.sampled),
             (39_000, "svc_web 17m", State::Attention),
             (40_000, "× svc_web", State::Wrong),
         ] {

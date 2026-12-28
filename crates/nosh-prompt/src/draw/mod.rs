@@ -20,12 +20,15 @@ mod row;
 use crate::facts::{Canvas, Facts, Tunnel};
 use crate::text::{Ink, Text};
 use nosh_config::section::Commands;
+use nosh_config::section::Typed;
 use nosh_config::section::shape::{Charset, Fill, Gap, Icons, Rows, Shape, Sides, Sign};
 use nosh_config::section::{
     Layout, Piece,
     piece::{Lists, Side},
 };
-use nosh_config::{Config, Depth, Mode, Theme, Token};
+use nosh_config::{Config, Depth, Mode, Style, Theme, Token};
+use std::borrow::Cow;
+use std::ops::Range;
 
 /// Below these many columns the layouts say less.
 const NARROW: usize = 60;
@@ -65,6 +68,41 @@ impl Drawn {
             .checked_sub(self.at() + used + GAP + canvas.indent)?;
         self.right.iter().find(|r| r.width() <= room)
     }
+
+    /// Where each piece is seen, with `used` cells of command: for who lets
+    /// one point at them.
+    pub fn places(&self, used: usize, canvas: &Canvas) -> Vec<Place> {
+        let mut all = Vec::new();
+        let mut add = |text: &Text, row: usize, from: usize| {
+            all.extend(text.places().into_iter().map(|(piece, line, cells)| Place {
+                piece,
+                row: row + line,
+                cells: from + cells.start..from + cells.end,
+            }));
+        };
+        let above = self.above.as_ref().map_or(0, |text| text.lines().count());
+        if let Some(text) = &self.above {
+            add(text, 0, 0);
+        }
+        add(&self.left, above, 0);
+        if let Some(right) = self.right_for(used, canvas) {
+            let end = canvas.columns.saturating_sub(canvas.indent);
+            add(right, above, end.saturating_sub(right.width()));
+        }
+        if let Some(text) = &self.below {
+            add(text, above + 1, 0);
+        }
+        all
+    }
+}
+
+/// Where a piece is seen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Place {
+    pub piece: Piece,
+    /// From the first line of the prompt.
+    pub row: usize,
+    pub cells: Range<usize>,
 }
 
 pub fn draw(facts: &Facts, config: &Config, theme: &Theme, canvas: &Canvas) -> Drawn {
@@ -303,7 +341,26 @@ impl<'a> Pen<'a> {
     /// Whether `❯` is before the command, all in one line: what is before it is
     /// read as part of the sentence.
     pub(crate) fn one_sentence(&self) -> bool {
-        self.shape.rows == Rows::One && self.shape.sign == Sign::Arrow
+        self.shape.rows == Rows::One && self.signed()
+    }
+
+    /// Whether there is a sign before the command.
+    pub(crate) fn signed(&self) -> bool {
+        self.shape.sign != Sign::None
+    }
+
+    /// What somebody has typed to be drawn.
+    fn typed<'t>(&self, typed: &'t Typed, plain: &'t str) -> Cow<'t, str> {
+        if self.pictures() {
+            return Cow::Borrowed(typed.as_str());
+        }
+        with_ascii(typed.as_str(), plain)
+    }
+
+    /// A style of the settings over an ink.
+    fn styled(&self, ink: Ink, style: Option<&String>) -> Ink {
+        let style = style.and_then(|text| Style::parse(text, &self.theme.palette));
+        style.map_or(ink, |style| ink.styled(style))
     }
 
     /// Whether a kind of icon is drawn at all.
@@ -343,6 +400,33 @@ impl<'a> Pen<'a> {
         let all = self.config.wanted().into_iter().filter(there);
         all.filter(move |p| self.side(*p) == side)
     }
+}
+
+/// A sign where there is nothing but ASCII: as near as a typewriter goes, or
+/// `plain`.
+pub fn with_ascii<'t>(text: &'t str, plain: &'t str) -> Cow<'t, str> {
+    if text.is_ascii() {
+        return Cow::Borrowed(text);
+    }
+    let all: Option<String> = text.chars().map(typewriter).collect();
+    all.map_or(Cow::Borrowed(plain), Cow::Owned)
+}
+
+/// What somebody may type between two pieces or before the command, with the
+/// letters of a typewriter.
+fn typewriter(c: char) -> Option<char> {
+    Some(match c {
+        '❯' | '›' | '»' | '→' | '➜' | '➤' | '▶' | '▸' | '⟩' | '\u{e0b0}' | '\u{e0b1}' => {
+            '>'
+        }
+        '❮' | '‹' | '«' | '←' | '◀' | '◂' | '⟨' | '\u{e0b2}' | '\u{e0b3}' => '<',
+        '┃' | '┆' | '┊' | '¦' | '❘' | '❙' | '▏' | '▌' => '|',
+        '╱' | '⁄' | '\u{e0bb}' => '/',
+        '╲' => '\\',
+        '—' | '–' => '-',
+        '●' | '∙' | '•' => '*',
+        c => Some(plain(c)).filter(char::is_ascii)?,
+    })
 }
 
 /// The signs of the prompt with the letters of a typewriter.

@@ -2,7 +2,7 @@
 //! needed (the disk's cache) counts as free.
 
 use super::load::{critical, from, level};
-use super::{Around, Does, Group, Icon, Kind, Opt, Said, Takes, Tones};
+use super::{Around, Does, Group, Icon, Kind, Opt, Said, State, Takes, Tones};
 use nosh_config::Token;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -19,7 +19,8 @@ pub const KIND: Kind = Kind {
     turn: 6,
     row: Some(6),
     options: &[SAYS, from("85"), critical("95")],
-    sample: "62%",
+    sample: "88%",
+    sampled: State::Attention,
     ..Kind::NEW
 };
 
@@ -133,6 +134,8 @@ mod tests {
         let free = [always, ("says", "free")];
         assert_eq!(says(&free, 15_728_640), is("15G", State::Normal));
         assert_eq!(says(&[], 3_145_728), is("90%", State::Attention));
+        // The sample, which is not said with less.
+        assert_eq!(says(&[], 3_700_000), is(KIND.sample, KIND.sampled));
         assert_eq!(
             says(&[("says", "used")], 1_000_000),
             is("29G", State::Wrong)

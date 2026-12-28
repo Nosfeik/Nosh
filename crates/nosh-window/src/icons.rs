@@ -1,7 +1,13 @@
 //! The drawings of the window, made here on a grid of 24. The ghost is
 //! nosbar's own (`docs/img/fantasma.svg` in its repository).
 
-use tiny_skia::{Path, PathBuilder};
+use crate::fonts::Mask;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+use tiny_skia::{
+    BlendMode, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, Stroke, Transform,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Icon {
@@ -37,6 +43,73 @@ pub enum Icon {
     Sliders,
     /// A piece that has no drawing.
     Piece,
+    /// None of them.
+    Nothing,
+    /// The prompt in one line, and with another over or under it.
+    One,
+    Above,
+    Below,
+    Minus,
+    Trash,
+    Check,
+    Pencil,
+    /// Went well, or not.
+    Ended,
+}
+
+thread_local! {
+    static MADE: RefCell<HashMap<(Icon, u32), Rc<Mask>>> = RefCell::default();
+}
+
+/// A drawing in so many pixels, made once.
+pub fn mask(icon: Icon, side: u32) -> Rc<Mask> {
+    MADE.with_borrow_mut(|made| {
+        let new = || Rc::new(draw(icon, side));
+        made.entry((icon, side)).or_insert_with(new).clone()
+    })
+}
+
+fn draw(icon: Icon, side: u32) -> Mask {
+    // Half a line may go out of its box.
+    let air = side.div_ceil(16);
+    let whole = side + 2 * air;
+    let zoom = side as f32 / 24.0;
+    let place = Transform::from_row(zoom, 0.0, 0.0, zoom, air as f32, air as f32);
+    let Some(mut map) = Pixmap::new(whole, whole) else {
+        return Mask {
+            left: 0,
+            top: 0,
+            width: 0,
+            height: 0,
+            data: Vec::new(),
+        };
+    };
+    for part in icon.parts() {
+        let mut ink = Paint::default();
+        ink.set_color_rgba8(255, 255, 255, 255);
+        ink.anti_alias = true;
+        if part.cut {
+            ink.blend_mode = BlendMode::DestinationOut;
+        }
+        if part.width > 0.0 {
+            let stroke = Stroke {
+                width: part.width,
+                line_cap: LineCap::Round,
+                line_join: LineJoin::Round,
+                ..Stroke::default()
+            };
+            map.stroke_path(&part.path, &ink, &stroke, place, None);
+        } else {
+            map.fill_path(&part.path, &ink, FillRule::Winding, place, None);
+        }
+    }
+    Mask {
+        left: -(air as i32),
+        top: -(air as i32),
+        width: whole,
+        height: whole,
+        data: map.data().iter().skip(3).step_by(4).copied().collect(),
+    }
 }
 
 pub struct Part {
@@ -336,6 +409,49 @@ impl Icon {
             Self::Piece => {
                 pen.closed(&[(4.0, 7.0), (20.0, 7.0), (20.0, 17.0), (4.0, 17.0)]);
             }
+            Self::Nothing => {
+                pen.ring(12.0, 12.0, 8.2);
+                pen.line(&[(6.4, 17.6), (17.6, 6.4)]);
+            }
+            Self::One => {
+                pen.line(&[(2.6, 9.0), (5.6, 12.0), (2.6, 15.0)]);
+                pen.line(&[(9.4, 12.0), (15.0, 12.0)]);
+                pen.line(&[(19.0, 12.0), (21.4, 12.0)]);
+            }
+            Self::Above | Self::Below => {
+                let (full, short) = if self == Self::Above {
+                    (6.6, 16.4)
+                } else {
+                    (17.4, 7.6)
+                };
+                pen.line(&[(2.6, full), (11.0, full)]);
+                pen.line(&[(15.6, full), (21.4, full)]);
+                pen.line(&[(2.6, short - 3.0), (5.6, short), (2.6, short + 3.0)]);
+                pen.line(&[(9.4, short), (14.0, short)]);
+            }
+            Self::Minus => pen.line(&[(4.6, 12.0), (19.4, 12.0)]),
+            Self::Trash => {
+                pen.line(&[(3.6, 6.4), (20.4, 6.4)]);
+                pen.line(&[(9.2, 6.2), (9.2, 3.0), (14.8, 3.0), (14.8, 6.2)]);
+                pen.line(&[(5.8, 6.6), (6.8, 20.8), (17.2, 20.8), (18.2, 6.6)]);
+                pen.line(&[(12.0, 10.6), (12.0, 16.6)]);
+            }
+            Self::Pencil => {
+                pen.closed(&[
+                    (4.0, 20.0),
+                    (4.8, 15.6),
+                    (15.8, 4.6),
+                    (19.4, 8.2),
+                    (8.4, 19.2),
+                ]);
+                pen.line(&[(13.4, 7.0), (17.0, 10.6)]);
+            }
+            Self::Ended => {
+                pen.line(&[(2.4, 8.6), (5.8, 12.0), (11.6, 5.2)]);
+                pen.line(&[(13.4, 12.4), (21.2, 20.2)]);
+                pen.line(&[(21.2, 12.4), (13.4, 20.2)]);
+            }
+            Self::Check => pen.line(&[(5.0, 12.6), (10.0, 17.4), (19.2, 7.2)]),
             Self::Picture => {
                 pen.closed(&[(3.0, 3.6), (21.0, 3.6), (21.0, 20.4), (3.0, 20.4)]);
                 pen.draw(0.0, false, |p| {
@@ -367,7 +483,8 @@ mod tests {
         for icon in [
             Ghost, Reset, Close, Back, Forward, Eye, Hidden, Result, Machine, Folder, Git, Vpn,
             Target, Screen, Moon, Sun, Picture, Undo, Shape, Pieces, Palette, Past, Line, Tools,
-            Search, Plus, Up, Down, Grip, Sliders, Piece,
+            Search, Plus, Up, Down, Grip, Sliders, Piece, Nothing, One, Above, Below, Minus, Trash,
+            Check, Pencil, Ended,
         ] {
             let parts = icon.parts();
             assert!(!parts.is_empty(), "{icon:?}");

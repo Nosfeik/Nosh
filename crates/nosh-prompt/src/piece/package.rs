@@ -10,7 +10,10 @@ pub const KIND: Kind = Kind {
     group: Group::Language,
     cost: COST,
     does: Does::Find(find),
-    icon: Icon::new("\u{f487}").plain("▣", "pkg").needed(),
+    icon: Icon::new("\u{f487}")
+        .plain("▣", "")
+        .called(["proyecto", "project"])
+        .needed(),
     tones: Tones::new(Token::String),
     turn: 12,
     row: Some(12),

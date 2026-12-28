@@ -102,8 +102,11 @@ pub struct Kind {
     pub vars: &'static [&'static str],
     /// Its own keys in `[piece.<name>]`.
     pub options: &'static [Opt],
-    /// What it says in the configurators.
+    /// What it says in the configurators: something it does say with nothing
+    /// else in the settings. None for one that says what it is told to.
     pub sample: &'static str,
+    /// How it is when it says that.
+    pub sampled: State,
 }
 
 impl Kind {
@@ -125,7 +128,13 @@ impl Kind {
         vars: &[],
         options: &[],
         sample: "",
+        sampled: State::Normal,
     };
+
+    /// It says what it is told to, and nothing else.
+    fn waits_for_a_text(&self) -> bool {
+        self.sample.is_empty() && matches!(self.does, Does::Find(_))
+    }
 }
 
 /// How the configurators put them together.
@@ -228,6 +237,9 @@ pub struct Icon {
     nerd2: &'static str,
     unicode: &'static str,
     ascii: &'static str,
+    /// The letters in the place of the drawing, in Spanish and in English, when
+    /// they are not the name of something.
+    word: [&'static str; 2],
     /// Without it the text does not say what it is: it is there also with
     /// `icons = "few"`, and with `"none"` there are letters in its place.
     pub needed: bool,
@@ -240,6 +252,7 @@ impl Icon {
             nerd2: nerd,
             unicode: "",
             ascii: "",
+            word: ["", ""],
             needed: false,
         }
     }
@@ -261,6 +274,12 @@ impl Icon {
         }
     }
 
+    /// Where there is no drawing, these letters: in Spanish and in English.
+    #[must_use]
+    pub const fn called(self, word: [&'static str; 2]) -> Self {
+        Self { word, ..self }
+    }
+
     #[must_use]
     pub const fn needed(self) -> Self {
         Self {
@@ -269,12 +288,15 @@ impl Icon {
         }
     }
 
-    pub fn of(&self, charset: Charset) -> &'static str {
+    pub fn of(&self, charset: Charset, english: bool) -> &'static str {
+        let word = self.word[usize::from(english)];
         match charset {
             Charset::Auto | Charset::Nerd => self.nerd,
             Charset::Nerd2 => self.nerd2,
+            Charset::Unicode if self.unicode.is_empty() => word,
             Charset::Unicode => self.unicode,
-            Charset::Ascii => self.ascii,
+            Charset::Ascii if word.is_empty() => self.ascii,
+            Charset::Ascii => word,
         }
     }
 }
@@ -368,9 +390,30 @@ impl Opt {
 /// who draws a prompt that is not of any shell.
 pub fn samples() -> BTreeMap<Piece, Said> {
     let all = PIECES.iter().map(|p| (p.1, kind(p.1)));
-    all.filter(|(_, kind)| matches!(kind.does, Does::Find(_)))
-        .map(|(piece, kind)| (piece, Said::new(kind.sample)))
+    all.filter(|(_, kind)| matches!(kind.does, Does::Find(_)) && !kind.sample.is_empty())
+        .map(|(piece, kind)| (piece, Said::new(kind.sample).state(kind.sampled)))
         .collect()
+}
+
+/// What the settings tell a piece to say, for the ones that only say that:
+/// some words, or the name of the variable or of the file they come from.
+pub fn told(config: &Prompt, piece: Piece) -> Option<Said> {
+    let own = config
+        .of(piece)
+        .filter(|_| kind(piece).waits_for_a_text())?;
+    let texts = kind(piece)
+        .options
+        .iter()
+        .filter(|o| o.takes == Takes::Text);
+    let mut said = texts.filter_map(|o| Some((o.name, own.get(o.name)?.trim())));
+    let (name, text) = said.find(|(_, text)| !text.is_empty())?;
+    let sign = if name == "var" { "$" } else { "" };
+    Some(Said::new(format!("{sign}{text}")))
+}
+
+/// Whether a piece has nothing to say, wherever one is, until it is told what.
+pub fn lacks(config: &Prompt, piece: Piece) -> bool {
+    kind(piece).waits_for_a_text() && told(config, piece).is_none()
 }
 
 /// What the settings say of the pieces that no piece understands. The rest of
@@ -393,6 +436,9 @@ pub fn check(file: &File) -> Vec<Problem> {
 }
 
 #[cfg(test)]
+mod samples;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::path::Path;
@@ -402,9 +448,8 @@ mod tests {
         for (name, piece) in PIECES {
             let kind = kind(*piece);
             assert!(kind.title.iter().all(|t| !t.is_empty()), "{name}: title");
-            if matches!(kind.does, Does::Find(_)) {
-                assert!(!kind.sample.is_empty(), "{name}: sample");
-            }
+            let told = kind.options.iter().any(|o| o.takes == Takes::Text);
+            assert!(!kind.waits_for_a_text() || told, "{name}: sample");
             for option in kind.options {
                 assert!(option.accepts(option.usual), "{name}.{}", option.name);
             }
@@ -414,7 +459,10 @@ mod tests {
                 assert!(!secret.iter().any(|s| var.contains(s)), "{name}: {var}");
             }
             // Beside the text there is only what a terminal has.
-            assert!(kind.icon.ascii.is_ascii(), "{name}: icon");
+            for english in [false, true] {
+                let letters = kind.icon.of(Charset::Ascii, english);
+                assert!(letters.is_ascii(), "{name}: icon");
+            }
         }
     }
 

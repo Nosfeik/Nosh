@@ -254,7 +254,7 @@ fn take(situation: &Situation<'_>, theme: &str, settings: &str) -> io::Result<Ve
     let columns = if situation.name == "46 columnas" {
         46
     } else {
-        COLUMNS
+        columns()
     };
     let mut shell = Shell::sized(&home, 24, columns)?;
     let network = |shell: &mut Shell, way: &str| -> io::Result<()> {
@@ -412,9 +412,14 @@ fn session(theme: &str) -> io::Result<Vec<String>> {
     Ok(text.lines().map(str::to_owned).collect())
 }
 
+fn columns() -> u16 {
+    let own = std::env::var("NOSH_LAB_COLUMNS").ok();
+    own.and_then(|n| n.parse().ok()).unwrap_or(COLUMNS)
+}
+
 fn on_screen(text: &str) -> vt100::Screen {
     let rows = u16::try_from(text.matches('\n').count() + 1).unwrap_or(u16::MAX);
-    let mut parser = vt100::Parser::new(rows, COLUMNS, 0);
+    let mut parser = vt100::Parser::new(rows, columns(), 0);
     parser.process(b"\x1b[?25l");
     parser.process(text.as_bytes());
     parser.screen().clone()
@@ -424,6 +429,8 @@ fn on_screen(text: &str) -> vt100::Screen {
 /// a shell of its own. A scene is one of the situations of the design by its
 /// name, or what to do: commands and then what is left written, with `;;`
 /// between them. `+` before a command: only the prompt after it is wanted.
+/// `@` and some settings: the ones of the scenes after it, instead of the
+/// first. `NOSH_LAB_COLUMNS`: how wide the terminal is.
 pub fn shot(args: &[String]) -> io::Result<()> {
     let [file, theme, settings, scenes @ ..] = args else {
         return Err(io::Error::other("shot FILE THEME SETTINGS SCENE..."));
@@ -434,7 +441,12 @@ pub fn shot(args: &[String]) -> io::Result<()> {
         Look::DARK
     };
     let mut text = String::from("\x1b[?25l");
+    let mut settings = settings.as_str();
     for (n, scene) in scenes.iter().enumerate() {
+        if let Some(others) = scene.strip_prefix('@') {
+            settings = others;
+            continue;
+        }
         let steps: Vec<&str> = scene.split(";;").map(str::trim).collect();
         let (typed, before) = steps.split_last().unwrap_or((&"", &[]));
         let own = Situation {

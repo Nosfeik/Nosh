@@ -430,6 +430,7 @@ impl Inner {
             pictures: ask.pictures,
             logo: here().logo,
             english: ask.english,
+            sample: false,
         };
         let mut drawn = draw(&facts, &config, &theme, &canvas);
         let taken = drawn.at() + 2 + canvas.indent;
@@ -644,14 +645,18 @@ struct Host {
     logo: char,
 }
 
+/// Whether this is a container.
+pub fn boxed() -> bool {
+    let signs = ["/.dockerenv", "/run/.containerenv"];
+    signs.iter().any(|f| Path::new(f).exists())
+}
+
 fn here() -> &'static Host {
     static HERE: OnceLock<Host> = OnceLock::new();
     HERE.get_or_init(|| {
         let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
         let id = distribution(&release);
-        let boxed = ["/.dockerenv", "/run/.containerenv"]
-            .iter()
-            .any(|f| Path::new(f).exists());
+        let boxed = boxed();
         let host = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
         Host {
             container: boxed.then(|| container(host.trim(), &id)),

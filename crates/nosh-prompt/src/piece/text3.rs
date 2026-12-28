@@ -2,4 +2,4 @@
 
 use super::Kind;
 
-pub const KIND: Kind = super::text::slot(["Texto 3", "Text 3"]);
+pub const KIND: Kind = super::text::slot(["Texto propio 3", "Your text 3"]);

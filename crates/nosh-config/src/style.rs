@@ -87,6 +87,9 @@ impl Style {
         Some(style)
     }
 
+    /// Why a text of the settings is not one.
+    pub(crate) const INVALID: &str = "no es un color de la paleta ni uno como #ff8800";
+
     /// Whether [`Style::parse`] would take it.
     pub fn valid(text: &str) -> bool {
         let palette = Palette::new(Mode::Ansi, Accent::Nosbar, Mine::Auto, ErrorHue::Auto);

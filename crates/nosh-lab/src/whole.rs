@@ -296,8 +296,12 @@ fn wizard(camera: &Camera<'_>) -> io::Result<()> {
     shell.until(5, |s| {
         s.screen().alternate_screen() && s.text().contains("enter")
     });
-    // The first question is the font; the shapes are the second.
+    // First, what the font has. Then the VPN, which is the third, to the left.
     press(&mut shell, "1");
+    press(&mut shell, "\\e[B");
+    press(&mut shell, "\\e[B");
+    press(&mut shell, " ");
+    press(&mut shell, "\\e[D");
     shell.quiet(Duration::from_millis(200));
     camera.shot(&shell, "12-asistente")?;
     press(&mut shell, "^C");

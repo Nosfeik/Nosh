@@ -8,7 +8,9 @@ pub const KIND: Kind = Kind {
     title: ["Historial", "History"],
     group: Group::Shell,
     does: Does::Find(find),
-    icon: Icon::new("\u{f1da}").plain("hist", "hist").needed(),
+    icon: Icon::new("\u{f1da}")
+        .called(["historial", "history"])
+        .needed(),
     tones: Tones::new(Token::Dim),
     turn: 8,
     row: Some(8),

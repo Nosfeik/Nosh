@@ -14,7 +14,8 @@ pub fn cli(args: &[String]) -> ExitCode {
     match args.first().map(String::as_str) {
         None => edit(&path, true),
         Some("--tui" | "--tty") => edit(&path, false),
-        Some("--first") => first(&path),
+        // What the first terminal without settings runs by itself.
+        Some("--first") => crate::first::run(&path),
         Some("--reset") => match open(&path) {
             Some(mut editor) => {
                 editor.reset_all();
@@ -150,22 +151,9 @@ fn open(path: &Path) -> Option<Editor> {
     }
 }
 
-/// What the first terminal without settings runs by itself: the wizard, once.
-/// Whoever makes the file is the one that asks, so that of two terminals that
-/// open together only one does; and with the file there, even an empty one, it
-/// never asks again.
-fn first(path: &Path) -> ExitCode {
-    if let Some(folder) = path.parent() {
-        let _ = std::fs::create_dir_all(folder);
-    }
-    match std::fs::File::create_new(path) {
-        Ok(_) => edit(path, false),
-        Err(_) => ExitCode::SUCCESS,
-    }
-}
-
 /// The window if there is a screen, and if not the wizard in the terminal.
-fn edit(path: &Path, window: bool) -> ExitCode {
+pub fn edit(path: &Path, window: bool) -> ExitCode {
+    let new = !path.exists();
     let Some(mut editor) = open(path) else {
         return ExitCode::FAILURE;
     };
@@ -176,7 +164,7 @@ fn edit(path: &Path, window: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let store = Store::new(Some(path.to_owned()));
-    let well = nosh_config_wizard::ask(&mut editor, &store);
+    let well = nosh_config_wizard::ask(&mut editor, &store, new);
     if let Some(trouble) = editor.trouble() {
         eprintln!("{}: {}", path.display(), trouble.reason);
     }

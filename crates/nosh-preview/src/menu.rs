@@ -299,6 +299,151 @@ pub fn changed(config: &Config, part: Part) -> bool {
     reset(config, part) != *config
 }
 
+// ------------------------------------------------------------ direct choices
+
+/// What can go between two pieces, or before the command: some ready, and
+/// whatever one writes. The values the engine has a name for go by it; the
+/// others are text.
+pub const DIVIDERS: &[&str] = &["space", ">", "❯", "bar", "slash", "dot"];
+/// The same between two backgrounds, which can also end in each other.
+pub const CUTS: &[&str] = &["space", "flat", "point", "round", "slant", "bar"];
+pub const SIGNS: &[&str] = &["❯", ">", "$", "#", "λ", "none"];
+
+/// What is drawn as one of the ready ones: whoever has it finds it chosen.
+const ALIKE: &[(&str, &str)] = &[
+    ("arrow", "❯"),
+    ("|", "bar"),
+    ("│", "bar"),
+    ("/", "slash"),
+    ("·", "dot"),
+];
+
+fn known(value: &str) -> &str {
+    let same = ALIKE.iter().find(|a| a.0 == value);
+    same.map_or(value, |a| a.1)
+}
+
+/// The choices of a key that takes a few values and any other text.
+pub fn direct(config: &Config, key: &str, values: &[&str]) -> Option<Ask> {
+    let setting = settings().find(|s| s.key == key)?;
+    let now = describe::get(config, key);
+    let title = |value: &str| {
+        let known = setting.choices.iter().find(|c| c.value == value);
+        known.map_or(value, |c| in_ours(c.title)).to_owned()
+    };
+    let answers: Vec<Answer> = values
+        .iter()
+        .map(|value| Answer {
+            value: Some((*value).to_owned()),
+            title: title(value),
+        })
+        .collect();
+    let is = |a: &Answer| a.value == now;
+    let like = |a: &Answer| {
+        let now = now.as_deref().map(known);
+        now.is_some() && a.value.as_deref() == now
+    };
+    let at = answers.iter().position(is);
+    Some(Ask {
+        now: at.or_else(|| answers.iter().position(like)),
+        takes: What::Answers(answers),
+        ..Ask::of(setting, config)
+    })
+}
+
+/// The same key, as a field to write in: with what it has, when it is none of
+/// the ready ones.
+pub fn written(config: &Config, key: &str, values: &[&str]) -> Option<Ask> {
+    let ask = direct(config, key, values)?;
+    let now = describe::get(config, key).unwrap_or_default();
+    let own = ask.now.is_none() && settings().all(|s| s.key != key || !named_in(s, &now));
+    Some(Ask {
+        takes: What::Text(if own { now } else { String::new() }),
+        now: own.then_some(0),
+        ..ask
+    })
+}
+
+fn named_in(setting: &Setting, value: &str) -> bool {
+    setting.choices.iter().any(|c| c.value == value)
+}
+
+/// A key that is any short text, as a field.
+pub fn free(config: &Config, key: &str, title: [&'static str; 2]) -> Ask {
+    let now = describe::get(config, key).filter(|now| now != "auto");
+    Ask {
+        key: key.to_owned(),
+        title: in_ours(title),
+        now: now.is_some().then_some(0),
+        takes: What::Text(now.unwrap_or_default()),
+        shown: Shown::Name,
+        first: false,
+    }
+}
+
+/// The color of what is not a piece: `joint-color` and `sign-color`.
+pub fn color(config: &Config, key: &str) -> Option<Ask> {
+    let now = describe::get(config, key).filter(|now| now != "auto");
+    let own = describe::OWN.iter().find(|s| s.key == "color")?;
+    let mut answers = vec![Answer {
+        value: Some("auto".to_owned()),
+        title: in_ours(["Suyo", "Its own"]).to_owned(),
+    }];
+    answers.extend(own.choices.iter().map(|choice| Answer {
+        value: Some(choice.value.to_owned()),
+        title: in_ours(choice.title).to_owned(),
+    }));
+    let at = match &now {
+        None => Some(0),
+        Some(_) => answers.iter().position(|a| a.value == now),
+    };
+    Some(Ask {
+        key: key.to_owned(),
+        title: "",
+        takes: What::Answers(answers),
+        shown: Shown::Name,
+        first: false,
+        now: at,
+    })
+}
+
+/// The drawing of a piece: its own, none, or whatever one writes. The last one
+/// is the field. `seen`: it has its own when nobody says anything.
+pub fn icon(config: &Config, piece: Piece, seen: bool) -> [Ask; 2] {
+    let key = format!("piece.{}.icon", piece.name());
+    let now = describe::get(config, &key);
+    let english = Lang::chosen() == Lang::En;
+    let own = kind(piece)
+        .icon
+        .of(config.prompt.charset, english)
+        .to_owned();
+    // What it does by itself is not written.
+    let value = |text: String, usual: bool| (!usual).then_some(text);
+    let answers = vec![
+        Answer {
+            value: value(own, seen),
+            title: in_ours(["Suyo", "Its own"]).to_owned(),
+        },
+        Answer {
+            value: value(String::new(), !seen),
+            title: in_ours(["Nada", "None"]).to_owned(),
+        },
+    ];
+    let at = answers.iter().position(|a| a.value == now);
+    let title = in_ours(["Ícono", "Icon"]);
+    let ask = |takes, now| Ask {
+        key: key.clone(),
+        title,
+        takes,
+        shown: Shown::Name,
+        first: true,
+        now,
+    };
+    let text = now.filter(|_| at.is_none()).unwrap_or_default();
+    let own = (!text.is_empty()).then_some(0);
+    [ask(What::Answers(answers), at), ask(What::Text(text), own)]
+}
+
 // ---------------------------------------------------------------- pieces
 
 /// The place of a side in what [`sides`] gives.
@@ -432,6 +577,8 @@ pub fn spare(config: &Config, group: Option<Group>, search: &str) -> Vec<Piece> 
 /// group it has.
 fn alike(piece: Piece, word: &str) -> Option<usize> {
     let what = kind(piece);
+    let known = WORDS.iter().filter(|w| w.0 == piece);
+    let mut known = known.flat_map(|w| w.1);
     let names: Vec<String> = [piece.name()]
         .into_iter()
         .chain(what.title)
@@ -457,8 +604,58 @@ fn alike(piece: Piece, word: &str) -> Option<usize> {
         .iter()
         .chain(group.iter().flat_map(|g| &g.1))
         .map(|text| plain(text));
+    if known.any(|other| plain(other).starts_with(word)) {
+        return Some(3);
+    }
     others.any(|text| text.starts_with(word)).then_some(4)
 }
+
+/// What somebody would write to look for a piece, besides its name.
+const WORDS: &[(Piece, &[&str])] = &[
+    (Piece::Dir, &["directorio", "ruta", "path", "pwd"]),
+    (Piece::Git, &["branch", "repositorio", "cambios"]),
+    (
+        Piece::Vpn,
+        &["tun0", "túnel", "tunnel", "openvpn", "htb", "lhost"],
+    ),
+    (
+        Piece::Target,
+        &["objetivo", "ip", "máquina", "víctima", "rhost"],
+    ),
+    (Piece::Time, &["reloj", "fecha", "clock", "date"]),
+    (Piece::Took, &["tiempo", "tardó", "segundos", "elapsed"]),
+    (
+        Piece::Machine,
+        &[
+            "contenedor",
+            "container",
+            "ssh",
+            "host",
+            "usuario",
+            "user",
+            "exegol",
+        ],
+    ),
+    (
+        Piece::Result,
+        &["error", "código", "salida", "status", "falló"],
+    ),
+    (Piece::Load, &["cpu", "procesador"]),
+    (Piece::Ram, &["ram"]),
+    (Piece::Disk, &["espacio", "almacenamiento"]),
+    (Piece::Ip, &["red", "internet", "lan"]),
+    (Piece::Wifi, &["red", "internet", "ssid", "inalámbrica"]),
+    (Piece::Proxy, &["red", "internet", "burp"]),
+    (Piece::Docker, &["contenedor", "container"]),
+    (Piece::Jobs, &["procesos", "segundo plano"]),
+    (Piece::Kube, &["k8s"]),
+    (Piece::Python, &["venv", "virtualenv"]),
+    (Piece::Listener, &["reverse shell", "netcat", "nc"]),
+    (Piece::Android, &["celular", "teléfono", "adb"]),
+    (Piece::Text, &["nota", "variable"]),
+    (Piece::Identity, &["usuario", "credenciales", "login"]),
+    (Piece::Ticket, &["kerberos"]),
+];
 
 /// Without capitals nor accents.
 fn plain(text: &str) -> String {
@@ -479,6 +676,64 @@ mod tests {
     use super::*;
     use Piece::{Dir, Git, Machine, Result, Target, Time, Vpn};
     use nosh_config::section::Layout;
+
+    /// Everything one reads is in Spanish, and in English for who asks for it.
+    /// These are names, or the same word in both.
+    #[test]
+    fn each_language_has_its_own_words() {
+        const ALIKE: &[&str] = &[
+            "nosh",
+            "nosbar",
+            "Catppuccin",
+            "Dracula",
+            "Gruvbox",
+            "Nord",
+            "Tokyo Night",
+            "Nerd Font",
+            "Nerd Font 2",
+            "Unicode",
+            "ASCII",
+            "LS_COLORS",
+            "Git",
+            "Shell",
+            "Pentest",
+            "lsd",
+            "bat",
+            "ls",
+            "ll",
+            "la",
+            "lt",
+            "cat",
+            "4.2 KB",
+            "4.2K",
+            "4m 12s",
+            "Host",
+            "No",
+            "Mono",
+            "Magenta",
+            "Error",
+            "Logo",
+            "Color",
+            "Terminal",
+        ];
+        let choices = |setting: &Setting| {
+            let all = setting.choices.iter().map(|c| c.title);
+            all.chain([setting.title]).collect::<Vec<_>>()
+        };
+        let mut all: Vec<[&str; 2]> = settings().flat_map(choices).collect();
+        all.extend(describe::OWN.iter().flat_map(choices));
+        all.extend(NAMES.iter().map(|n| n.1));
+        all.extend(GROUPS.iter().map(|g| g.1));
+        all.extend(PARTS.iter().map(|p| p.1));
+        let mut same: Vec<&str> = all
+            .iter()
+            .filter(|[es, en]| es == en)
+            .map(|t| t[0])
+            .collect();
+        // A sign, a number or a time has no language.
+        same.retain(|t| t.chars().any(char::is_alphabetic) && !ALIKE.contains(t));
+        assert!(same.is_empty(), "{same:?}");
+    }
 
     #[test]
     fn a_piece_goes_where_it_is_taken() {
@@ -512,6 +767,57 @@ mod tests {
         let mut one = new.clone();
         one.prompt.take(Layout::Classic);
         assert!(sides(&one)[1].contains(&Target));
+    }
+
+    #[test]
+    fn a_few_ready_and_any_other_text() {
+        let own = Config::default();
+        let between = direct(&own, "joint", DIVIDERS).unwrap();
+        assert_eq!(between.now, Some(0));
+        let bar = between.answer(&own, 3);
+        assert_eq!(describe::get(&bar, "joint").as_deref(), Some("bar"));
+        assert_eq!(direct(&bar, "joint", DIVIDERS).unwrap().now, Some(3));
+        let field = written(&bar, "joint", DIVIDERS).unwrap();
+        assert_eq!(field.takes, What::Text(String::new()));
+        let typed = field.write(&own, "::");
+        assert_eq!(direct(&typed, "joint", DIVIDERS).unwrap().now, None);
+        let field = written(&typed, "joint", DIVIDERS).unwrap();
+        assert_eq!(field.takes, What::Text("::".to_owned()));
+        // The one of the engine and the one that is written are seen the same.
+        assert_eq!(direct(&own, "sign", SIGNS).unwrap().now, Some(0));
+        assert_eq!(written(&own, "sign", SIGNS).unwrap().now, None);
+        // Every shape the engine has a name for is one of them, with a
+        // background or without it.
+        for setting in settings().filter(|s| s.key == "joint" || s.key == "sign") {
+            let ready = if setting.key == "joint" {
+                [DIVIDERS, CUTS].concat()
+            } else {
+                SIGNS.to_vec()
+            };
+            for choice in setting.choices {
+                assert!(ready.contains(&known(choice.value)), "{}", choice.value);
+            }
+        }
+    }
+
+    #[test]
+    fn the_drawing_of_a_piece_is_its_own_none_or_any() {
+        let own = Config::default();
+        for seen in [true, false] {
+            let [ready, _] = icon(&own, Vpn, seen);
+            assert_eq!(
+                ready.now,
+                Some(usize::from(!seen)),
+                "what it does by itself"
+            );
+            for at in 0..2 {
+                let new = ready.answer(&own, at);
+                assert_eq!(icon(&new, Vpn, seen)[0].now, Some(at));
+            }
+        }
+        let new = icon(&own, Vpn, true)[1].write(&own, "@");
+        assert_eq!(icon(&new, Vpn, true)[0].now, None);
+        assert_eq!(icon(&new, Vpn, true)[1].takes, What::Text("@".to_owned()));
     }
 
     #[test]
@@ -574,6 +880,33 @@ mod tests {
         // Then a word of the name, and at the end what it is seen with.
         assert_eq!(found("proy")[0], Piece::Package);
         assert_eq!(found("kubectl")[0], Piece::Kube);
+        // And by what somebody who does not know its name would write.
+        for (text, piece) in [
+            ("hora", Time),
+            ("reloj", Time),
+            ("fecha", Time),
+            ("cpu", Piece::Load),
+            ("bateria", Piece::Battery),
+            ("docker", Piece::Docker),
+            ("tiempo", Piece::Took),
+        ] {
+            assert_eq!(found(text)[0], piece, "{text}");
+        }
+        let mut none = config.clone();
+        none.prompt.pieces.clear();
+        for (text, piece) in [
+            ("contenedor", Machine),
+            ("ssh", Machine),
+            ("maquina", Machine),
+            ("ip", Vpn),
+            ("ip", Target),
+            ("ip", Piece::Ip),
+            ("internet", Piece::Wifi),
+            ("usuario", Machine),
+            ("error", Result),
+        ] {
+            assert!(spare(&none, None, text).contains(&piece), "{text}");
+        }
         let system = found("sistema");
         assert!(system.contains(&Time) && system.iter().all(|p| kind(*p).group == Group::System));
         // Two words, in any order.

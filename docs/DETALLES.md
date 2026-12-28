@@ -22,7 +22,7 @@ Necesitas Linux x86_64, zsh 5.9 o más nuevo y, para compilar, Rust 1.95 o más 
 
 La ventana de ajustes corre en Wayland y en X11, y no necesita GTK ni Qt.
 
-`--real` es para que no instales en tu home por accidente: sin eso, el script nada más acepta otra carpeta. Si quieres empezar con el prompt como sale en las fotos, con el logo de tu distro, agrégale la configuración de ejemplo. Solo la copia si todavía no tienes una, y con ella el asistente ya no te pregunta:
+`--real` es para que no instales en tu home por accidente: sin eso, el script nada más acepta otra carpeta. Si quieres empezar con el prompt como sale en las fotos, con el logo de tu distro, agrégale la configuración de ejemplo. Solo la copia si todavía no tienes una, y con ella ya no se abre nada la primera vez:
 
 ```bash
 scripts/install --real --config config/ejemplo-clasico.toml ~
@@ -153,7 +153,7 @@ En otra terminal, o al día siguiente, esa variable está vacía. La herramienta
 
 ## El prompt
 
-Toma el lugar de powerlevel10k. Son piezas (lo que dice), una forma (cómo se dibuja) y una paleta (de qué color). Todo se cambia desde la ventana, desde la terminal o en el archivo, y las terminales abiertas cambian en ese momento.
+Toma el lugar de powerlevel10k. Son piezas (lo que dice), cómo se dibujan y una paleta (de qué color). Todo se cambia desde la ventana, desde la terminal o en el archivo, y las terminales abiertas cambian en ese momento.
 
 Lo que tarda se averigua aparte: el prompt sale con lo que ya se sabe y se corrige solo cuando llega lo demás. Git lo lee sin correr `git`, porque un `.git` que bajaste de un target puede traer comandos en su configuración.
 
@@ -192,7 +192,7 @@ De fábrica trae `result`, `machine`, `dir`, `git`, `vpn` y `target`. Las demás
 | `nested` | Si la abriste desde yazi, ranger, nvim, `nix-shell` y otros |
 | `direnv` | Lo que cargó direnv, o que hay un `.envrc` sin permitir |
 | `history` | Si el historial es el de la carpeta, con `per-directory-history` |
-| `text`, `text2`, `text3` | Un texto tuyo, la primera línea de un archivo o una variable |
+| `text`, `text2`, `text3` | Un texto tuyo, la primera línea de un archivo o una variable. Sin texto no salen |
 
 **Sistema**: `time`, `load`, `ram`, `swap`, `disk`, `battery`, `ip`, `wifi`, `proxy` y `arch`. La carga, la memoria y el disco salen cuando ya van altos, y la batería cuando no estás conectado.
 
@@ -211,9 +211,9 @@ nosh config set left machine,dir,vpn,git
 nosh config set right result,target
 ```
 
-Es lo mismo que las listas `left` y `right` del archivo, y salen en ese orden. Una pieza que esté en `pieces` y en ninguna lista se va al lado que diga la forma. En las formas de dos renglones también hay `before` y `beside`: antes de la orden y a su derecha.
+Es lo mismo que las listas `left` y `right` del archivo, y salen en ese orden. Una pieza que esté en `pieces` y en ninguna lista se va al lado que le toque. Con dos renglones también hay `before` y `beside`: antes de la orden y a su derecha.
 
-Si no cabe todo, primero se encoge lo que se puede y luego se va lo que menos importa. Lo que está mal es lo último que se quita. En las formas de un renglón, lo de la derecha también se va quitando conforme escribes.
+Si no cabe todo, primero se encoge lo que se puede y luego se va lo que menos importa. Lo que está mal es lo último que se quita. Con un solo renglón, lo de la derecha también se va quitando conforme escribes.
 
 ### Cada pieza a tu gusto
 
@@ -234,32 +234,30 @@ with = ["kubectl", "k9s"]   # solo con estas órdenes
 
 Todas tienen `side`, `show`, `icon`, `word`, `color`, `with` e `inside`, y varias tienen opciones propias. La lista está en [`PROMPT.md`](PROMPT.md#las-opciones-de-cada-una).
 
-### Las formas
+### Cómo se ve
+
+El prompt se arma con unas cuantas cosas, y cada una se cambia por su lado:
+
+| En la ventana | En el archivo | |
+|---|---|---|
+| Separador | `joint` | Lo que va entre dos piezas: nada, `>`, `❯`, `\|`, `/`, `·`, o el texto que tú quieras |
+| Símbolo | `sign` | Lo que va antes de la orden, también con el que tú quieras |
+| Relleno | `fill` | Lo que va detrás: nada, una banda de lado a lado, o un fondo por pieza |
+| Logo | `mark` | El fantasma, el de tu distro o ninguno |
+| Renglones | `rows` | Todo en uno, o la orden aparte |
+
+Con relleno, el separador también puede ser el corte de un fondo con otro: recto, en punta, redondo o inclinado. En «Más» están los íconos, las palabras, el marco, las orillas y lo que llena el renglón en medio.
 
 <p align="center">
-  <img src="img/prompt-formas.png" width="100%" alt="Las once formas del prompt">
+  <img src="img/prompt-formas.png" width="100%" alt="Once prompts distintos, hechos con las mismas opciones">
 </p>
 
-| `layout` | |
-|---|---|
-| `classic` | Un renglón, puro texto. Es la de fábrica, y la que uso |
-| `side` | Un renglón, con todo a la derecha |
-| `above` | Una banda sobre la orden |
-| `below` | En un renglón abajo, que se va con Enter |
-| `islands` | Cada pieza en su cápsula |
-| `trail` | Puntos de lado a lado, para que se los coma el fantasma |
-| `rail` | Una barra a la izquierda, que cambia de color cuando algo falla |
-| `whisper` | Con palabras y sin íconos |
-| `crypt` | Un marco, y las piezas cuelgan de él |
-| `ribbon` | Un color por pieza, con cortes inclinados |
-| `mist` | Un renglón, un color por pieza que se difumina |
+Si no quieres empezar de cero, «Empezar de» trae cuatro ya armados, y en el archivo `layout` pone cualquiera de los once de la foto. Sus nombres y los valores de cada clave están en [`PROMPT.md`](PROMPT.md#la-forma).
 
-A cualquiera le puedes cambiar una sola cosa: `rows`, `sides`, `fill`, `joint`, `ends`, `frame`, `gap`, `sign`, `icons` y `words`. Los valores están en [`PROMPT.md`](PROMPT.md#la-forma).
-
-La marca es `ghost`, `logo` (el de tu distro) o `none`. `past` dice a qué se encogen los prompts que ya pasaron, y `keep` cuáles se quedan completos.
+`past` dice a qué se encogen los prompts que ya pasaron, y `keep` cuáles se quedan completos.
 
 <p align="center">
-  <img src="img/prompt-marcas.png" width="60%" alt="Las marcas: el fantasma, el logo de la distro o ninguna">
+  <img src="img/prompt-marcas.png" width="60%" alt="El logo: el fantasma, el de la distro o ninguno">
 </p>
 
 ### Las paletas
@@ -277,13 +275,21 @@ dark.mine = "#7bd88f"
 light.accent = "#8a5a00"
 ```
 
+### La primera vez
+
+En la primera terminal que abras sin tener ajustes se abre la ventana, y tu prompt ya está listo mientras. Empieza con lo mínimo: la carpeta y el símbolo. Por SSH, en un contenedor, como root o donde no hay pantalla sale el asistente en la terminal. Si cierras cualquiera de los dos te quedas con lo mínimo, y no vuelve a salir solo.
+
+En `tmux`, `screen` y `zellij` no sale ninguno, porque a veces quien los abre es un script. Se queda para la primera terminal que abras fuera, o lo abres tú con `nosh config`. Con `NOSH_FIRST=0` no sale nunca.
+
 ### El asistente
 
-Sale solo una vez, en la primera terminal que abras sin tener ajustes. Son unas trece preguntas, cada opción va dibujada, y hasta el final no escribe nada. Si lo saltas con `q` ya no vuelve. Con `NOSH_FIRST=0` no sale nunca, y con `nosh config --tui` lo abres cuando quieras.
+Es `nosh config --tui`, para donde no hay pantalla. Todo está en una sola: arriba el prompt como va a quedar, y abajo lo que puede tener, cada cosa con su casilla. Con espacio la prendes o la apagas, y con `←` y `→` la mueves por el renglón, de un lado al otro. Si tecleas un nombre la buscas entre todas. Después vienen el separador, el símbolo, el logo, los íconos, el relleno, los renglones y la paleta. En el separador y en el símbolo puedes teclear el tuyo. `enter` guarda y `esc` sale sin escribir nada.
+
+Nada más pregunta algo antes si la terminal no dice qué letra tiene.
 
 <p align="center">
-  <img src="img/asistente-forma.png" width="49%" alt="El asistente, en Forma">
-  <img src="img/asistente-paleta.png" width="49%" alt="El asistente, en Paleta">
+  <img src="img/asistente-forma.png" width="49%" alt="El asistente al abrir: la carpeta y el símbolo">
+  <img src="img/asistente-paleta.png" width="49%" alt="El asistente con la VPN a la izquierda, otro separador y relleno">
 </p>
 
 ### La ventana
@@ -294,7 +300,9 @@ Sale solo una vez, en la primera terminal que abras sin tener ajustes. Son unas 
 
 `nosh config` abre una ventana con todo lo que se puede cambiar. Arriba siempre hay una terminal de muestra, y lo que señalas se ve ahí antes de escogerlo. Cada clic se guarda en ese momento, y `Ctrl+Z` deshace.
 
-Tiene siete secciones: Forma, Piezas, Colores, Al dar Enter, Línea, Herramientas y Terminal. En Piezas arrastras cada una a la izquierda o a la derecha, y con teclear su nombre la buscas. Lo que casi nadie cambia está detrás de «Más».
+Son cuatro lugares: Prompt, Colores, Comandos y Herramientas. En Prompt prendes lo que quieras ver y aparece arriba, en la terminal de muestra. Un texto tuyo primero lo escribes, y con eso queda prendido. De ahí mismo lo arrastras a otro lugar, o a la derecha, o al otro renglón si tienes dos, y si lo sueltas fuera se apaga. Un clic en una pieza abre su color, su ícono y sus opciones, y con teclear un nombre la buscas. Con el teclado, `Tab` llega a cada pieza, las flechas la mueven y `Supr` la apaga. Lo que casi nadie cambia está detrás de «Más», y «Restablecer» te deja otra vez con la carpeta y el símbolo.
+
+Las cosas se mueven, y si tu escritorio pide que no, se quedan quietas. También lo apagas con `NOSH_MOTION=0`.
 
 Donde no hay pantalla, como en un contenedor o por SSH, sale el asistente. Desde un script son `nosh config get`, `set` y `unset`, y `nosh config --reset` regresa lo del menú a como viene de fábrica.
 
@@ -333,9 +341,9 @@ Lo que hace falta para eso queda en `~/.cache/nosh/tools/`: una carpeta por aspe
 
 `bat` no acepta un tema suelto, hay que construirle su caché. Por eso nosh corre `bat cache --build` una vez por paleta, sin esperar a que termine. Tarda menos de un segundo, y mientras `bat` sale como lo tienes. Es el único programa que corre por su cuenta.
 
-Las opciones están en la sección Herramientas de la ventana: columnas, íconos, orden y fecha de `lsd`, y números, cuadrícula y paginado de `bat`. Mientras digan «Como lo tengas», mandan las tuyas.
+Las opciones están en Herramientas, en la ventana: «Lista de archivos» es `lsd`, con sus columnas, íconos, orden y fecha, y «Ver archivos» es `bat`, con sus números, cuadrícula y paginado. Mientras digan «Como lo tengas», mandan las tuyas.
 
-Los alias `ls`, `ll`, `la`, `lt` y `cat` vienen apagados. El asistente te pregunta por todos juntos, y en la ventana se escogen uno por uno.
+Los alias `ls`, `ll`, `la`, `lt` y `cat` vienen apagados. En el asistente se prenden todos juntos, y en la ventana uno por uno.
 
 ## Cómo apagar cada cosa
 
@@ -343,7 +351,7 @@ Los alias `ls`, `ll`, `la`, `lt` y `cat` vienen apagados. El asistente te pregun
 |---|---|
 | El prompt completo | `NOSH_PROMPT=0` |
 | El instantáneo | Borra su renglón del `.zshrc` |
-| El asistente de la primera vez | `NOSH_FIRST=0` |
+| Lo que se abre la primera vez | `NOSH_FIRST=0` |
 | Una pieza | Sácala en la ventana, o de `left`, `right` y `pieces` |
 | Los íconos | `icons = "none"`, o `charset = "ascii"` si tu fuente no los tiene |
 | Que se encoja lo pasado | `keep = "all"` |
@@ -434,7 +442,7 @@ Con variables, antes del renglón de nosh en el `.zshrc`:
 |---|---|
 | `NOSH_LANG=en` | En inglés. Si no la pones habla español, aunque tu sistema esté en otro idioma |
 | `NOSH_HIGHLIGHT`, `NOSH_COMPLETE`, `NOSH_PICK`, `NOSH_ENGAGE`, `NOSH_HISTORY`, `NOSH_PROMPT`, `NOSH_TOOLS` | Con `0` se apaga esa parte |
-| `NOSH_FIRST=0` | Que el asistente no salga solo |
+| `NOSH_FIRST=0` | Que no se abra nada la primera vez |
 | `NOSH_COMPLETE_SKIP=( curl )` | Deja esas herramientas con el completado de zsh |
 | `NOSH_LAYOUT`, `NOSH_PALETTE`, `NOSH_LEFT`, `NOSH_LSD`, `NOSH_ALIAS_CAT`... | Una clave del archivo, solo para esa shell. Los guiones se vuelven `_` |
 | `typeset -A NOSH_PIECE=( time.seconds true )` | Las opciones de una pieza, solo para esa shell |

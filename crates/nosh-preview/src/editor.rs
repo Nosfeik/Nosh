@@ -27,6 +27,8 @@ pub struct Editor {
     file: File,
     steps: Vec<Step>,
     trouble: Option<Trouble>,
+    /// What there is while there is no file.
+    start: Option<Config>,
 }
 
 const UNDO: usize = 200;
@@ -38,7 +40,29 @@ impl Editor {
             file,
             steps: Vec::new(),
             trouble: None,
+            start: None,
         }
+    }
+
+    /// Starts from these settings if there is no file yet. Nothing is written
+    /// until the first change, which goes with them.
+    pub fn start_from(&mut self, change: impl FnOnce(&mut Config)) {
+        if !self.path.exists() {
+            self.file.choose(change);
+            self.start = Some(self.config().clone());
+        }
+    }
+
+    /// The file as it is, or as it would be if somebody had written what one
+    /// starts from.
+    fn read(&self) -> Result<File, nosh_config::Problem> {
+        let mut file = File::open(&self.path)?;
+        if let Some(start) = &self.start
+            && !self.path.exists()
+        {
+            file.choose(|config| config.clone_from(start));
+        }
+        Ok(file)
     }
 
     pub fn path(&self) -> &Path {
@@ -110,7 +134,7 @@ impl Editor {
         let Some(step) = self.steps.pop() else {
             return false;
         };
-        match File::open(&self.path) {
+        match self.read() {
             // Somebody else wrote since: only what was chosen here goes back.
             Ok(mut file) if file.text() != step.text[1] => {
                 let [before, after] = &step.config;
@@ -131,7 +155,7 @@ impl Editor {
     /// Reads the file again. `true` when something in it is different.
     pub fn reload(&mut self) -> bool {
         let before = self.trouble.clone();
-        match File::open(&self.path) {
+        match self.read() {
             Ok(file) => {
                 let changed = file.config() != self.config();
                 self.file = file;
@@ -146,7 +170,7 @@ impl Editor {
     }
 
     fn edit(&mut self, change: impl FnOnce(&mut File)) -> bool {
-        let mut file = match File::open(&self.path) {
+        let mut file = match self.read() {
             Ok(file) => file,
             Err(problem) => {
                 self.trouble = Some(trouble(&problem));
@@ -256,6 +280,27 @@ right = [\"result\", \"vpn\", \"target\"]
         assert!(editor.can_undo() && editor.undo());
         assert_eq!(on_disk(&editor), "");
         assert!(!editor.can_undo() && !editor.undo());
+        end(&editor);
+    }
+
+    /// Who has no settings starts from the least, and it is written with the
+    /// first thing that is chosen.
+    #[test]
+    fn without_a_file_there_is_a_place_to_start_from() {
+        let mut editor = editor("start", "");
+        std::fs::remove_file(editor.path()).unwrap();
+        editor.start_from(describe::minimal);
+        assert_eq!(editor.config().prompt.wanted(), [Piece::Dir]);
+        assert!(!editor.path().exists() && !editor.reload());
+        assert!(editor.choose(|c| *c = menu::put(c, Piece::Vpn, Some((1, 0)))));
+        assert!(on_disk(&editor).contains("pieces = [\"dir\", \"vpn\"]"));
+        assert!(editor.undo());
+        assert_eq!(editor.config().prompt.wanted(), [Piece::Dir]);
+        end(&editor);
+        // Whoever has a file has what it says, though it says nothing.
+        let mut editor = self::editor("empty", "");
+        editor.start_from(describe::minimal);
+        assert_eq!(editor.config(), &Config::default());
         end(&editor);
     }
 

@@ -37,24 +37,74 @@ Mientras carga lo demás ya puedes escribir, y lo que escribas se queda en el re
 - Si también tienes el de powerlevel10k, gana el que esté primero, así que pon el de nosh arriba.
 - La primera vez no sale, porque nosh todavía no ha dibujado ningún prompt.
 
+## Lo mínimo
+
+Lo que se escribe la primera vez es la carpeta y el símbolo, y de ahí prendes lo que quieras:
+
+```toml
+sign = "❯"
+icons = "none"
+pieces = ["dir"]
+left = ["dir"]
+right = []
+mark = "none"
+```
+
+Un archivo que no dice nada sigue siendo lo de fábrica: el fantasma y las seis piezas de siempre.
+
 ## La forma
 
-`layout` es una forma con nombre: `classic`, `side`, `above`, `below`, `islands`, `trail`, `rail`, `whisper`, `crypt`, `ribbon` o `mist`. Están dibujadas en [DETALLES](DETALLES.md#las-formas). Cada una de estas claves le cambia una sola cosa, y con `"auto"` regresa a lo que diga la forma:
+`layout` es una forma con nombre, y sirve para empezar de algo ya armado. Están dibujadas en [DETALLES](DETALLES.md#cómo-se-ve).
+
+| `layout` | |
+|---|---|
+| `classic` | Un renglón, puro texto. Es la de fábrica, y la que uso |
+| `side` | Un renglón, con todo a la derecha |
+| `above` | Una banda sobre la orden |
+| `below` | En un renglón abajo, que se va con Enter |
+| `islands` | Cada pieza en su cápsula |
+| `trail` | Puntos de lado a lado, para que se los coma el fantasma |
+| `rail` | Una barra a la izquierda, que cambia de color cuando algo falla |
+| `whisper` | Con palabras y sin íconos |
+| `crypt` | Un marco, y las piezas cuelgan de él |
+| `ribbon` | Un color por pieza, con cortes inclinados |
+| `mist` | Un renglón, un color por pieza que se difumina |
+
+Cada una de estas claves le cambia una sola cosa, y con `"auto"` regresa a lo que diga la forma. Son las que mueves en la ventana:
 
 | Clave | Valores |
 |---|---|
 | `rows` | `one`, `above`, `below`: todo en un renglón, o en otro arriba o abajo de la orden |
 | `sides` | `split`, `left`, `right` |
 | `fill` | `none`, `band`, `soft`, `solid`: lo que va detrás del texto |
-| `joint` | `space`, `dot`, `bar`, `slash`, `flat`, `point`, `round`, `slant`: entre dos piezas |
+| `joint` | `space`, `dot`, `bar`, `slash`, `flat`, `point`, `round`, `slant`, o el texto que quieras: entre dos piezas |
 | `ends` | `flat`, `point`, `round`, `slant`, `fade` |
 | `frame` | `none`, `left`, `right`, `both`, `rail` (una barra a la izquierda), `rule` (una línea sobre el prompt; con `rows = "below"` no sale) |
 | `gap` | `blank`, `dots`, `line`: entre un lado y el otro |
-| `sign` | `none`, `arrow` |
+| `sign` | `none`, `arrow`, o el texto que quieras: antes de la orden |
 | `icons` | `none`, `few`, `many` |
 | `words` | `few`, `many`: `~/app` o `en ~/app` |
 
 Aparte están `mark`, `past` (a qué se encoge al dar Enter), `keep` (`none`, `moved`, `all`: cuáles se quedan completos), `spacing`, `slow`, `charset` (`auto`, `nerd`, `nerd2`, `unicode`, `ascii`) y `colors` (`auto`, `24`, `256`, `16`, `8`, `0`).
+
+### El separador y el símbolo que quieras
+
+`joint` y `sign` también aceptan cualquier texto de una a tres celdas de ancho. Se cuentan celdas y no letras: `漢` ocupa dos.
+
+```bash
+nosh config set joint '|'          # ~/app | main
+nosh config set joint '::'
+nosh config set joint-color accent
+nosh config set sign '$'
+nosh config set sign-color '#ff8800 bold'
+nosh config set sign-root '!'      # sin esto, root lleva #
+```
+
+Con `fill = "soft"` o `"solid"` los fondos se tocan y el separador cierra la pieza de la que viene, sobre su color. Si es un nombre como `point` o `slant`, un fondo entra en el otro con esa forma.
+
+El símbolo que escribes se pone del color de error cuando la orden falla, aunque tenga `sign-color`. Los prompts pasados con `past = "arrow"` llevan el mismo. Si tu texto es igual a un nombre gana el nombre: `dot` es el punto, no las tres letras. Lo que no cabe, o que cada terminal dibuja de otro ancho (como un emoji hecho de varios), no se acepta, y `nosh config check` te dice por qué. Donde solo hay ASCII sale lo más parecido: `❯` es `>`.
+
+`joint-color`, `sign-color` y `sign-root` regresan a lo suyo con `"auto"`.
 
 ## Una pieza a tu gusto
 
@@ -76,6 +126,8 @@ show = "always"             # aunque no tenga nada especial que decir
 [piece.dir.icons]
 "~/clientes/*" = "C"        # y el ícono
 ```
+
+`color` es el del texto, y con `fill = "solid"` el del fondo. Para decir los dos, `color = "bg=#112233 #ff8800"`. Desde la terminal es `nosh config set piece.dir.color '#ff8800'`, y `nosh config unset piece.dir.color` lo quita. En `git` es el de la rama; los cambios se siguen viendo aparte.
 
 `attention` y `wrong` son los colores de cuando algo pide que lo veas y de cuando está mal. En `like` y en `icons` gana el patrón más largo. `nosh config check` te dice si algo no existe.
 
@@ -123,7 +175,7 @@ Los papeles que más se notan son `accent` (lo del target), `mine` (lo tuyo) y `
 
 1. Un renglón en `pieces!`, en `crates/nosh-config/src/section/piece.rs`: `Node node;`.
 2. Su archivo, `crates/nosh-prompt/src/piece/node.rs`, con un `KIND`: cómo se llama, su ícono, sus colores, sus opciones y una función que contesta qué decir. `time.rs` es la más corta.
-3. Su prueba, en el mismo archivo.
+3. Su prueba, en el mismo archivo, y en `samples.rs` dónde dice lo que pusiste en `sample`. Es lo que enseña la ventana, y no puede enseñar algo que el prompt no va a decir.
 
 La función recibe un `Around`: la carpeta, las variables que la pieza pidió en `vars`, sus opciones, y con qué leer un archivo o buscar uno hacia arriba. `cost` dice cuánto cuesta: `Free` y `File` se preguntan en cada prompt; `Slow` se averigua en otro hilo y el prompt se corrige cuando contesta.
 

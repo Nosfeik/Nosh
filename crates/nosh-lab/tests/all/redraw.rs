@@ -202,6 +202,32 @@ fn a_list_and_a_picker() {
     assert_eq!(shell.text().matches("R400").count(), 1, "{}", shell.text());
 }
 
+/// The colors go off right when the window changes its size: in a trap the line
+/// can only be read, and what was painted is taken away with the next key.
+#[test]
+fn without_colors_in_the_middle_of_a_new_size() {
+    let Some((_home, mut shell)) = start("classic") else {
+        return;
+    };
+    shell.run("TRAPWINCH() { NOSH_HIGHLIGHT=0; _nosh_hl_switch }");
+    shell.run("left() { zle -M \"left=${#${(M)region_highlight:#*memo=nosh*}}\" }; zle -N left; bindkey '^O' left");
+    shell.send(b"echo corto");
+    shell.until(2, |s| row(s).contains("❯ echo corto"));
+    shell.quiet(Duration::from_millis(200));
+    shell.send(b"\x0f");
+    let some = |s: &Shell| s.text().contains("left=") && !s.text().contains("left=0");
+    assert!(shell.until(2, some), "{}", shell.text());
+    shell.resize(24, 100);
+    shell.quiet(Duration::from_millis(200));
+    assert!(!shell.text().contains("read-only"), "{}", shell.text());
+    shell.send(b"s");
+    shell.until(2, |s| row(s).contains("❯ echo cortos"));
+    assert_eq!(shell.text().matches("echo corto").count(), 1);
+    shell.send(b"\x0f");
+    let none = |s: &Shell| s.text().contains("left=0");
+    assert!(shell.until(2, none), "{}", shell.text());
+}
+
 #[test]
 fn a_paste_a_new_size_and_another_folder() {
     let Some((_home, mut shell)) = start("classic") else {

@@ -17,6 +17,7 @@ pub const KIND: Kind = Kind {
     word: ["como", "as"],
     vars: &["DOMAIN", "USER", "USERNAME"],
     sample: "svc_web@olmeca.htb",
+    sampled: State::Theirs,
     ..Kind::NEW
 };
 

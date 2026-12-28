@@ -11,6 +11,11 @@ pub struct Letters(HashMap<u32, [Option<char>; 2]>);
 
 /// The key with a code of `evdev`.
 pub fn key(code: u32, shift: bool, letters: &Letters) -> Option<Key> {
+    // One that writes something is what it writes, wherever it is: a keyboard
+    // that is a program numbers its keys as it wants.
+    if let Some(c) = letters.of(code, shift) {
+        return Some(Key::Letter(c));
+    }
     Some(match code {
         1 => Key::Escape,
         14 => Key::Backspace,
@@ -22,7 +27,7 @@ pub fn key(code: u32, shift: bool, letters: &Letters) -> Option<Key> {
         106 => Key::Right,
         108 => Key::Down,
         111 => Key::Delete,
-        code => Key::Letter(letters.of(code, shift)?),
+        _ => return None,
     })
 }
 
@@ -98,6 +103,10 @@ fn letter(name: &str) -> Option<char> {
     if let (Some(c), None) = (chars.next(), chars.next()) {
         return Some(c);
     }
+    // A keyboard that is a program says the number of each symbol.
+    if let Some(code) = name.strip_prefix("0x") {
+        return symbol(u32::from_str_radix(code, 16).ok()?);
+    }
     if let Some(code) = name.strip_prefix('U').filter(|c| c.len() >= 4) {
         return char::from_u32(u32::from_str_radix(code, 16).ok()?);
     }
@@ -160,6 +169,12 @@ mod tests {
         assert_eq!(key(17, false, &letters), None);
         let german = Letters::of_keymap(&keymap(29));
         assert_eq!(key(21, false, &german), Some(Key::Letter('z')));
+        let program = Letters::of_keymap(
+            "xkb_keycodes \"x\" {\n\t<K1> = 9;\n\t<K2> = 10;\n};\n\
+             xkb_symbols \"x\" {\n\tkey <K1> {\t[ 0x64 ] };\n\tkey <K2> {\t[ 0x1002192 ] };\n};",
+        );
+        assert_eq!(key(1, false, &program), Some(Key::Letter('d')));
+        assert_eq!(key(2, false, &program), Some(Key::Letter('→')));
         let none = Letters::of_keymap("");
         assert_eq!(key(44, false, &none), Some(Key::Letter('z')));
         assert_eq!(key(52, false, &none), Some(Key::Letter('.')));

@@ -12,7 +12,10 @@ pub const KIND: Kind = Kind {
     group: Group::Tool,
     cost: CALM,
     does: Does::Find(find),
-    icon: Icon::new("\u{f046}").plain("☑", "task").needed(),
+    icon: Icon::new("\u{f046}")
+        .plain("☑", "")
+        .called(["tareas", "tasks"])
+        .needed(),
     tones: Tones::new(Token::String),
     turn: 8,
     row: Some(8),

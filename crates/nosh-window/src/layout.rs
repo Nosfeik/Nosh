@@ -1,753 +1,798 @@
 //! Where everything goes, in logical pixels. Nothing is drawn in this file, so
 //! that a test can measure it, and it names no setting: what there is comes
-//! from the description.
+//! from [`Plan`].
 //!
-//! At the left, the parts. Over the rest, the terminal, as wide as it can be:
-//! what a prompt has at its left and at its right is over the two lists the
-//! pieces are in. Under it, what the part has to choose, which moves if it does
-//! not fit.
+//! Over everything, the places and the terminal. Under it, what the place has,
+//! which moves if it does not fit; and over that, the options of a piece when
+//! it is open.
 
 use crate::canvas::Rect;
-use nosh_config::describe::{Part, Shown};
 use nosh_config::section::Piece;
 
-/// The border of the window and the air inside it.
-pub const EDGE: f32 = 12.0;
-/// The side of nearly everything that can be pressed.
-pub const CELL: f32 = 48.0;
-/// The least it can be.
-pub const LEAST: f32 = 45.0;
-pub const GAP: f32 = 6.0;
-pub const CARD_GAP: f32 = 8.0;
-const PAD: f32 = 12.0;
-/// The parts with their names, and only with their drawings.
-const RAIL: f32 = 156.0;
-/// Under this width there is no room for the names.
-pub const WIDE: f32 = 820.0;
-/// Under this one, one list of pieces goes under the other.
-const PAIR: f32 = 560.0;
-/// The name of what is chosen when it is beside its answers, and over them.
-const BESIDE: (f32, f32) = (104.0, 190.0);
-/// What a letter of a name takes, a little more than it does.
-const LETTER: f32 = 7.8;
-const OVER: f32 = 30.0;
-/// The name of an answer, over its drawing.
-pub const NAME: f32 = 26.0;
-/// A row of the small terminals, and the air around them.
-pub const ROW: f32 = 20.5;
-pub const FRAME: f32 = 5.0;
-pub const AIR: f32 = 8.0;
+/// The air at the sides of the window.
+pub const EDGE: f32 = 16.0;
+/// How tall is nearly everything that can be pressed.
+pub const ROW: f32 = 48.0;
+/// The least it can be, either way.
+pub const LEAST: f32 = 44.0;
+pub const GAP: f32 = 8.0;
+const HEADER: f32 = 64.0;
+const TILE: f32 = 64.0;
+const CARD: f32 = 76.0;
+/// A switch with its name, and the least it takes across.
+const CELL: f32 = 56.0;
+const CELL_WIDE: f32 = 236.0;
+/// From the end of it to what takes a switch back.
+const BACK: f32 = 112.0;
+/// The least a field needs to be written in.
+const FIELD: f32 = 104.0;
+/// The column of the names in the options of a piece.
+const NAMES_POP: f32 = 142.0;
+const POP: f32 = 500.0;
+const POP_PAD: f32 = 16.0;
+/// What there is for the answers in the options of a piece.
+pub const POP_ROOM: f32 = POP - 2.0 * POP_PAD - NAMES_POP;
+/// Under this width the places are only their drawings.
+const WIDE: f32 = 700.0;
 
-pub const SIZE: (f32, f32) = (1120.0, 820.0);
-pub const LEAST_SIZE: (f32, f32) = (480.0, 560.0);
+pub const SIZE: (f32, f32) = (1100.0, 820.0);
+pub const LEAST_SIZE: (f32, f32) = (480.0, 480.0);
+
+/// The four places of the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Place {
+    Prompt,
+    Colors,
+    Commands,
+    Tools,
+}
+
+pub const PLACES: [Place; 4] = [Place::Prompt, Place::Colors, Place::Commands, Place::Tools];
 
 /// Something that can be pressed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Id {
+    Place(Place),
     Undo,
-    Reset,
     Close,
-    Part(Part),
+    /// In the prompt itself: it can be taken elsewhere, and pressing it opens
+    /// its options.
+    Piece(Piece),
+    /// Its box, which turns it on and off.
+    Toggle(Piece),
+    /// A group of pieces, or one of the tools.
+    Tab(usize),
+    Search,
+    /// Forgets what is looked for.
+    Clear,
     /// Of what there is to choose, which one, and which of its answers.
     Choice(usize, usize),
+    Switch(usize),
+    /// Takes back what a switch says, for the program to do as it does.
+    Auto(usize),
+    Field(usize),
     /// The number of one of them, down and up.
     Less(usize),
     Bigger(usize),
-    /// What is written in one of them.
-    Field(usize),
-    /// The detail of the part.
     More,
-    /// A piece in its list: it opens what it has to choose, and can be taken
-    /// to another place.
-    Piece(Piece),
-    Out(Piece),
-    Search,
-    Group(usize),
-    /// A piece that is out.
-    Add(Piece),
-    /// Out of what a piece has to choose.
-    Back,
-    Raise(Piece),
-    Lower(Piece),
-    /// The side of the piece that is open.
-    Side(usize),
+    Reset,
+    /// In the options of a piece: turns it off, forgets what is its own, and
+    /// shows the rest of them.
+    Off(Piece),
+    Own(Piece),
+    Rest,
 }
 
-impl Id {
-    /// The keyboard stops here. A piece goes out with the key that deletes.
-    pub fn stops(self) -> bool {
-        !matches!(self, Self::Out(_))
-    }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layer {
+    Fixed,
+    Stage,
+    Content,
+    Pop,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Target {
     pub id: Id,
     pub rect: Rect,
-    /// Tab goes from one group to the next; inside of one, the arrows.
+    /// The ones the arrows go through; Tab goes from one group to the next.
     pub group: usize,
+    pub layer: Layer,
 }
 
-/// A name, with its middle at the left of the text.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Name {
-    pub text: &'static str,
-    pub x: f32,
-    pub y: f32,
-}
-
-/// Something to choose, as far as it takes room.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Card {
-    /// `None` when it is the name of the part itself.
-    pub title: Option<&'static str>,
-    pub shown: Shown,
-    pub takes: Takes,
-}
-
+/// How something to choose is laid out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Takes {
-    /// So many answers, and the rows of terminal the tallest one has.
-    Answers(usize, usize),
+pub enum Look {
+    Chips,
+    /// Circles of a color.
+    Dots,
+    /// Boxes in columns: a palette in each one.
+    Cards,
+    /// The same with its name over them: a few rows of a terminal in each one.
+    Samples,
+    /// The same, for a command in each one.
+    Lines,
+    Switch,
+    /// A box with a name and a switch, one after another in columns.
+    Cell,
+    /// A row of its own, with its switch at the end.
+    Wide,
+    Field,
     Number,
-    Text,
 }
 
-/// What is under the terminal.
-#[derive(Debug, Clone)]
-pub enum Sheet {
-    Asks {
-        asks: Vec<Card>,
-        /// There is a detail, and it is open or not.
-        more: Option<bool>,
-        /// How many of them are not of the detail.
-        first: usize,
-    },
-    Pieces {
-        sides: Vec<Vec<Piece>>,
-        titles: Vec<&'static str>,
-        groups: usize,
-        spare: Vec<Piece>,
-    },
-    Piece {
-        piece: Piece,
-        sides: usize,
-        title: &'static str,
-        asks: Vec<Card>,
-    },
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spec {
+    pub look: Look,
+    /// How long its name is. 0: it has none.
+    pub title: f32,
+    /// How long each answer is.
+    pub widths: Vec<f32>,
+    /// It goes in the same row as the one before, if there is room.
+    pub joined: bool,
+    /// Of a switch: what it says can be taken back.
+    pub auto: bool,
+    pub said: bool,
 }
 
-/// What decides where things go.
-#[derive(Debug, Clone)]
-pub struct Facts {
+/// The options of a piece, and the point they come from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pop {
+    pub piece: Piece,
+    pub from: (f32, f32),
+    pub scroll: f32,
+    /// How many are seen at once, and whether the rest are.
+    pub first: usize,
+    pub more: bool,
+}
+
+/// What goes under the terminal before what there is to choose.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Search {
+    /// There is nothing to look for.
+    None,
+    Empty,
+    /// Something is written in it.
+    Full,
+}
+
+pub struct Plan<'a> {
     pub size: (f32, f32),
-    pub parts: Vec<Part>,
-    pub sheet: Sheet,
+    /// How long the name of each place is.
+    pub places: [f32; 4],
+    pub stage: f32,
     pub scroll: f32,
+    /// How long the name of each group is.
+    pub tabs: &'a [f32],
+    pub search: Search,
+    pub tiles: &'a [Piece],
+    /// How many boxes there is room for, though there are less now.
+    pub room: usize,
+    pub specs: &'a [Spec],
+    /// How long the longest of their names is.
+    pub names: f32,
+    /// How many are seen without asking for more, and how many are of the
+    /// place: the rest are of the piece that is open.
+    pub first: usize,
+    pub own: usize,
+    pub more: bool,
+    /// How long are the two buttons under it all.
+    pub buttons: [f32; 2],
+    pub pop: Option<Pop>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Layout {
-    /// The parts have their names.
-    pub wide: bool,
-    /// The bar with the title: the window is moved from here.
     pub header: Rect,
-    pub terminal: Rect,
-    /// Where the cards are seen. They move inside it.
-    pub viewport: Rect,
-    /// How far they can go.
-    pub reach: f32,
+    pub stage: Rect,
+    /// Where the content is seen.
+    pub view: Rect,
+    /// In the order of the keyboard.
+    pub targets: Vec<Target>,
+    /// The name of what there is to choose: where it starts, and its middle.
+    pub names: Vec<(usize, (f32, f32))>,
     pub scroll: f32,
-    pub cards: Vec<Rect>,
-    pub names: Vec<Name>,
-    /// The list of each side, whole, to let go of a piece in it.
-    pub lists: Vec<Rect>,
-    /// Always in their place.
-    pub fixed: Vec<Target>,
-    /// They move with the cards.
-    pub moving: Vec<Target>,
+    /// How far the content can move. If there is less of it than before, it
+    /// stays where it was: nothing goes from under the pointer.
+    pub reach: f32,
+    /// And how far it has to.
+    pub need: f32,
+    pub pop: Option<Rect>,
+    /// Under the name of the piece.
+    pub pop_view: Rect,
+    pub pop_scroll: f32,
+    pub pop_reach: f32,
+    pub pop_need: f32,
+    /// The places are written.
+    pub wide: bool,
 }
 
-/// `count` cells of the same width in a row.
-fn row(x: f32, y: f32, width: f32, height: f32, count: usize) -> impl Iterator<Item = Rect> {
-    let each = (width - GAP * (count as f32 - 1.0)) / count as f32;
-    (0..count).map(move |n| Rect::new(x + n as f32 * (each + GAP), y, each, height))
+/// The groups that are always there; each thing to choose has one more.
+const PLACE_GROUP: usize = 0;
+const TAB_GROUP: usize = 1;
+const SEARCH_GROUP: usize = 2;
+const TILE_GROUP: usize = 3;
+const MORE_GROUP: usize = 4;
+const RESET_GROUP: usize = 5;
+const BUTTON_GROUP: usize = 6;
+const POP_GROUP: usize = 7;
+const REST_GROUP: usize = 8;
+const PIECE_GROUP: usize = 100;
+const SPEC_GROUP: usize = 200;
+
+/// Puts one thing after another, in rows.
+struct Flow<'a> {
+    out: &'a mut Vec<Target>,
+    names: &'a mut Vec<(usize, (f32, f32))>,
+    layer: Layer,
+    left: f32,
+    right: f32,
+    column: f32,
+    /// Between two rows of different things.
+    air: f32,
+    x: f32,
+    y: f32,
+    /// How tall is what the row has already.
+    tall: f32,
+    /// How many boxes with a switch are in it.
+    cells: usize,
 }
 
-pub fn layout(facts: &Facts) -> Layout {
-    let (width, height) = facts.size;
-    let wide = width >= WIDE;
-    let inside = width - 2.0 * EDGE;
+impl Flow<'_> {
+    fn open(&self) -> bool {
+        self.tall > 0.0
+    }
+
+    fn next_row(&mut self, x: f32) {
+        if self.open() {
+            self.y += self.tall + GAP;
+        }
+        self.x = x;
+        (self.tall, self.cells) = (0.0, 0);
+    }
+
+    fn put(&mut self, id: Id, group: usize, width: f32, height: f32) {
+        let rect = Rect::new(self.x, self.y, width, height);
+        self.out.push(Target {
+            id,
+            rect,
+            group,
+            layer: self.layer,
+        });
+        self.x += width + GAP;
+        self.tall = self.tall.max(height);
+    }
+
+    /// As many columns as fit, and how long each one is.
+    fn columns(&self, least: f32) -> (usize, f32) {
+        let room = self.right - self.left;
+        let count = ((room + GAP) / (least + GAP)).floor().max(1.0);
+        (count as usize, (room - GAP * (count - 1.0)) / count)
+    }
+
+    fn cell(&mut self, n: usize, spec: &Spec) {
+        let (count, width) = self.columns(CELL_WIDE);
+        if self.cells == 0 || self.cells == count {
+            if self.open() && self.cells == 0 {
+                self.y += self.air;
+            }
+            self.next_row(self.left);
+        }
+        self.x = self.left + self.cells as f32 * (width + GAP);
+        self.cells += 1;
+        let group = SPEC_GROUP;
+        // What takes it back is inside of it, before its switch.
+        if spec.auto && spec.said {
+            let x = self.x + width - BACK;
+            self.out.push(Target {
+                id: Id::Auto(n),
+                rect: Rect::new(x, self.y, ROW, CELL),
+                group,
+                layer: self.layer,
+            });
+        }
+        self.put(Id::Switch(n), group, width, CELL);
+    }
+
+    fn spec(&mut self, n: usize, spec: &Spec) {
+        if spec.look == Look::Cell {
+            self.cell(n, spec);
+            return;
+        }
+        let group = SPEC_GROUP + 1 + n;
+        let room = self.right - self.left;
+        let least = if spec.look == Look::Field { FIELD } else { ROW };
+        let long: f32 = spec.widths.iter().map(|w| w + GAP).sum::<f32>() - GAP;
+        let fits = spec.joined && self.open() && self.x + long.max(least) <= self.right;
+        let mut from = self.left + if spec.joined { self.column } else { 0.0 };
+        if fits {
+            from = self.x;
+        } else {
+            if self.open() {
+                self.y += self.air;
+            }
+            self.next_row(from);
+            match spec.look {
+                Look::Wide => {}
+                Look::Samples => {
+                    self.name(n, self.left, 24.0);
+                    self.y += 28.0;
+                }
+                _ if spec.title > 0.0 => {
+                    self.name(n, self.left, ROW);
+                    from = self.left + self.column.max(spec.title + 12.0);
+                    // In little room, its answers go under its name.
+                    if room - (from - self.left) < 150.0 {
+                        self.y += 26.0;
+                        from = self.left;
+                    }
+                    self.x = from;
+                }
+                _ => {}
+            }
+        }
+        match spec.look {
+            Look::Chips | Look::Dots => {
+                for (at, width) in spec.widths.iter().enumerate() {
+                    let width = width.min(self.right - from);
+                    if self.x + width > self.right + 0.5 {
+                        self.next_row(from);
+                    }
+                    self.put(Id::Choice(n, at), group, width, ROW);
+                    if spec.look == Look::Dots {
+                        self.x -= GAP - 1.0;
+                    }
+                }
+                if spec.look == Look::Dots {
+                    self.x += 2.0 * GAP;
+                }
+            }
+            Look::Cards | Look::Lines | Look::Samples => {
+                let (least, height) = match spec.look {
+                    Look::Cards => (176.0, CARD),
+                    Look::Samples => (232.0, CARD),
+                    _ => (430.0, 52.0),
+                };
+                let (count, width) = self.columns(least);
+                for at in 0..spec.widths.len() {
+                    let column = at % count;
+                    if column == 0 {
+                        self.next_row(self.left);
+                    }
+                    self.x = self.left + column as f32 * (width + GAP);
+                    self.put(Id::Choice(n, at), group, width, height);
+                }
+            }
+            Look::Switch => {
+                let width = spec.widths.first().copied().unwrap_or(ROW);
+                self.put(Id::Switch(n), group, width, ROW);
+            }
+            Look::Wide => {
+                self.name(n, self.left, ROW);
+                self.put(Id::Switch(n), group, room, ROW);
+            }
+            Look::Field => {
+                // What one writes to be read has the whole row; a sign does not
+                // need it.
+                let alone = self.layer == Layer::Pop && !spec.joined;
+                let most = if alone { f32::MAX } else { 150.0 };
+                let width = (self.right - self.x).min(most);
+                self.put(Id::Field(n), group, width, ROW);
+            }
+            Look::Number => {
+                self.put(Id::Less(n), group, ROW, ROW);
+                self.x += ROW;
+                self.put(Id::Bigger(n), group, ROW, ROW);
+            }
+            Look::Cell => {}
+        }
+    }
+
+    fn name(&mut self, n: usize, x: f32, tall: f32) {
+        self.names.push((n, (x, self.y + tall / 2.0)));
+    }
+
+    /// A button in a row of its own.
+    fn button(&mut self, id: Id, group: usize, width: f32) {
+        self.next_row(self.left);
+        self.y += 2.0 * self.air;
+        self.put(id, group, width, ROW);
+    }
+
+    fn end(&self) -> f32 {
+        self.y + self.tall
+    }
+}
+
+pub fn layout(plan: &Plan<'_>) -> Layout {
+    let (w, h) = plan.size;
     let mut out = Layout {
-        wide,
-        header: Rect::new(EDGE, EDGE, inside, CELL),
+        header: Rect::new(0.0, 0.0, w, HEADER),
+        wide: w >= WIDE,
         ..Layout::default()
     };
-    let right = EDGE + inside;
-    for (n, id) in [Id::Undo, Id::Reset, Id::Close].into_iter().enumerate() {
-        let x = right - CELL - (2 - n) as f32 * (CELL + GAP);
-        out.fixed.push(Target {
-            id,
-            rect: Rect::new(x, EDGE, CELL, CELL),
-            group: n,
-        });
-    }
-    let top = EDGE + CELL + CARD_GAP;
-    let rail = if wide { RAIL } else { CELL };
-    for (n, part) in facts.parts.iter().enumerate() {
-        let y = top + n as f32 * (CELL + GAP);
-        out.fixed.push(Target {
-            id: Id::Part(*part),
-            rect: Rect::new(EDGE, y, rail, CELL),
-            group: 3,
-        });
-    }
-
-    let x = EDGE + rail + CARD_GAP;
-    let content = right - x;
-    let tall = (height * 0.302).clamp(150.0, 380.0);
-    out.terminal = Rect::new(x, top, content, tall);
-    let y = top + tall + CARD_GAP;
-    // Down to the border of the window: what moves goes under it.
-    out.viewport = Rect::new(x, y, content, (height - y).max(0.0));
-
-    let mut page = Column {
-        x,
-        y,
-        width: content,
-        group: 4,
-        beside: BESIDE.0,
-        out: &mut out,
+    let inside = (w - 2.0 * EDGE).max(1.0);
+    let fixed = |id, rect, group| Target {
+        id,
+        rect,
+        group,
+        layer: Layer::Fixed,
     };
-    if let Sheet::Asks { asks, .. } | Sheet::Piece { asks, .. } = &facts.sheet {
-        // The same for all of them, so that the answers are in a column.
-        let names = asks.iter().filter(|a| is_small(a)).filter_map(|a| a.title);
-        let long = names.map(|n| n.chars().count()).max().unwrap_or(0);
-        page.beside = (long as f32 * LETTER + 14.0).clamp(BESIDE.0, BESIDE.1);
+    let top = (HEADER - ROW) / 2.0;
+    let mut x = if w >= 560.0 { 122.0 } else { 58.0 };
+    for (place, name) in PLACES.iter().zip(plan.places) {
+        let width = if out.wide { name + 50.0 } else { ROW + 8.0 };
+        let rect = Rect::new(x, top, width, ROW);
+        out.targets
+            .push(fixed(Id::Place(*place), rect, PLACE_GROUP));
+        x += width + 2.0;
     }
-    match &facts.sheet {
-        Sheet::Asks { asks, more, first } => page.asks(asks, *more, *first),
-        Sheet::Pieces {
-            sides,
-            titles,
-            groups,
-            spare,
-        } => page.pieces(sides, titles, *groups, spare),
-        Sheet::Piece {
-            piece,
-            sides,
-            title,
-            asks,
-        } => page.piece(*piece, *sides, title, asks),
+
+    let tall = plan.stage.min(h - HEADER).max(1.0);
+    out.stage = Rect::new(EDGE, HEADER, inside, tall);
+    let start = out.stage.bottom() + 12.0;
+    out.view = Rect::new(0.0, start, w, (h - start).max(0.0));
+
+    let mut content = Vec::new();
+    let mut names = Vec::new();
+    let y = pieces(plan, &mut content, (EDGE, inside), start);
+    let mut flow = Flow {
+        out: &mut content,
+        names: &mut names,
+        layer: Layer::Content,
+        left: EDGE,
+        right: EDGE + inside,
+        column: plan.names,
+        air: 3.0,
+        x: EDGE,
+        y,
+        tall: 0.0,
+        cells: 0,
+    };
+    for (n, spec) in plan.specs.iter().enumerate().take(plan.first) {
+        flow.spec(n, spec);
     }
-    let end = page.y - CARD_GAP + EDGE;
-    out.reach = (end - height).max(0.0);
-    out.scroll = facts.scroll.clamp(0.0, out.reach);
-    let up = -out.scroll;
-    for card in out.cards.iter_mut().chain(&mut out.lists) {
-        *card = card.moved(0.0, up);
+    // The button is where the detail starts, and the detail under it.
+    let detail = plan.first < plan.own;
+    if detail {
+        flow.button(Id::More, MORE_GROUP, plan.buttons[0]);
     }
-    for name in &mut out.names {
-        name.y += up;
+    if detail && plan.more {
+        let rest = plan.specs.iter().enumerate().take(plan.own);
+        for (n, spec) in rest.skip(plan.first) {
+            flow.spec(n, spec);
+        }
     }
-    for target in &mut out.moving {
-        target.rect = target.rect.moved(0.0, up);
+    if !detail || plan.more {
+        flow.button(Id::Reset, RESET_GROUP, plan.buttons[1]);
+    }
+    let end = flow.end() + EDGE;
+    out.need = (end - h).max(0.0);
+    out.scroll = plan.scroll.max(0.0);
+    out.reach = out.need.max(out.scroll);
+    for target in &mut content {
+        target.rect.y -= out.scroll;
+    }
+    for name in &mut names {
+        name.1.1 -= out.scroll;
+    }
+    out.targets.extend(content);
+    out.names = names;
+
+    for (n, id) in [Id::Close, Id::Undo].into_iter().enumerate() {
+        let x = w - EDGE - ROW - n as f32 * (ROW + GAP);
+        let rect = Rect::new(x.max(0.0), top, ROW, ROW);
+        out.targets.push(fixed(id, rect, BUTTON_GROUP));
+    }
+    if let Some(pop) = plan.pop {
+        options(plan, pop, &mut out);
     }
     out
 }
 
-/// The least width an answer needs to be told from the others.
-fn least(shown: Shown) -> f32 {
-    match shown {
-        Shown::Tool => 400.0,
-        Shown::Look | Shown::Prompt | Shown::Font | Shown::Line => 286.0,
-        Shown::Sign | Shown::Past | Shown::Swatch => 200.0,
-        Shown::Piece => 140.0,
-        Shown::Name => 116.0,
-        Shown::Hue(_) => CELL,
+/// The groups, the search, and a box for each piece.
+fn pieces(plan: &Plan<'_>, out: &mut Vec<Target>, (left, width): (f32, f32), top: f32) -> f32 {
+    if plan.tabs.is_empty() {
+        return top;
     }
+    let mut push = |id, rect, group| {
+        out.push(Target {
+            id,
+            rect,
+            group,
+            layer: Layer::Content,
+        });
+    };
+    let right = left + width;
+    let (mut x, mut y) = (left, top);
+    for (n, name) in plan.tabs.iter().enumerate() {
+        let long = name + 28.0;
+        if x + long > right && x > left {
+            (x, y) = (left, y + ROW);
+        }
+        push(Id::Tab(n), Rect::new(x, y, long, ROW), TAB_GROUP);
+        x += long + 2.0;
+    }
+    if plan.search == Search::None {
+        return y + ROW + GAP;
+    }
+    let mut search = if right - x >= 170.0 {
+        let long = (right - x - GAP).min(240.0);
+        Rect::new(right - long, y, long, ROW)
+    } else {
+        y += ROW + 4.0;
+        Rect::new(left, y, width, ROW)
+    };
+    if plan.search == Search::Full {
+        search.w -= ROW;
+        let clear = Rect::new(search.right(), y, ROW, ROW);
+        push(Id::Search, search, SEARCH_GROUP);
+        push(Id::Clear, clear, SEARCH_GROUP);
+    } else {
+        push(Id::Search, search, SEARCH_GROUP);
+    }
+    y += ROW + GAP;
+    let count = match width {
+        w if w >= 900.0 => 4,
+        w if w >= 660.0 => 3,
+        w if w >= 440.0 => 2,
+        _ => 1,
+    };
+    let each = (width - GAP * (count - 1) as f32) / count as f32;
+    for (n, piece) in plan.tiles.iter().enumerate() {
+        let (row, column) = ((n / count) as f32, (n % count) as f32);
+        let rect = Rect::new(
+            left + column * (each + GAP),
+            y + row * (TILE + GAP),
+            each,
+            TILE,
+        );
+        push(Id::Toggle(*piece), rect, TILE_GROUP);
+    }
+    // With nothing found, the room of a row.
+    let rows = plan.tiles.len().max(plan.room).div_ceil(count).max(1);
+    y + rows as f32 * (TILE + GAP) + 14.0
 }
 
-/// How many go in a row, without leaving one alone in the last.
-fn per_row(shown: Shown, count: usize, width: f32) -> usize {
-    let most = ((width + GAP) / (least(shown) + GAP)).floor().max(1.0) as usize;
-    if count <= most {
-        return count.max(1);
+/// The box with the options of a piece, under it.
+fn options(plan: &Plan<'_>, pop: Pop, out: &mut Layout) {
+    let (w, h) = plan.size;
+    let width = POP.min(w - 2.0 * EDGE);
+    let x = (pop.from.0 - width / 2.0).clamp(EDGE, (w - EDGE - width).max(EDGE));
+    let y = pop.from.1.min((h - 200.0).max(0.0));
+    let mut targets = Vec::new();
+    let mut names = Vec::new();
+    let head = ROW + 2.0 * 8.0;
+    let mut flow = Flow {
+        out: &mut targets,
+        names: &mut names,
+        layer: Layer::Pop,
+        left: x + POP_PAD,
+        right: x + width - POP_PAD,
+        column: NAMES_POP,
+        air: 0.0,
+        x: x + POP_PAD,
+        y: y + head,
+        tall: 0.0,
+        cells: 0,
+    };
+    let mine = plan.specs.iter().enumerate().skip(plan.own);
+    let first = plan.own + pop.first;
+    for (n, spec) in mine.clone().take(pop.first) {
+        flow.spec(n, spec);
     }
-    if most > 2 && count % most == 1 && !matches!(shown, Shown::Hue(_)) {
-        return most - 1;
+    if first < plan.specs.len() {
+        flow.button(Id::Rest, REST_GROUP, plan.buttons[0]);
+        if pop.more {
+            for (n, spec) in mine.skip(pop.first) {
+                flow.spec(n, spec);
+            }
+        }
     }
-    most
+    let whole = flow.end() + 12.0 - y;
+    let tall = whole.min(h - y - 12.0).max(1.0);
+    out.pop_need = (whole - tall).max(0.0);
+    out.pop_scroll = pop.scroll.max(0.0);
+    out.pop_reach = out.pop_need.max(out.pop_scroll);
+    let rect = Rect::new(x, y, width, tall);
+    out.pop = Some(rect);
+    out.pop_view = Rect::new(x, y + head, width, (tall - head).max(0.0));
+    for target in &mut targets {
+        target.rect.y -= out.pop_scroll;
+    }
+    for name in &mut names {
+        name.1.1 -= out.pop_scroll;
+    }
+    let button = |id, at: f32, width: f32| Target {
+        id,
+        rect: Rect::new(rect.right() - 12.0 - at, y + 8.0, width, ROW),
+        group: POP_GROUP,
+        layer: Layer::Pop,
+    };
+    out.targets
+        .push(button(Id::Own(pop.piece), 68.0 + ROW + 4.0, ROW));
+    out.targets.push(button(Id::Off(pop.piece), 68.0, 68.0));
+    out.targets.extend(targets);
+    out.names.extend(names);
 }
 
-struct Column<'a> {
-    x: f32,
-    y: f32,
-    width: f32,
-    group: usize,
-    /// The width of the names beside their answers.
-    beside: f32,
-    out: &'a mut Layout,
-}
+/// A row of the prompt: its pieces from left to right, with where each one
+/// starts and ends, and the top and the bottom of it.
+pub type Pieces = (Vec<(Piece, f32, f32)>, f32, f32);
 
-/// Its name goes beside its answers, if there is room.
-fn is_small(ask: &Card) -> bool {
-    matches!(ask.shown, Shown::Hue(_) | Shown::Name | Shown::Piece)
-        || !matches!(ask.takes, Takes::Answers(..))
-}
-
-impl Column<'_> {
-    fn add(&mut self, id: Id, rect: Rect) {
-        let group = self.group;
-        self.out.moving.push(Target { id, rect, group });
-    }
-
-    /// A card down from here, and the air after it.
-    fn card(&mut self, height: f32) {
-        self.out
-            .cards
-            .push(Rect::new(self.x, self.y, self.width, height));
-        self.y += height + CARD_GAP;
-        self.group += 1;
-    }
-
-    fn name(&mut self, text: &'static str, x: f32, y: f32) {
-        self.out.names.push(Name { text, x, y });
-    }
-
-    fn asks(&mut self, asks: &[Card], more: Option<bool>, first: usize) {
-        for (n, ask) in asks.iter().enumerate().take(first) {
-            self.ask(n, ask);
-        }
-        let Some(open) = more else { return };
-        let rect = Rect::new(self.x, self.y, self.width, CELL);
-        self.add(Id::More, rect);
-        self.group += 1;
-        self.y += CELL + CARD_GAP;
-        if open {
-            for (n, ask) in asks.iter().enumerate().skip(first) {
-                self.ask(n, ask);
+/// Where each piece of the prompt can be taken from: as wide and as tall as a
+/// finger, whatever its letters are, without going over the one beside it.
+pub fn grips(rows: &[Pieces], within: &Rect) -> Vec<(Piece, Rect)> {
+    const AIR: f32 = 10.0;
+    let mut out = Vec::new();
+    let busy: Vec<_> = rows.iter().filter(|r| !r.0.is_empty()).collect();
+    for (n, (pieces, top, bottom)) in busy.iter().enumerate() {
+        // Between two rows, half for each; out of them there is room.
+        let middle = |a: &(Vec<_>, f32, f32), b: &(Vec<_>, f32, f32)| f32::midpoint(a.2, b.1);
+        let before = n.checked_sub(1).map(|n| middle(busy[n], busy[n + 1]));
+        let after = busy.get(n + 1).map(|next| middle(busy[n], next));
+        let (up, down) = match (before, after) {
+            (None, None) => {
+                let half = ((bottom - top) / 2.0 + 13.0).max(ROW / 2.0);
+                let center = f32::midpoint(*top, *bottom);
+                (center - half, center + half)
             }
-        }
-    }
-
-    /// The card of something to choose, with its answers.
-    fn ask(&mut self, n: usize, ask: &Card) {
-        // A name beside its answers, or over them when they need all the room.
-        let beside = is_small(ask) && self.width >= PAIR - 100.0;
-        let (mut x, mut y) = (self.x + PAD, self.y + PAD);
-        let mut width = self.width - 2.0 * PAD;
-        match ask.title {
-            Some(title) if beside => {
-                // Under it, the name of the color that is chosen.
-                let up = if matches!(ask.shown, Shown::Hue(_)) {
-                    9.0
-                } else {
-                    0.0
-                };
-                self.name(title, x + 4.0, y + CELL / 2.0 - up);
-                x += self.beside;
-                width -= self.beside;
-            }
-            Some(title) => {
-                self.name(title, x + 4.0, y + OVER / 2.0 - 3.0);
-                y += OVER;
-            }
-            None => {}
-        }
-        let (count, rows) = match ask.takes {
-            Takes::Answers(count, rows) => (count, rows),
-            Takes::Number => {
-                self.add(Id::Less(n), Rect::new(x, y, CELL, CELL));
-                let up = Rect::new(x + 2.0 * CELL + 2.0 * GAP, y, CELL, CELL);
-                self.add(Id::Bigger(n), up);
-                self.card(y + CELL + PAD - self.y);
-                return;
-            }
-            Takes::Text => {
-                self.add(Id::Field(n), Rect::new(x, y, width.min(420.0), CELL));
-                self.card(y + CELL + PAD - self.y);
-                return;
-            }
+            (None, Some(down)) => ((top - 13.0).min(down - ROW), down),
+            (Some(up), None) => (up, (bottom + 13.0).max(up + ROW)),
+            (Some(up), Some(down)) => (up, down.max(up + LEAST)),
         };
-        let height = match ask.shown {
-            Shown::Hue(_) | Shown::Name => CELL,
-            Shown::Swatch => NAME + 40.0 + FRAME,
-            _ => NAME + rows.max(1) as f32 * ROW + 2.0 * AIR + FRAME,
-        };
-        let each = per_row(ask.shown, count, width);
-        // A few short words do not need the whole width.
-        let wide = match ask.shown {
-            Shown::Name => width.min(each as f32 * (168.0 + GAP) - GAP),
-            Shown::Piece => width.min(each as f32 * (200.0 + GAP) - GAP),
-            Shown::Hue(_) => each as f32 * (CELL + GAP) - GAP,
-            _ => width,
-        };
-        for at in 0..count {
-            let y = y + (at / each) as f32 * (height + GAP);
-            if let Some(rect) = row(x, y, wide, height, each).nth(at % each) {
-                self.add(Id::Choice(n, at), rect);
-            }
+        // The line between two pieces, moved until all of them have room.
+        let mut edges: Vec<f32> = Vec::new();
+        for (at, (_, start, end)) in pieces.iter().enumerate() {
+            let own = (start - AIR).min(f32::midpoint(*start, *end) - ROW / 2.0);
+            let edge = match at.checked_sub(1).map(|n| pieces[n].2) {
+                // Far from the one before, it is its own.
+                Some(last) if start - last > 2.0 * AIR => own.max(last + AIR),
+                Some(last) => f32::midpoint(last, *start),
+                None => own,
+            };
+            edges.push(edge);
         }
-        let lines = count.div_ceil(each) as f32;
-        self.card(y + lines * (height + GAP) - GAP + PAD - self.y);
-    }
-
-    fn pieces(
-        &mut self,
-        sides: &[Vec<Piece>],
-        titles: &[&'static str],
-        groups: usize,
-        spare: &[Piece],
-    ) {
-        let across = if self.width >= PAIR { 2 } else { 1 };
-        let width = (self.width - CARD_GAP * (across as f32 - 1.0)) / across as f32;
-        for (at, pair) in sides.chunks(across).enumerate() {
-            // Room for one more than there are, to let go of it there.
-            let most = pair.iter().map(Vec::len).max().unwrap_or(0).max(1) as f32;
-            let tall = OVER + most * (CELL + GAP) - GAP + 2.0 * PAD - 4.0;
-            for (n, pieces) in pair.iter().enumerate() {
-                let x = self.x + n as f32 * (width + CARD_GAP);
-                let card = Rect::new(x, self.y, width, tall);
-                self.out.cards.push(card);
-                self.out.lists.push(card);
-                let title = titles.get(at * across + n).copied().unwrap_or_default();
-                self.name(title, x + PAD + 4.0, self.y + PAD - 2.0 + OVER / 2.0 - 3.0);
-                for (down, piece) in pieces.iter().enumerate() {
-                    let y = self.y + PAD - 4.0 + OVER + down as f32 * (CELL + GAP);
-                    let whole = width - 2.0 * PAD;
-                    let body = Rect::new(x + PAD, y, whole - CELL, CELL);
-                    self.add(Id::Piece(*piece), body);
-                    let out = Rect::new(body.right(), y, CELL, CELL);
-                    self.add(Id::Out(*piece), out);
-                }
-                self.group += 1;
-            }
-            self.y += tall + CARD_GAP;
-        }
-
-        let top = self.y;
-        let (x, inner) = (self.x + PAD, self.width - 2.0 * PAD);
-        let mut y = top + PAD;
-        // The search, and the groups beside it if they fit.
-        let beside = inner - 208.0 >= groups as f32 * 92.0;
-        let search = if beside { 202.0 } else { inner };
-        self.add(Id::Search, Rect::new(x, y, search, CELL));
-        self.group += 1;
-        let (from, wide, each) = if beside {
-            (x + 208.0, inner - 208.0, groups.max(1))
-        } else {
-            y += CELL + GAP;
-            (x, inner, ((inner + GAP) / (92.0 + GAP)).max(1.0) as usize)
-        };
-        for n in 0..groups {
-            let y = y + (n / each) as f32 * (CELL + GAP);
-            if let Some(rect) = row(from, y, wide, CELL, each).nth(n % each) {
-                self.add(Id::Group(n), rect);
-            }
-        }
-        self.group += 1;
-        y += groups.div_ceil(each) as f32 * (CELL + GAP);
-        let each = (((inner + GAP) / (260.0 + GAP)) as usize).max(1);
-        for (n, piece) in spare.iter().enumerate() {
-            let y = y + (n / each) as f32 * (CELL + GAP);
-            if let Some(rect) = row(x, y, inner, CELL, each).nth(n % each) {
-                self.add(Id::Add(*piece), rect);
-            }
-        }
-        // Never so short that it jumps when nothing is found.
-        let lines = spare.len().div_ceil(each).max(1) as f32;
-        y += lines * (CELL + GAP) - GAP;
-        self.card(y + PAD - top);
-    }
-
-    fn piece(&mut self, piece: Piece, sides: usize, title: &'static str, asks: &[Card]) {
-        let (x, y) = (self.x + PAD, self.y + PAD);
-        let right = self.x + self.width - PAD;
-        self.add(Id::Back, Rect::new(x, y, CELL, CELL));
-        self.group += 1;
-        for (n, id) in [Id::Raise(piece), Id::Lower(piece), Id::Out(piece)]
-            .into_iter()
+        let ends: Vec<f32> = pieces
+            .iter()
             .enumerate()
-        {
-            let x = right - CELL - (2 - n) as f32 * (CELL + GAP);
-            self.add(id, Rect::new(x, y, CELL, CELL));
+            .map(|(at, (_, start, end))| {
+                let own = (end + AIR).max(f32::midpoint(*start, *end) + ROW / 2.0);
+                edges.get(at + 1).map_or(own, |next| own.min(*next))
+            })
+            .collect();
+        let mut boxes: Vec<(f32, f32)> = edges.into_iter().zip(ends).collect();
+        // To the right, and what does not fit in the terminal, back.
+        let (first, last) = (within.x, within.right());
+        let mut from = first;
+        for (start, end) in &mut boxes {
+            *start = start.max(from);
+            *end = end.max(*start + LEAST);
+            from = *end;
         }
-        self.card(CELL + 2.0 * PAD);
-        let y = self.y + PAD;
-        let beside = self.width >= PAIR - 100.0;
-        let from = if beside { x + self.beside } else { x };
-        self.name(title, x + 4.0, y + if beside { CELL } else { OVER } / 2.0);
-        let y = if beside { y } else { y + OVER };
-        let each = if right - from >= 640.0 { sides } else { 2 };
-        let wide = (right - from).min(each as f32 * 174.0);
-        for n in 0..sides {
-            let y = y + (n / each) as f32 * (CELL + GAP);
-            if let Some(rect) = row(from, y, wide, CELL, each).nth(n % each) {
-                self.add(Id::Side(n), rect);
-            }
+        let mut to = last;
+        for (start, end) in boxes.iter_mut().rev() {
+            *end = end.min(to);
+            *start = start.min(*end - LEAST);
+            to = *start;
         }
-        let lines = sides.div_ceil(each) as f32;
-        self.card(y - self.y + lines * (CELL + GAP) - GAP + PAD);
-        for (n, ask) in asks.iter().enumerate() {
-            self.ask(n, ask);
+        for ((piece, ..), (start, end)) in pieces.iter().zip(boxes) {
+            out.push((*piece, Rect::new(start, up, end - start, down - up)));
         }
     }
+    out
 }
 
 impl Layout {
-    pub fn targets(&self) -> impl Iterator<Item = &Target> {
-        self.fixed.iter().chain(&self.moving)
-    }
-
     pub fn target(&self, id: Id) -> Option<&Target> {
-        self.targets().find(|t| t.id == id)
+        self.targets.iter().find(|t| t.id == id)
     }
 
     pub fn rect(&self, id: Id) -> Option<Rect> {
         self.target(id).map(|t| t.rect)
     }
 
-    /// What is at a point.
+    /// The pieces of the prompt go after the places, for the keyboard.
+    pub fn set_pieces(&mut self, pieces: &[(Piece, Rect)]) {
+        self.targets.retain(|t| t.layer != Layer::Stage);
+        let at = PLACES.len().min(self.targets.len());
+        let each = pieces.iter().enumerate().map(|(n, (piece, rect))| Target {
+            id: Id::Piece(*piece),
+            rect: *rect,
+            group: PIECE_GROUP + n,
+            layer: Layer::Stage,
+        });
+        self.targets.splice(at..at, each);
+    }
+
+    /// What is under a point. What is open is over everything else.
     pub fn at(&self, x: f32, y: f32) -> Option<Id> {
-        let hit = |targets: &[Target]| {
-            let found = targets.iter().find(|t| t.rect.holds(x, y));
-            found.map(|t| t.id)
+        let over = |layer: Layer| {
+            let all = self.targets.iter().filter(move |t| t.layer == layer);
+            all.filter(|t| t.rect.holds(x, y)).map(|t| t.id).next()
         };
-        hit(&self.fixed).or_else(|| {
-            self.viewport
-                .holds(x, y)
-                .then(|| hit(&self.moving))
-                .flatten()
-        })
-    }
-
-    /// The row of a piece in its list, with the button that takes it out.
-    pub fn piece(&self, piece: Piece) -> Option<Rect> {
-        let body = self.rect(Id::Piece(piece))?;
-        let out = self.rect(Id::Out(piece))?;
-        Some(Rect {
-            w: out.right() - body.x,
-            ..body
-        })
-    }
-
-    /// Where a piece would go if it was let go at a point: the side, and how
-    /// many are before it without counting itself.
-    pub fn slot(&self, piece: Piece, x: f32, y: f32) -> Option<(usize, usize)> {
-        if !self.viewport.holds(x, y) {
-            return None;
+        if self.pop.is_some_and(|pop| pop.holds(x, y)) {
+            let id = over(Layer::Pop)?;
+            let fixed = matches!(id, Id::Off(_) | Id::Own(_));
+            return (fixed || self.pop_view.holds(x, y)).then_some(id);
         }
-        let side = self.lists.iter().position(|l| l.inset(-3.0).holds(x, y))?;
-        Some((side, self.above(piece, side, y)))
+        over(Layer::Fixed)
+            .or_else(|| over(Layer::Stage))
+            .or_else(|| over(Layer::Content).filter(|_| self.view.holds(x, y)))
     }
 
-    fn above(&self, piece: Piece, side: usize, y: f32) -> usize {
-        self.in_list(side)
-            .filter(|(p, r)| *p != piece && r.center().1 < y)
-            .count()
-    }
-
-    /// The rows of a list.
-    pub fn in_list(&self, side: usize) -> impl Iterator<Item = (Piece, Rect)> + '_ {
-        let list = self.lists.get(side).copied().unwrap_or_default();
-        self.moving.iter().filter_map(move |t| match t.id {
-            Id::Piece(piece) if list.holds(t.rect.x, t.rect.y) => Some((piece, t.rect)),
-            _ => None,
-        })
-    }
-
-    /// How far the cards have to be for a target to be seen whole.
+    /// How far the content has to go for one of its things to be seen whole.
     pub fn scroll_to(&self, id: Id) -> f32 {
-        let Some(target) = self.moving.iter().find(|t| t.id == id) else {
+        let Some(target) = self.target(id) else {
             return self.scroll;
         };
-        let (top, bottom) = (self.viewport.y, self.viewport.bottom() - EDGE);
-        let rect = target.rect;
-        let to = if rect.y < top {
-            self.scroll - (top - rect.y) - GAP
-        } else if rect.bottom() > bottom {
-            self.scroll + (rect.bottom() - bottom)
-        } else {
-            self.scroll
+        let (view, now, reach) = match target.layer {
+            Layer::Content => (self.view, self.scroll, self.reach),
+            Layer::Pop if !matches!(id, Id::Off(_) | Id::Own(_)) => {
+                (self.pop_view, self.pop_scroll, self.pop_reach)
+            }
+            _ => return self.scroll,
         };
-        to.clamp(0.0, self.reach)
+        let rect = target.rect;
+        let to = if rect.y < view.y + 4.0 {
+            now - (view.y + 4.0 - rect.y)
+        } else if rect.bottom() > view.bottom() - EDGE {
+            now + rect.bottom() - (view.bottom() - EDGE)
+        } else {
+            now
+        };
+        to.clamp(0.0, reach)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nosh_config::section::piece::PIECES;
 
-    const SIZES: &[(f32, f32)] = &[
-        SIZE,
-        LEAST_SIZE,
-        (560.0, 720.0),
-        (819.0, 700.0),
-        (820.0, 600.0),
-        (1280.0, 500.0),
-        (2560.0, 1440.0),
-    ];
-
-    fn card(shown: Shown, count: usize, rows: usize) -> Card {
-        Card {
-            title: Some("Algo"),
-            shown,
-            takes: Takes::Answers(count, rows),
-        }
-    }
-
-    /// Dozens of pieces and a dozen looks: more than there are today.
-    fn sheets() -> Vec<Sheet> {
-        let all: Vec<Piece> = PIECES.iter().map(|p| p.1).collect();
-        let (some, rest) = all.split_at(4);
-        let asks = vec![
-            card(Shown::Look, 12, 3),
-            card(Shown::Sign, 3, 1),
-            card(Shown::Past, 4, 6),
-            card(Shown::Swatch, 9, 0),
-            card(Shown::Hue(nosh_config::Token::Accent), 12, 0),
-            card(Shown::Name, 11, 0),
-            card(Shown::Piece, 11, 1),
-            Card {
-                takes: Takes::Number,
-                ..card(Shown::Name, 0, 0)
-            },
-            Card {
-                takes: Takes::Text,
-                ..card(Shown::Name, 0, 0)
-            },
+    fn boxes(pieces: &[(f32, f32)]) -> Vec<Rect> {
+        let names = [
+            Piece::Dir,
+            Piece::Git,
+            Piece::Vpn,
+            Piece::Time,
+            Piece::Target,
         ];
-        let pieces = |sides: Vec<Vec<Piece>>| Sheet::Pieces {
-            titles: vec!["Lado"; sides.len()],
-            sides,
-            groups: 7,
-            spare: rest.to_vec(),
-        };
-        vec![
-            Sheet::Asks {
-                asks: asks.clone(),
-                more: Some(true),
-                first: 4,
-            },
-            pieces(vec![some.to_vec(), Vec::new()]),
-            pieces(vec![some[..1].to_vec(), some[1..].to_vec(), vec![], vec![]]),
-            Sheet::Piece {
-                piece: Piece::Vpn,
-                sides: 4,
-                title: "Lado",
-                asks,
-            },
-        ]
-    }
-
-    fn all() -> impl Iterator<Item = ((f32, f32), Layout)> {
-        SIZES.iter().flat_map(|size| {
-            sheets().into_iter().map(|sheet| {
-                let facts = Facts {
-                    size: *size,
-                    parts: nosh_config::describe::PARTS.iter().map(|p| p.0).collect(),
-                    sheet,
-                    scroll: 0.0,
-                };
-                (*size, layout(&facts))
-            })
-        })
+        let row = names.into_iter().zip(pieces).map(|(p, (a, b))| (p, *a, *b));
+        let within = Rect::new(16.0, 68.0, 600.0, 160.0);
+        let all = grips(&[(row.collect(), 130.0, 156.0)], &within);
+        all.into_iter().map(|g| g.1).collect()
     }
 
     #[test]
-    fn everything_that_is_pressed_is_big_enough() {
-        for ((width, height), layout) in all() {
-            for scale in [1.0f32, 1.25, 1.333_333, 1.5, 1.6, 1.75, 2.0] {
-                for target in layout.targets() {
-                    let r = target.rect;
-                    // In real pixels, where each edge lands.
-                    let side = |a: f32, b: f32| ((b * scale).round() - (a * scale).round()) / scale;
-                    let (w, h) = (side(r.x, r.right()), side(r.y, r.bottom()));
-                    assert!(
-                        r.w >= LEAST && r.h >= LEAST && w > LEAST - 1.0 && h > LEAST - 1.0,
-                        "{:?} is {}x{} at {width}x{height}",
-                        target.id,
-                        r.w,
-                        r.h
-                    );
-                }
+    fn a_small_piece_is_as_big_as_a_finger() {
+        for pieces in [
+            &[(30.0, 40.0)][..],
+            &[(30.0, 40.0), (50.0, 60.0), (70.0, 80.0)],
+            &[(20.0, 200.0), (211.0, 222.0), (233.0, 400.0)],
+            &[(560.0, 570.0), (580.0, 590.0), (600.0, 610.0)],
+        ] {
+            let all = boxes(pieces);
+            for rect in &all {
+                assert!(rect.w >= LEAST && rect.h >= LEAST, "{rect:?}");
+                assert!(rect.x >= 16.0 && rect.right() <= 616.0, "{rect:?}");
+            }
+            for (n, one) in all.iter().enumerate() {
+                assert!(!all[..n].iter().any(|other| one.meets(other)), "{all:?}");
             }
         }
+        // One that is long is taken from any part of it.
+        assert!(boxes(&[(20.0, 200.0), (211.0, 380.0)])[0].holds(190.0, 140.0));
     }
 
     #[test]
-    fn nothing_is_over_something_else_or_out_of_its_card() {
-        for ((width, height), layout) in all() {
-            let targets: Vec<&Target> = layout.moving.iter().collect();
-            for (n, a) in targets.iter().enumerate() {
-                for b in &targets[n + 1..] {
-                    let (a, b, at) = (a.rect, b.rect, (a.id, b.id));
-                    let apart = a.right() <= b.x + 0.01
-                        || b.right() <= a.x + 0.01
-                        || a.bottom() <= b.y + 0.01
-                        || b.bottom() <= a.y + 0.01;
-                    assert!(apart, "{at:?} at {width}x{height}");
-                }
-            }
-            for target in &layout.moving {
-                let r = target.rect;
-                let home = target.id == Id::More
-                    || layout.cards.iter().any(|c| {
-                        r.x >= c.x - 0.01
-                            && r.y >= c.y - 0.01
-                            && r.right() <= c.right() + 0.01
-                            && r.bottom() <= c.bottom() + 0.01
-                    });
-                assert!(home, "{:?} at {width}x{height}", target.id);
-            }
-            for card in &layout.cards {
-                assert!(card.right() <= width - EDGE + 0.01);
-            }
-            assert!(layout.terminal.h >= 150.0);
-        }
-    }
-
-    #[test]
-    fn what_is_let_go_goes_where_it_is_seen() {
-        let sheet = Sheet::Pieces {
-            sides: vec![vec![Piece::Dir, Piece::Git], vec![Piece::Target]],
-            titles: vec!["Izquierda", "Derecha"],
-            groups: 3,
-            spare: vec![Piece::Vpn],
-        };
-        let facts = Facts {
-            size: SIZE,
-            parts: vec![Part::Pieces],
-            sheet,
-            scroll: 0.0,
-        };
-        let layout = layout(&facts);
-        let of = |id| layout.rect(id).unwrap();
-        let (x, y) = of(Id::Piece(Piece::Git)).center();
-        assert_eq!(layout.slot(Piece::Vpn, x, y - 4.0), Some((0, 1)));
-        assert_eq!(layout.slot(Piece::Vpn, x, y + 4.0), Some((0, 2)));
-        assert_eq!(layout.slot(Piece::Git, x, y + 4.0), Some((0, 1)), "itself");
-        let (x, y) = of(Id::Piece(Piece::Target)).center();
-        assert_eq!(layout.slot(Piece::Git, x, y - 4.0), Some((1, 0)));
-        let (x, y) = of(Id::Search).center();
-        assert_eq!(layout.slot(Piece::Git, x, y), None);
-    }
-
-    #[test]
-    fn what_does_not_fit_moves() {
-        for ((_, height), first) in all() {
-            if first.reach == 0.0 {
-                continue;
-            }
-            let last = first.moving.last().unwrap().id;
-            let to = first.scroll_to(last);
-            assert!(to > 0.0 && to <= first.reach, "{last:?} {to}");
-            // What is under the terminal does not answer.
-            let (x, y) = first.terminal.center();
-            assert_eq!(first.at(x, y), None);
-            assert!(first.viewport.bottom() <= height + 0.01);
-        }
+    fn two_rows_share_the_room_between_them() {
+        let within = Rect::new(16.0, 68.0, 600.0, 160.0);
+        let rows = [
+            (vec![(Piece::Dir, 30.0, 90.0)], 120.0, 146.0),
+            (vec![(Piece::Vpn, 30.0, 90.0)], 146.0, 172.0),
+        ];
+        let all = grips(&rows, &within);
+        assert!(!all[0].1.meets(&all[1].1));
+        assert!(all.iter().all(|(_, rect)| rect.h >= LEAST));
     }
 }

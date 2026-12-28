@@ -5,7 +5,7 @@ use nosh_config::section::shape::{
     CHARSET, Charset, ENDS, FILL, FRAME, Fill, Frame, GAP, Gap, ICONS, Icons, JOINT, Joint, LAYOUT,
     Layout, ROWS, Reshape, Rows, SIDES, SIGN, Sides, Sign,
 };
-use nosh_config::section::{Mark, Prompt};
+use nosh_config::section::{Mark, Prompt, Typed};
 use nosh_config::{Config, Depth, Mode, Theme};
 use nosh_prompt::piece::{Said, State, kind, samples};
 use nosh_prompt::scenes::scenes;
@@ -790,6 +790,254 @@ fn no_two_segments_together_have_the_same_color() {
                     "{preset:?} {mode:?}: {text}"
                 );
             }
+        }
+    }
+}
+
+fn typed(text: &str) -> Typed {
+    Typed::new(text).unwrap()
+}
+
+/// Whatever is typed goes between the pieces, in every look, and the line is
+/// as wide as it says.
+#[test]
+fn a_typed_divider_is_in_every_look() {
+    let mut facts = scene("En un repo");
+    if let Some(git) = &mut facts.git {
+        git.head = nosh_prompt::facts::Head::Branch("main".to_owned());
+    }
+    let mut seen = 0;
+    for text in [">", "|", "λ", "::", "漢", "⚡", "e\u{301}", "~>"] {
+        for fill in [Fill::None, Fill::Soft, Fill::Solid, Fill::Band] {
+            for rows in [Rows::One, Rows::Above, Rows::Below] {
+                let reshape = Reshape {
+                    rows: Some(rows),
+                    fill: Some(fill),
+                    joint: Some(Joint::Typed(typed(text))),
+                    icons: Some(Icons::None),
+                    ..Reshape::default()
+                };
+                let mut prompt = layout(Layout::Classic, reshape);
+                for columns in [24, 30, 40, 59, 60, 80, 120] {
+                    prompt.pieces = vec![Piece::Dir, Piece::Git];
+                    let (got, theme) = drawn(&facts, &prompt, columns);
+                    let what = format!("{text} {fill:?} {rows:?} {columns}");
+                    let lines = [&got.above, &got.below].into_iter().flatten();
+                    for line in lines.chain([&got.left]) {
+                        assert!(line.width() <= columns, "{what}: {}", line.plain());
+                        let cells: usize = line
+                            .plain()
+                            .chars()
+                            .map(|c| unicode_width::UnicodeWidthChar::width(c).unwrap_or(0))
+                            .sum();
+                        assert_eq!(line.width(), cells, "{what}");
+                    }
+                    let whole = plain(&facts, &prompt, columns).concat();
+                    let both = whole.contains("main") && whole.contains("crates");
+                    let there = whole.contains(&format!(" {text} "));
+                    let over = whole.contains(&format!(" {text} main"));
+                    assert_eq!(both, there && over, "{what}: {whole}");
+                    seen += usize::from(both);
+                    // One that counts bytes is told the width.
+                    let zsh = got.left.zsh(&theme, false);
+                    if rows == Rows::One && both && text == "漢" {
+                        assert!(zsh.contains("%2{漢%}"), "{what}: {zsh}");
+                    }
+                }
+            }
+        }
+    }
+    assert!(seen > 500, "{seen}");
+}
+
+/// Between two backgrounds it ends the first one, read over its color.
+#[test]
+fn a_typed_divider_between_two_backgrounds() {
+    let reshape = Reshape {
+        fill: Some(Fill::Solid),
+        joint: Some(Joint::Typed(typed(">"))),
+        rows: Some(Rows::Above),
+        icons: Some(Icons::None),
+        ..Reshape::default()
+    };
+    let mut prompt = layout(Layout::Classic, reshape);
+    prompt.mark = Mark::None;
+    prompt.pieces = vec![Piece::Dir, Piece::Git];
+    let facts = scene("En un repo");
+    let (got, theme) = drawn(&facts, &prompt, 80);
+    let zsh = got.above.unwrap().zsh(&theme, true);
+    let (first, _) = zsh.split_once('>').unwrap();
+    assert!(
+        first.contains("crates") && first.contains("%K{#60a5fa}") && !first.contains("feat"),
+        "{zsh}"
+    );
+    // Its own color, over the same background.
+    prompt.joint_color = Some("#ff0000 bold".to_owned());
+    let (got, theme) = drawn(&facts, &prompt, 80);
+    let zsh = got.above.unwrap().zsh(&theme, true);
+    assert!(zsh.contains("%F{#ff0000}%B>"), "{zsh}");
+    prompt.reshape.fill = Some(Fill::None);
+    let (got, theme) = drawn(&facts, &prompt, 80);
+    let zsh = got.above.unwrap().zsh(&theme, true);
+    assert!(zsh.contains("%F{#ff0000}%B > "), "{zsh}");
+}
+
+#[test]
+fn a_typed_sign_says_who_and_how_it_went() {
+    let sign = |prompt: &Prompt, facts: &Facts| {
+        let (got, theme) = drawn(facts, prompt, 80);
+        (got.left.zsh(&theme, true), got.past.zsh(&theme, true))
+    };
+    let mut prompt = layout(
+        Layout::Classic,
+        Reshape {
+            sign: Some(Sign::Typed(typed("λ"))),
+            ..Reshape::default()
+        },
+    );
+    prompt.mark = Mark::None;
+    prompt.pieces = Vec::new();
+    let facts = Facts::default();
+    let failed = Facts {
+        failed: Some(1),
+        ..Facts::default()
+    };
+    let root = Facts {
+        root: true,
+        ..Facts::default()
+    };
+    assert_eq!(sign(&prompt, &facts).0, "%F{#60a5fa}λ %f");
+    assert_eq!(sign(&prompt, &failed).0, "%F{#f2b036}λ %f", "an error");
+    assert_eq!(sign(&prompt, &root).0, "%F{#60a5fa}%B# %b%f");
+    assert_eq!(sign(&prompt, &facts).1, "%F{#60a5fa}λ %f", "as it was");
+    prompt.sign_root = Some(typed("λλ"));
+    prompt.sign_color = Some("#ff8800".to_owned());
+    assert_eq!(sign(&prompt, &root).0, "%F{#ff8800}%Bλλ %b%f");
+    assert_eq!(sign(&prompt, &failed).0, "%F{#f2b036}λ %f");
+    // One that zsh would take for something of its own.
+    prompt.reshape.sign = Some(Sign::Typed(typed("$%")));
+    assert_eq!(sign(&prompt, &facts).0, "%F{#ff8800}$%{%}%% %f");
+    // As a typewriter writes it.
+    prompt.charset = Charset::Ascii;
+    for (text, ascii) in [("❯", "> "), ("»»", ">> "), ("λ", "> "), ("$", "$ ")] {
+        prompt.reshape.sign = Some(Sign::Typed(typed(text)));
+        assert_eq!(drawn(&facts, &prompt, 80).0.left.plain(), ascii);
+    }
+}
+
+/// A role of the palette or any color, for the text, and for what is behind it
+/// where there is something.
+#[test]
+fn a_piece_has_the_color_it_is_given() {
+    let facts = scene("Con target");
+    let zsh = |fill: Fill, piece: Piece, color: &str| {
+        let reshape = Reshape {
+            fill: Some(fill),
+            rows: Some(Rows::Above),
+            icons: Some(Icons::None),
+            ..Reshape::default()
+        };
+        let mut prompt = layout(Layout::Classic, reshape);
+        prompt.pieces = vec![piece];
+        let own = prompt.own.entry(piece).or_default();
+        own.set("color", Some(color));
+        let (got, theme) = drawn(&facts, &prompt, 80);
+        got.above.unwrap().zsh(&theme, true)
+    };
+    for (piece, text) in [
+        (Piece::Dir, "~/olmeca/scans"),
+        (Piece::Vpn, "10.10.14.7"),
+        (Piece::Target, "10.10.11.42"),
+    ] {
+        for (color, seen) in [("#ff8800", "#ff8800"), ("mine", "#60a5fa")] {
+            let none = zsh(Fill::None, piece, color);
+            assert!(none.contains(&format!("%F{{{seen}}}")), "{none}");
+            let soft = zsh(Fill::Soft, piece, color);
+            assert!(soft.contains(&format!("%F{{{seen}}}")), "{soft}");
+            let solid = zsh(Fill::Solid, piece, color);
+            assert!(solid.contains(&format!("%K{{{seen}}}")), "{solid}");
+            assert!(solid.contains(text), "{solid}");
+        }
+        // Both, said apart.
+        for fill in [Fill::Soft, Fill::Solid] {
+            let both = zsh(fill, piece, "bg=#112233 #ff8800");
+            assert!(
+                both.contains("%K{#112233}") && both.contains("%F{#ff8800}"),
+                "{fill:?}: {both}"
+            );
+            let behind = zsh(fill, piece, "bg=#112233");
+            assert!(behind.contains("%F{#fafafb}"), "{fill:?}: {behind}");
+        }
+    }
+}
+
+/// A branch is of its color also with changes, and these are seen as ever. One
+/// that is all of it a warning is still one.
+#[test]
+fn what_asks_to_be_seen_keeps_its_color() {
+    let zsh = |fill: Fill, piece: Piece, facts: &Facts| {
+        let reshape = Reshape {
+            fill: Some(fill),
+            rows: Some(Rows::Above),
+            ..Reshape::default()
+        };
+        let mut prompt = layout(Layout::Classic, reshape);
+        prompt.pieces = vec![piece];
+        let own = prompt.own.entry(piece).or_default();
+        own.set("color", Some("#ff8800"));
+        let (got, theme) = drawn(facts, &prompt, 80);
+        got.above.unwrap().zsh(&theme, true)
+    };
+    let mut facts = scene("En un repo");
+    let text = zsh(Fill::None, Piece::Git, &facts);
+    let (name, changes) = text.split_once("creds").unwrap();
+    assert!(name.contains("%F{#ff8800}"), "{text}");
+    assert!(changes.contains("%F{#") && changes.contains("!1"), "{text}");
+    let solid = zsh(Fill::Solid, Piece::Git, &facts);
+    assert!(solid.contains("%K{#ff8800}"), "{solid}");
+    let low = Said::new("9%").state(State::Attention);
+    facts.said.insert(Piece::Battery, low);
+    for fill in [Fill::None, Fill::Solid] {
+        let text = zsh(fill, Piece::Battery, &facts);
+        assert!(!text.contains("#ff8800"), "{text}");
+    }
+}
+
+#[test]
+fn one_knows_where_each_piece_is() {
+    let facts = scene("Con target");
+    for (reshape, rows) in [
+        (Reshape::default(), 0),
+        (Reshape::whole(Layout::Islands.shape()), 0),
+        (
+            Reshape {
+                frame: Some(Frame::Rule),
+                rows: Some(Rows::Above),
+                ..Reshape::default()
+            },
+            1,
+        ),
+    ] {
+        let mut prompt = layout(Layout::Classic, reshape);
+        prompt.pieces = vec![Piece::Dir, Piece::Vpn, Piece::Target];
+        let canvas = Canvas::default();
+        let (got, _) = drawn(&facts, &prompt, canvas.columns);
+        let places = got.places(2, &canvas);
+        let names: Vec<Piece> = places.iter().map(|p| p.piece).collect();
+        assert_eq!(names, prompt.pieces);
+        assert!(places.iter().all(|p| p.row == rows), "{places:?}");
+        let mut whole: Vec<String> = Vec::new();
+        whole.extend(got.above.iter().flat_map(|t| t.lines().map(|l| l.plain())));
+        if whole.is_empty() {
+            let right = got.right_for(2, &canvas).unwrap();
+            let blank = canvas.columns - got.at() - right.width();
+            whole.push(got.left.plain() + &" ".repeat(blank) + &right.plain());
+        }
+        for (place, text) in places.iter().zip(["scans", "10.10.14.7", "10.10.11.42"]) {
+            let cells = place.cells.len();
+            let row = whole[place.row].chars().skip(place.cells.start).take(cells);
+            let seen: String = row.collect();
+            assert!(seen.trim_end().ends_with(text), "{seen}");
         }
     }
 }

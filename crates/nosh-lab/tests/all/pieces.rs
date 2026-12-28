@@ -149,6 +149,17 @@ fn a_piece_for_a_command() {
     }
 }
 
+/// The three that say what one writes: with what the window leaves in the file
+/// they are in the prompt, and with only their name nobody sees them.
+#[test]
+fn a_text_of_ones_own() {
+    let on = "pieces = [\"dir\", \"text\", \"text2\"]\n[piece.text]\nvalue = \"cliente ACME\"\n";
+    let Some((_home, mut shell)) = start(on) else {
+        return;
+    };
+    says(&mut shell, |row| row.trim_end().ends_with("cliente ACME"));
+}
+
 #[test]
 fn prompts_that_stay_whole() {
     let Some((home, mut shell)) = start("keep = \"moved\"\n") else {
