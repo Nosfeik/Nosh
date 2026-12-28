@@ -82,11 +82,19 @@ Todo lo que sale en las fotos es inventado: los hosts, las contraseñas y lo que
 
 ### Resaltado
 
+<p align="center">
+  <img src="img/resaltado.png" width="100%" alt="Doce líneas de un día normal, resaltadas">
+</p>
+
 Distingue lo que importa en un pentest: IPs, rangos, puertos, dominios, URLs, usuarios, hashes, paquetes de Android, headers, payloads, wordlists y dónde va el `FUZZ`. También separa lo tuyo de lo del target, por ejemplo tu `LHOST` y la IP que estás atacando, y reconoce las contraseñas.
 
 Y marca lo que está mal antes de que le des Enter: el comando que no existe, el flag que esa herramienta no tiene, la wordlist que no está donde dices, la comilla que se quedó abierta. También señala un host que no está en el alcance del engagement. En las líneas que van dentro de otra (`bash -c '...'`, `ssh host '...'`, `docker exec`) hace lo mismo.
 
 ### Completado
+
+<p align="center">
+  <img src="img/completado.png" width="100%" alt="Los flags de gobuster dir, cada uno con su descripción">
+</p>
 
 Tab enseña los flags con lo que hace cada uno. Salen primero los obligatorios que te faltan, y los que ya pusiste no se repiten. Después de un flag ofrece lo que va ahí: wordlists si pide una wordlist, tus interfaces con su IP, los hosts de `/etc/hosts`, los targets del engagement o los `.apk` de la carpeta.
 
@@ -286,6 +294,10 @@ En `tmux`, `screen` y `zellij` no sale ninguno, porque a veces quien los abre es
 Es `nosh config --tui`, para donde no hay pantalla. Todo está en una sola: arriba el prompt como va a quedar, y abajo lo que puede tener, cada cosa con su casilla. Con espacio la prendes o la apagas, y con `←` y `→` la mueves por el renglón, de un lado al otro. Si tecleas un nombre la buscas entre todas. Después vienen el separador, el símbolo, el logo, los íconos, el relleno, los renglones y la paleta. En el separador y en el símbolo puedes teclear el tuyo. `enter` guarda y `esc` sale sin escribir nada.
 
 Nada más pregunta algo antes si la terminal no dice qué letra tiene.
+
+<p align="center">
+  <img src="img/asistente-piezas.png" width="70%" alt="El asistente: el prompt arriba, y abajo cada cosa con su casilla">
+</p>
 
 <p align="center">
   <img src="img/asistente-forma.png" width="49%" alt="El asistente al abrir: la carpeta y el símbolo">
