@@ -303,11 +303,14 @@ impl Wear {
             .map(|d| (d.1, self.style(self.painted(d)).fg))
     }
 
-    /// A file by its kind and, if it is an ordinary one, by its name.
+    /// A file by its kind and, if it is an ordinary one, by its name, in
+    /// capitals or not: `lsd` sees no difference.
     pub fn name(&self, what: What, name: &str) -> Style {
         if what == What::File
             && let Some((_, end)) = name.rsplit_once('.')
-            && let Some((style, _)) = ENDS.iter().find(|e| e.1.contains(&end))
+            && let Some((style, _)) = ENDS
+                .iter()
+                .find(|e| e.1.iter().any(|own| own.eq_ignore_ascii_case(end)))
         {
             return self.style(style);
         }

@@ -8,7 +8,7 @@
 use super::{INVALID, Reader};
 use crate::{Problem, Style};
 use std::collections::BTreeMap;
-use toml_edit::{Array, Item, Table, TableLike, Value, value};
+use toml_edit::{Array, Item, Table, TableLike, Value};
 
 /// Every piece, a line each: its variant, and its name in the settings, which
 /// is also the name of its file. `$then` is a macro that takes the lines.
@@ -481,14 +481,12 @@ fn place(table: &mut dyn TableLike, key: &str, new: Option<Value>) {
 }
 
 fn put(table: &mut dyn TableLike, key: &str, new: Option<Value>) {
-    let Some(mut new) = new else {
-        table.remove(key);
-        return;
-    };
-    if let Some(old) = table.get(key).and_then(Item::as_value) {
-        *new.decor_mut() = old.decor().clone();
+    match new {
+        Some(new) => super::put(table, key, new),
+        None => {
+            table.remove(key);
+        }
     }
-    table.insert(key, value(new));
 }
 
 #[cfg(test)]

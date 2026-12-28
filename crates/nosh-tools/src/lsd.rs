@@ -11,20 +11,7 @@ use crate::wear::Wear;
 use crate::yaml::Yaml;
 use nosh_config::section::shape::Charset;
 use nosh_config::section::tools::{COLUMNS, Column, Folders, ListDate, ListIcons, ListSize, Order};
-use nosh_config::{Color, Config};
-
-/// What nosh knows that `lsd` does not draw by itself.
-const ICONS: &[(&str, &[&str])] = &[
-    (
-        "\u{f0306}",
-        &["kdbx", "pfx", "p12", "ppk", "jks", "keystore", "keytab"],
-    ),
-    ("\u{f0516}", &["ccache", "kirbi"]),
-    ("\u{f0582}", &["ovpn"]),
-    ("\u{f06f3}", &["pcap", "pcapng", "cap"]),
-    ("\u{f0437}", &["nmap", "gnmap", "nse"]),
-    ("\u{f0423}", &["hash", "hashes", "ntds", "sam"]),
-];
+use nosh_config::{Color, Config, Icons};
 
 /// Yours, with what nosh's settings say over it.
 pub(crate) fn merged(config: &Config, yours: &str) -> Yaml {
@@ -125,33 +112,22 @@ pub fn colors(wear: &Wear) -> String {
     out
 }
 
-pub fn icons() -> String {
-    let mut out = "extension:\n".to_owned();
-    for (icon, ends) in ICONS {
-        for end in *ends {
-            out.push_str(&format!("  {end}: \"{icon}\"\n"));
+/// The whole `icons.yaml`. `lsd` puts it over its own, and only looks at it
+/// when the drawings are the ones of a Nerd Font.
+pub fn icons(config: &Config) -> String {
+    let mut out = String::new();
+    for (table, pairs) in Icons::new(&config.tools.drawn).told() {
+        out.push_str(&format!("{table}:\n"));
+        for (name, icon) in pairs {
+            out.push_str(&format!("  {}: {}\n", quoted(name), quoted(icon)));
         }
     }
     out
 }
 
-/// The drawing beside a name: nosh's, or the one `lsd` has for the files of
-/// the samples.
-pub(crate) fn icon(name: &str) -> Option<&'static str> {
-    let end = name.rsplit_once('.')?.1;
-    let own = ICONS.iter().find(|i| i.1.contains(&end)).map(|i| i.0);
-    own.or(match end {
-        "sh" => Some("\u{f489}"),
-        "txt" => Some("\u{f15c}"),
-        "md" => Some("\u{e609}"),
-        "json" => Some("\u{e60b}"),
-        "py" => Some("\u{e606}"),
-        "xml" => Some("\u{f121}"),
-        "zip" => Some("\u{f410}"),
-        "pem" | "key" => Some("\u{f0306}"),
-        "apk" => Some("\u{e70e}"),
-        _ => None,
-    })
+/// A text of YAML that is a text whatever it says: `1`, `yes`, `a: b`.
+fn quoted(text: &str) -> String {
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 #[cfg(test)]
@@ -190,6 +166,27 @@ mod tests {
     fn a_font_without_drawings_gets_none() {
         assert!(config(&with(&[("charset", "ascii")]), "").contains("when: never"));
         assert!(config(&with(&[("charset", "unicode")]), "").contains("theme: unicode"));
+    }
+
+    #[test]
+    fn names_are_written_so_that_they_are_read() {
+        let text = icons(&with(&[
+            ("list.icons.Yes", "loot"),
+            ("list.icons.a: \"b\"\\", "\""),
+            ("list.icons.*.1", "scans"),
+        ]));
+        for line in [
+            "name:\n",
+            "  \"dev\": \"\u{f0322}\"\n",
+            "  \"música\": \"\u{f1359}\"\n",
+            "  \"yes\": \"\u{f0726}\"\n",
+            "  \"a: \\\"b\\\"\\\\\": \"\\\"\"\n",
+            "extension:\n  \"1\": \"\u{f1276}\"\n",
+        ] {
+            assert!(text.contains(line), "{line}\n{text}");
+        }
+        // The ones it already has are not said again.
+        assert!(!text.contains("\".git\"") && !text.contains("\"downloads\""));
     }
 
     #[test]

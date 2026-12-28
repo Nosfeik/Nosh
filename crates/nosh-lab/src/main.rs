@@ -26,6 +26,8 @@
 //! `nosh-lab tab-photos FOLDER`: Tab and templates, as pictures.
 //! `nosh-lab tools FOLDER [YOURS]`: `lsd` and `bat`, beside what nosh draws
 //! of them, or before and after nosh with the settings of a folder.
+//! `nosh-lab icons FOLDER [NOSH]`: the drawings of the folders of a home, in
+//! the real `lsd`; beside them, those of another `nosh`.
 //! `nosh-lab day FOLDER`: a shell like yours with everything on, as pictures.
 //! `nosh-lab desk FOLDER`: a real kitty and the window, in a sway of its own.
 //! `nosh-lab engagement FOLDER`: pictures of an engagement and its log.
@@ -85,9 +87,10 @@ fn main() -> ExitCode {
         Some("desk") => desk::take(folder),
         Some("day") => whole::take(folder),
         Some("tools") => nosh_lab::tools::take(folder, args.get(2).map(String::as_str)),
+        Some("icons") => nosh_lab::tools::icons(folder, args.get(2).map(String::as_str)),
         _ => {
             eprintln!(
-                "nosh-lab try [--mine] COMMAND... | type [--mine] [-r COMMAND]... [-k KEYS]... TEXT | bench [--quick] [--lines] | bench-pick [--quick] | bench-prompt [--quick] [--all] [FOLDER]... | bench-start [--quick] | bench-day [--quick] [--all] | tab [--quick] | photos FOLDER | photos-prompt FOLDER | start-photos FOLDER | layouts FOLDER | shot FILE THEME SETTINGS SCENE... | lines FOLDER | colors FOLDER [NOSH] | pickers FOLDER | tab-photos FOLDER | engagement FOLDER | tools FOLDER [YOURS] | day FOLDER | desk FOLDER"
+                "nosh-lab try [--mine] COMMAND... | type [--mine] [-r COMMAND]... [-k KEYS]... TEXT | bench [--quick] [--lines] | bench-pick [--quick] | bench-prompt [--quick] [--all] [FOLDER]... | bench-start [--quick] | bench-day [--quick] [--all] | tab [--quick] | photos FOLDER | photos-prompt FOLDER | start-photos FOLDER | layouts FOLDER | shot FILE THEME SETTINGS SCENE... | lines FOLDER | colors FOLDER [NOSH] | pickers FOLDER | tab-photos FOLDER | engagement FOLDER | tools FOLDER [YOURS] | icons FOLDER [NOSH] | day FOLDER | desk FOLDER"
             );
             return ExitCode::from(2);
         }

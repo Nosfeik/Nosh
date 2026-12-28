@@ -23,7 +23,7 @@ pub use piece::{Own, Piece};
 pub use prompt::{Mark, Past, Prompt};
 pub use shape::{Layout, Shape};
 use std::collections::BTreeMap;
-use toml_edit::{Item, Table, Value, value};
+use toml_edit::{Item, Table, TableLike, Value, value};
 pub use tools::Tools;
 pub use typed::Typed;
 
@@ -293,7 +293,7 @@ pub fn set_name<T: PartialEq + Copy>(
 
 /// Writes the pairs that changed of a table of texts.
 pub fn set_texts(
-    root: &mut Table,
+    root: &mut dyn TableLike,
     key: &str,
     new: &BTreeMap<String, String>,
     before: &BTreeMap<String, String>,
@@ -304,7 +304,7 @@ pub fn set_texts(
     let Some(table) = root
         .entry(key)
         .or_insert_with(|| Item::Table(Table::new()))
-        .as_table_mut()
+        .as_table_like_mut()
     else {
         return;
     };
@@ -314,14 +314,22 @@ pub fn set_texts(
     }
     for (name, text) in new.iter().filter(|(k, v)| before.get(*k) != Some(*v)) {
         remove_dotted(table, name);
-        set(table, name, text.as_str());
+        put(table, name, text.as_str().into());
     }
 }
 
+/// [`set`] for a table that can be inside a line.
+fn put(table: &mut dyn TableLike, key: &str, mut new: Value) {
+    if let Some(old) = table.get(key).and_then(Item::as_value) {
+        *new.decor_mut() = old.decor().clone();
+    }
+    table.insert(key, value(new));
+}
+
 /// Takes out a `url.path = ` written without quotes, as tables.
-fn remove_dotted(table: &mut Table, name: &str) {
+fn remove_dotted(table: &mut dyn TableLike, name: &str) {
     if let Some((first, rest)) = name.split_once('.')
-        && let Some(inner) = table.get_mut(first).and_then(Item::as_table_mut)
+        && let Some(inner) = table.get_mut(first).and_then(Item::as_table_like_mut)
     {
         inner.remove(rest);
         remove_dotted(inner, rest);

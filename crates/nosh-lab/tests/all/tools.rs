@@ -2,9 +2,10 @@
 //! what was there before comes back.
 
 use nosh_config::{Depth, Mode};
-use nosh_lab::tools::{dressed, now, olmeca, screen, settings};
+use nosh_lab::tools::{GROUPS, dressed, now, olmeca, screen, settings};
 use nosh_lab::{Home, Shell};
-use nosh_tools::{Sample, Wear, Yours};
+use nosh_tools::{Sample, Wear, What, Yours, names};
+use std::os::unix::fs::PermissionsExt;
 
 /// `None` where there is no zsh, no binary, or not both programs.
 fn home(settings: &str) -> Option<Home> {
@@ -137,6 +138,91 @@ fn what_is_drawn_is_what_they_write() {
                 wide(row) && (start[row].saturating_sub(4)..start[row] + 8).contains(&column)
             });
         }
+    }
+}
+
+/// Some for names, for one that nosh already has, and for an extension.
+const DRAWN: &str = "\
+[list.icons]
+Olmeca = \"🏦\"
+nmap = \"λ\"
+\"*.nessus\" = \"Scans\"
+\"Yes: \\\"no\\\"\" = \"kdbx\"
+";
+
+/// A folder with each name nosh has a drawing for, some of `lsd`'s own, and
+/// yours: `lsd` draws each as nosh does.
+#[test]
+fn every_name_has_the_drawing_that_is_shown() {
+    for more in [
+        "theme = \"dark\"\n",
+        "theme = \"light\"\n",
+        "list-icons = \"unicode\"\n",
+        "list-icons = \"none\"\n",
+    ] {
+        let text = format!("{more}{DRAWN}");
+        let Some(home) = home(&text) else { return };
+        olmeca(&home, now()).unwrap();
+        let config = settings(&text).unwrap();
+        let icons = nosh_config::Icons::new(&config.tools.drawn);
+        let groups = GROUPS.iter().flat_map(|g| g.1).map(|n| (*n).to_owned());
+        let mut folders: Vec<String> = groups.chain(["Olmeca".to_owned()]).collect();
+        let there = |all: &[String], name: &str| all.iter().any(|n| n.to_lowercase() == *name);
+        for name in icons.told()[0].1.keys() {
+            if !there(&folders, name) {
+                folders.push(name.clone());
+            }
+        }
+        folders.push("cosas".to_owned());
+        folders.push("cosas.nessus".to_owned());
+        // One of each group, and yours, are told from any other folder.
+        for name in ["dev", "Finanzas", "loot", "MÚSICA", "olmeca", "a.nessus"] {
+            assert!(icons.of(name).is_some(), "{name}");
+        }
+        let mut all: Vec<(&str, What)> = folders.iter().map(|n| (n.as_str(), What::Dir)).collect();
+        let root = home.path().join("carpetas");
+        for name in &folders {
+            std::fs::create_dir_all(root.join(name)).unwrap();
+        }
+        // The same names, of files: `lsd` does not tell them apart.
+        let files = [
+            ("cosas.txt", What::File),
+            ("a.nessus", What::File),
+            ("b.KDBX", What::File),
+            ("web.pcap", What::File),
+            ("suelto", What::File),
+            ("corre", What::Exec),
+        ];
+        for (name, what) in files {
+            let path = root.join(name);
+            std::fs::write(&path, "").unwrap();
+            let mode = if what == What::Exec { 0o755 } else { 0o644 };
+            std::fs::set_permissions(&path, PermissionsExt::from_mode(mode)).unwrap();
+            all.push((name, what));
+        }
+        for (name, what) in [("loot", What::File), ("build", What::Exec)] {
+            let path = home.path().join("archivos").join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, "").unwrap();
+            let mode = if what == What::Exec { 0o755 } else { 0o644 };
+            std::fs::set_permissions(&path, PermissionsExt::from_mode(mode)).unwrap();
+        }
+        all.sort_by_key(|entry| entry.0.to_lowercase());
+
+        let rows = u16::try_from(all.len() + 2).unwrap();
+        let mut shell = dressed(&home, rows, 60).unwrap();
+        shell.run("PS1=");
+        let mode = config.look.theme.unwrap_or(Mode::Dark);
+        let wear = Wear::new(&config, mode, Depth::True);
+        let draw = |all: &[(&str, What)]| {
+            let lines = names(&wear, &config, &Yours::default(), all);
+            screen(&lines, Depth::True, rows, 60)
+        };
+        shell.run("clear; lsd -1AN ../carpetas");
+        same(&shell, draw(&all).screen(), all.len(), |_, _| false);
+        shell.run("clear; lsd -1AN ../archivos");
+        let two = [("build", What::Exec), ("loot", What::File)];
+        same(&shell, draw(&two).screen(), two.len(), |_, _| false);
     }
 }
 

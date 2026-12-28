@@ -288,6 +288,7 @@ const FREE: &[&str] = &[
     "nosbar",
     "fzf-keys",
     "keys.",
+    "list.icons.",
     "piece.",
     "palettes.",
     "styles.",
@@ -681,6 +682,8 @@ mod tests {
             ("sign-color", "accent bold"),
             ("sign-root", "!!"),
             ("piece.dir.color", "#ff8800"),
+            ("list.icons.Finanzas", "loot"),
+            ("list.icons.*.nessus", "λ"),
         ] {
             config = set(&config, key, value).unwrap();
             assert_eq!(get(&config, key).as_deref(), Some(value), "{key}");
@@ -699,6 +702,9 @@ mod tests {
             ("sign-root", "root"),
             ("sign-color", "plaid"),
             ("piece.dir.color", "ff8800"),
+            ("list.icons.", "loot"),
+            ("list.icons.Finanzas", "plaid"),
+            ("list.icons.*.tar.gz", "loot"),
         ] {
             assert!(set(&config, key, value).is_err(), "{key} = {value}");
         }

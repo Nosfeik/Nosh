@@ -170,6 +170,198 @@ pub fn take(folder: &str, yours: Option<&str>) -> io::Result<()> {
     Ok(())
 }
 
+/// Folders of a home, as many have it.
+const USUAL: &[&str] = &[
+    "Desktop",
+    "Dev",
+    "Documents",
+    "Downloads",
+    "Finanzas",
+    "Games",
+    "go",
+    "Hack",
+    "Music",
+    "Pictures",
+    "Public",
+    "Templates",
+    "Trabajo",
+    "Videos",
+    "VMs",
+    "Olmeca",
+];
+
+/// The folders with a drawing of their own, by what one does with them: some
+/// have nosh's and some the one of `lsd`.
+pub const GROUPS: &[(&str, &[&str])] = &[
+    (
+        "programar",
+        &[
+            ".cache",
+            ".cargo",
+            ".config",
+            ".git",
+            ".github",
+            ".gnupg",
+            ".local",
+            ".rustup",
+            ".ssh",
+            ".venv",
+            "backups",
+            "bin",
+            "build",
+            "code",
+            "dev",
+            "dist",
+            "docker",
+            "docs",
+            "fonts",
+            "git",
+            "go",
+            "include",
+            "iso",
+            "lib",
+            "logs",
+            "node_modules",
+            "projects",
+            "python",
+            "repos",
+            "rust",
+            "scripts",
+            "server",
+            "src",
+            "target",
+            "templates",
+            "tests",
+            "tmp",
+            "tools",
+            "vendor",
+            "venv",
+            "VMs",
+        ],
+    ),
+    (
+        "pentest",
+        &[
+            "AD",
+            "android",
+            "apk",
+            "burp",
+            "captures",
+            "creds",
+            "CTF",
+            "engagements",
+            "evidencias",
+            "exploits",
+            "hack",
+            "hashes",
+            "HTB",
+            "linux",
+            "loot",
+            "malware",
+            "mobile",
+            "nmap",
+            "payloads",
+            "recon",
+            "reportes",
+            "scans",
+            "SecLists",
+            "shells",
+            "targets",
+            "THM",
+            "vpn",
+            "web",
+            "windows",
+            "wordlists",
+        ],
+    ),
+    (
+        "diario",
+        &[
+            "Capturas",
+            "Descargas",
+            "Documentos",
+            "Escritorio",
+            "Escuela",
+            "Facturas",
+            "Familia",
+            "Finanzas",
+            "Fondos",
+            "Fotos",
+            "Imágenes",
+            "Juegos",
+            "Libros",
+            "Música",
+            "Notas",
+            "Personal",
+            "Plantillas",
+            "Proyectos",
+            "Público",
+            "Respaldos",
+            "Salud",
+            "Trabajo",
+            "Viajes",
+            "Vídeos",
+        ],
+    ),
+];
+
+/// Pictures of the folders of a home, listed by the real `lsd`; `other` is
+/// a `nosh` built before a change, to see what it did at the left.
+pub fn icons(folder: &str, other: Option<&str>) -> io::Result<()> {
+    let picture = Picture::new(24.0)?;
+    let groups: Vec<&str> = GROUPS.iter().map(|g| g.0).collect();
+    for (mode, look) in [(Mode::Dark, Look::DARK), (Mode::Light, Look::LIGHT)] {
+        let text = format!(
+            "theme = \"{}\"\n[list.icons]\nOlmeca = \"loot\"\n",
+            mode.name()
+        );
+        for (what, command, rows, columns) in [
+            ("casa", "cd ~/casa; clear; lsd".to_owned(), 5, 72),
+            (
+                "grupos",
+                format!("cd ~/grupos; clear; lsd -A {}", groups.join(" ")),
+                24,
+                76,
+            ),
+        ] {
+            let mut shells = Vec::new();
+            for nosh in other.map(Some).into_iter().chain([None]) {
+                let mut home = Home::plain()?;
+                home.set("NOSH_TOOLS", "1");
+                if let Some(nosh) = nosh {
+                    home.set("NOSH_BIN", nosh);
+                }
+                home.real(crate::HARMLESS)?;
+                home.write(".config/nosh/config.toml", &text)?;
+                olmeca(&home, now())?;
+                let make = |place: String| std::fs::create_dir_all(home.path().join(place));
+                for name in USUAL {
+                    make(format!("casa/{name}"))?;
+                }
+                for (group, names) in GROUPS {
+                    for name in *names {
+                        make(format!("grupos/{group}/{name}"))?;
+                    }
+                }
+                let mut shell = dressed(&home, rows, columns)?;
+                shell.run("PS1=");
+                shell.run(&command);
+                shells.push((shell, home));
+            }
+            let scenes: Vec<Scene<'_>> = shells
+                .iter()
+                .map(|(shell, _)| Scene {
+                    screen: shell.screen(),
+                    look,
+                })
+                .collect();
+            let file = format!("{folder}/{what}-{}.png", mode.name());
+            picture.beside(&scenes, Path::new(&file))?;
+        }
+    }
+    Ok(())
+}
+
 /// The home of who uses this, as far as `lsd` and `bat` go: `colors.zsh` is
 /// what the `.zshrc` says of them.
 const YOURS: &[&str] = &[

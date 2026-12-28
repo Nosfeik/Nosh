@@ -4,10 +4,10 @@
 
 use crate::bat::Parts;
 use crate::code::{Lang, paint};
-use crate::lsd::{icon, merged};
+use crate::lsd::merged;
 use crate::wear::{Detail, Wear, What};
 use crate::yaml::Yaml;
-use nosh_config::{Color, Config, Style};
+use nosh_config::{Color, Config, Icons, Style};
 use unicode_width::UnicodeWidthStr;
 
 /// Pieces of text with their style.
@@ -200,12 +200,13 @@ struct Names<'a> {
     wear: &'a Wear,
     /// None, one for each kind, or also by the end of the name.
     icons: Option<&'static str>,
+    drawn: Icons,
     gap: String,
     arrow: String,
 }
 
 impl<'a> Names<'a> {
-    fn new(wear: &'a Wear, yaml: &Yaml) -> Self {
+    fn new(wear: &'a Wear, config: &Config, yaml: &Yaml) -> Self {
         let never = yaml.get("icons.when").as_deref() == Some("never");
         let unicode = yaml.get("icons.theme").as_deref() == Some("unicode");
         Self {
@@ -215,6 +216,7 @@ impl<'a> Names<'a> {
                 (_, true) => Some("unicode"),
                 _ => Some("fancy"),
             },
+            drawn: Icons::new(&config.tools.drawn),
             gap: yaml
                 .get("icons.separator")
                 .unwrap_or_else(|| " ".to_owned()),
@@ -224,15 +226,16 @@ impl<'a> Names<'a> {
         }
     }
 
-    fn icon(&self, name: &str, what: What) -> &'static str {
+    fn icon(&self, name: &str, what: What) -> &str {
+        let of = |kind| self.drawn.of(name).unwrap_or(kind);
         let (nerd, unicode) = match what {
-            What::Dir | What::Open => ("\u{f115}", "\u{1f4c2}"),
+            What::Dir | What::Open => (of("\u{f115}"), "\u{1f4c2}"),
             What::Link | What::Broken => ("\u{f481}", "\u{1f516}"),
             What::Pipe => ("\u{f0232}", "\u{1f4e9}"),
             What::Socket => ("\u{f01a8}", "\u{1f4ec}"),
             What::Device => ("\u{e601}", "\u{1f5a8}"),
-            What::Exec | What::Suid => (icon(name).unwrap_or("\u{f489}"), "\u{1f3d7} "),
-            What::File => (icon(name).unwrap_or("\u{f016}"), "\u{1f4c4}"),
+            What::Exec | What::Suid => (of("\u{f489}"), "\u{1f3d7} "),
+            What::File => (of("\u{f016}"), "\u{1f4c4}"),
         };
         if self.icons == Some("unicode") {
             unicode
@@ -255,6 +258,17 @@ impl<'a> Names<'a> {
     }
 }
 
+/// `lsd -1` of some names, in the order they come.
+pub fn names(wear: &Wear, config: &Config, yours: &Yours, all: &[(&str, What)]) -> Vec<Line> {
+    let names = Names::new(wear, config, &merged(config, &yours.lsd));
+    let draw = |(name, what): &(&str, What)| {
+        let mut line = Line::new();
+        names.draw(name, *what, "", &mut line);
+        line
+    };
+    all.iter().map(draw).collect()
+}
+
 /// `lsd -l` of the sample folder.
 pub fn list(wear: &Wear, config: &Config, yours: &Yours, now: i64) -> Vec<Line> {
     let yaml = merged(config, &yours.lsd);
@@ -265,7 +279,7 @@ pub fn list(wear: &Wear, config: &Config, yours: &Yours, now: i64) -> Vec<Line> 
         let usual = ["permission", "user", "group", "size", "date", "name"];
         blocks = usual.map(str::to_owned).to_vec();
     }
-    let names = Names::new(wear, &yaml);
+    let names = Names::new(wear, config, &yaml);
     let mut columns: Vec<Vec<Line>> = blocks
         .iter()
         .map(|block| match block.as_str() {
@@ -540,7 +554,7 @@ fn date(now: i64, old: i64, how: &str) -> String {
 /// `lsd --tree` of the sample folder.
 pub fn tree(wear: &Wear, config: &Config, yours: &str) -> Vec<Line> {
     let yaml = merged(config, yours);
-    let names = Names::new(wear, &yaml);
+    let names = Names::new(wear, config, &yaml);
     let edge = wear.detail(Detail::Edge);
     let mut top = Line::new();
     names.draw("olmeca", What::Dir, "", &mut top);

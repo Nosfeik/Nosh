@@ -208,7 +208,7 @@ fn lsd_home(config: &Config, wear: &Wear, asked: &Asked) -> io::Result<PathBuf> 
             lsd::config(config, &yours.unwrap_or_default()),
         ),
         ("colors.yaml", lsd::colors(wear)),
-        ("icons.yaml", lsd::icons()),
+        ("icons.yaml", lsd::icons(config)),
     ];
     let links = git_links(asked);
     let mut parts: Vec<&str> = files.iter().map(|f| f.1.as_str()).collect();

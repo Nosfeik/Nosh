@@ -4,9 +4,11 @@
 //! What is `auto` is left to each program and to the settings you have for it:
 //! nosh only changes what is said here, and never in their files.
 
-use super::{Reader, Section, set, set_name};
+use super::{INVALID, Reader, Section, flatten, set, set_name, set_texts};
 use crate::describe::{Choice, Part, Setting, Shown};
-use toml_edit::{Array, Table};
+use crate::{Problem, icons};
+use std::collections::BTreeMap;
+use toml_edit::{Array, Item, Table};
 
 /// `list-colors = `
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -215,6 +217,9 @@ pub struct Tools {
     pub ls_colors: bool,
     pub paint: Paint,
     pub icons: ListIcons,
+    /// `[list.icons]`: the drawing of a name or of an extension, `*.nessus`,
+    /// as [`crate::Icons`] reads it.
+    pub drawn: BTreeMap<String, String>,
     /// Empty: the ones `lsd` has now.
     pub columns: Vec<Column>,
     pub order: Order,
@@ -241,6 +246,7 @@ impl Default for Tools {
             ls_colors: true,
             paint: Paint::default(),
             icons: ListIcons::default(),
+            drawn: BTreeMap::new(),
             columns: Vec::new(),
             order: Order::default(),
             folders: Folders::default(),
@@ -317,6 +323,46 @@ fn columns(value: &toml_edit::Value) -> Option<Vec<Column>> {
     Some(found)
 }
 
+/// The table is inside another: `list-icons` is already the setting of what
+/// they are drawn with.
+fn drawn(keys: &mut Reader<'_>, last: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let mut found = match keys.over {
+        true => last.clone(),
+        false => BTreeMap::new(),
+    };
+    let Some(table) = keys.table.get("list").and_then(Item::as_table_like) else {
+        return found;
+    };
+    let mut each = |name: &str, item: &Item| {
+        let Some(own) = name.strip_prefix("icons.") else {
+            return;
+        };
+        let checked = match item.as_str() {
+            Some(text) => icons::check(own, text).map(|()| text),
+            None => Err(INVALID),
+        };
+        // `Dev` and `dev` are one name for `lsd`: the last one said stays.
+        let same = |name: &String| name.to_lowercase() == own.to_lowercase();
+        match checked {
+            Ok(text) => {
+                found.retain(|name, _| !same(name));
+                found.insert(own.to_owned(), text.to_owned());
+            }
+            Err(reason) => {
+                let key = format!("list.{name}");
+                keys.problems.push(Problem::new(&key, reason, item.span()));
+                if let Some(good) = last.get(own) {
+                    found.insert(own.to_owned(), good.clone());
+                }
+            }
+        }
+    };
+    for (name, item) in table.iter() {
+        flatten(name, item, &mut each);
+    }
+    found
+}
+
 impl Section for Tools {
     fn read(keys: &mut Reader<'_>, last: &Self) -> Self {
         let mut some = |key: &str, last: Maybe| keys.get(key, None, &last, maybe);
@@ -340,6 +386,7 @@ impl Section for Tools {
             ls_colors: keys.bool("ls-colors", true, last.ls_colors),
             paint: keys.name("list-colors", PAINT, last.paint),
             icons: keys.name("list-icons", LIST_ICONS, last.icons),
+            drawn: drawn(keys, &last.drawn),
             columns: keys.get("list-columns", Vec::new(), &last.columns, columns),
             order: keys.name("list-order", ORDER, last.order),
             folders: keys.name("list-folders", FOLDERS, last.folders),
@@ -369,6 +416,17 @@ impl Section for Tools {
         yes(root, "ls-colors", self.ls_colors, before.ls_colors);
         set_name(root, "list-colors", PAINT, self.paint, before.paint);
         set_name(root, "list-icons", LIST_ICONS, self.icons, before.icons);
+        if self.drawn != before.drawn {
+            let hidden = || {
+                let mut table = Table::new();
+                table.set_implicit(true);
+                Item::Table(table)
+            };
+            let list = root.entry("list").or_insert_with(hidden);
+            if let Some(list) = list.as_table_like_mut() {
+                set_texts(list, "icons", &self.drawn, &before.drawn);
+            }
+        }
         if self.columns != before.columns {
             match COLUMN_SETS.iter().find(|s| s.1 == self.columns) {
                 Some((name, _)) => set(root, "list-columns", *name),
@@ -576,6 +634,55 @@ mod tests {
             // The first one, or yes, is what there is without saying it.
             assert!(seen.contains(&Tools::default()), "{}", setting.key);
         }
+    }
+
+    #[test]
+    fn a_drawing_for_a_name() {
+        let text = "\
+lsd = true
+
+[list.icons]
+Finanzas = \"loot\" # mine
+notas.md = \"λ\"
+\"*.nessus\" = \"scans\"
+Dev = \"plaid\"
+";
+        let mut file = File::of(Path::new("x"), text).unwrap();
+        let said: Vec<String> = file.problems().iter().map(ToString::to_string).collect();
+        let why = "no es un ícono ni el nombre de algo que ya tenga uno, como loot";
+        assert_eq!(said, [format!("7: list.icons.Dev: {why}")]);
+        let names = |c: &Config| c.tools.drawn.keys().cloned().collect::<Vec<_>>();
+        assert_eq!(names(file.config()), ["*.nessus", "Finanzas", "notas.md"]);
+        // Another way to write the same name takes its place.
+        let set = |c: &mut Config, key: &str, value: &str| {
+            *c = crate::describe::set(c, key, value).unwrap();
+        };
+        file.update(|c| {
+            set(c, "list.icons.notas.md", "hashes");
+            set(c, "list.icons.finanzas", "🏦");
+            set(c, "list.icons..ssh", "creds");
+        });
+        let want = "\
+lsd = true
+
+[list.icons]
+\"*.nessus\" = \"scans\"
+Dev = \"plaid\"
+\".ssh\" = \"creds\"
+finanzas = \"🏦\"
+\"notas.md\" = \"hashes\"
+";
+        assert_eq!(file.text(), want);
+        assert!(file.unset("list.icons.notas.md") && file.unset("list.icons.*.nessus"));
+        assert_eq!(names(file.config()), [".ssh", "finanzas"]);
+        // From nothing, and inside a line.
+        let mut file = File::of(Path::new("x"), "").unwrap();
+        file.update(|c| set(c, "list.icons.Dev", "go"));
+        assert_eq!(file.text(), "[list.icons]\nDev = \"go\"\n");
+        let mut file = File::of(Path::new("x"), "list = { icons = { a = \"go\" } }\n").unwrap();
+        file.update(|c| set(c, "list.icons.Dev", "go"));
+        let again = File::of(Path::new("x"), &file.text()).unwrap();
+        assert_eq!(names(again.config()), ["Dev", "a"]);
     }
 
     #[test]

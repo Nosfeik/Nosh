@@ -13,6 +13,7 @@ mod choose;
 mod color;
 pub mod describe;
 mod file;
+mod icons;
 mod palette;
 pub mod scheme;
 pub mod section;
@@ -21,6 +22,7 @@ mod theme;
 
 pub use color::{Oklch, Rgb};
 pub use file::{File, Problem, Store, path};
+pub use icons::Icons;
 pub use palette::{Accent, ErrorHue, Mine, Mode, Palette, Token};
 pub use section::{Config, Section};
 pub use style::{Color, Depth, Style};

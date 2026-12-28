@@ -20,8 +20,8 @@ mod yaml;
 
 pub use code::{Lang, paint};
 pub use draw::{
-    Around, Entry, FOLDER, INSIDE, JSON, Line, SCRIPT, Sample, Yours, file, list, shown, tree,
-    width,
+    Around, Entry, FOLDER, INSIDE, JSON, Line, SCRIPT, Sample, Yours, file, list, names, shown,
+    tree, width,
 };
 pub use service::ToolsService as Service;
 pub use wear::{Detail, Role, Wear, What};

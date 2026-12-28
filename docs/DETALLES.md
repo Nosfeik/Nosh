@@ -349,6 +349,8 @@ Mientras carga lo demás ya puedes escribir, y lo que imprima tu `.zshrc` sale a
 
 Si los tienes instalados salen con la paleta del prompt, y `LS_COLORS` también, que es lo que leen `tree`, `fd` y los menús de zsh. Las llaves, los `.kdbx`, los tickets y los `.ovpn` llevan el color del target.
 
+Cada carpeta conocida sale con su ícono: `Dev`, `loot`, `scans`, `Finanzas`, `Respaldos`... Son unos 250 nombres, en español y en inglés, con o sin mayúsculas. Para las tuyas está `[list.icons]`, con el ícono o con el nombre de algo que ya tenga el que quieres, y `"*.nessus"` es para una extensión. `lsd` solo mira el nombre, así que un archivo que se llame igual sale con el mismo, y los enlaces siempre llevan el de enlace.
+
 Lo que hace falta para eso queda en `~/.cache/nosh/tools/`: una carpeta por aspecto con los colores de `lsd`, y otra con el tema de `bat`. En `~/.config/lsd` y `~/.config/bat` no escribe nada, y tus opciones de cada uno se respetan. Los colores son de esa terminal: lo que corra `bat` por su lado, como `delta` o la vista de `fzf`, sale como siempre.
 
 `bat` no acepta un tema suelto, hay que construirle su caché. Por eso nosh corre `bat cache --build` una vez por paleta, sin esperar a que termine. Tarda menos de un segundo, y mientras `bat` sale como lo tienes. Es el único programa que corre por su cuenta.
@@ -441,6 +443,10 @@ seconds = true
 
 [piece.target.like]
 "10.10.*" = "error bold"
+
+[list.icons]              # el ícono, o el nombre de algo que ya lo tenga
+Olmeca = "loot"
+"*.nessus" = "scans"
 
 [keys]
 wordlists = "alt-w"       # files, history, dirs, wordlists, targets, templates
